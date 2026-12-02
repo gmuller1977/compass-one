@@ -3767,6 +3767,12 @@ conta do `NleExtrato`, e toda ação chama as mesmas funções da página.
   valor do banco é o único que acha a compra nunca lançada.
   `conferenciaDaFatura` em `conferirFatura.ts`, `momentoDePerguntar` em
   `pedirValorDaFatura.ts`; `prova108` (10), `prova105` (15).
+  **A janela do valor NÃO abre mais sozinha** (02/12/2026, Guilherme: "não
+  quero mais essa tela, somente quando clicar"). Nem com tudo conferido nem
+  com a fatura fechada: só o botão "Informar fatura" / "Alterar valor" do
+  card "Fatura no [cartão]" a abre, no computador e no celular. As notas
+  acima sobre a janela que abre sozinha são histórico; `momentoDePerguntar`
+  e `pedeValorDaFatura` ficam (a `prova105` os lê), sem tela que os chame.
 - **Compass e banco LADO A LADO no topo da fatura** (31/10/2026, pedido do
   Guilherme). "Lançado no Compass" (com "falta conferir R$ X" / "✓ tudo
   conferido") e "Fatura no banco" / "No [cartão]" (com a diferença, mesmo

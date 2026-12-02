@@ -22,8 +22,8 @@ import { resolverFixaDoMes, dadosBancariosDoMes } from '../utils/fixasDoMes'
 import { useLarguraMenorQue } from '../utils/larguraTela'
 import { faturaAbertaNaTela, mesmoMes } from '../utils/lancarPorMes'
 import { comFechamentoDoMes } from '../utils/lancamentoRapido'
-import { pedeValorDaFatura, momentoDePerguntar, type MomentoDaFatura } from '../utils/pedirValorDaFatura'
-import { faturaLadoALado, resumoConferidos } from '../utils/conferirFatura'
+import { type MomentoDaFatura } from '../utils/pedirValorDaFatura'
+import { faturaLadoALado } from '../utils/conferirFatura'
 import { separarProgramadas } from '../utils/fixaNoCartao'
 import { refazerSerieDeParcelas, emSerie, alternarConferidaDaCompra } from '../utils/serieDeParcelas'
 
@@ -55,7 +55,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
   const { toast } = useToast()
   const [mobileView, setMobileView] = useState<'extrato'|'form'>('extrato')
 
-  const { contas, categorias, setCategorias, planos, faturaData, setFaturaData, extratoData, setExtratoData, carregando, compartilhamento } = useApp()
+  const { contas, categorias, setCategorias, planos, faturaData, setFaturaData, extratoData, setExtratoData, compartilhamento } = useApp()
   // "+ Nova" categoria, a mesma caixa de Lançamentos, criando categoria de cartão.
   const [novaCatAberta, setNovaCatAberta] = useState(false)
   const contasCartao = contas.filter(c => c.tipo === 'cartao')
@@ -330,36 +330,13 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
     informadoEm: mesDados.faturaInformadaEm ?? mesDados.faturaAtualData,
     totalQuandoInformado: mesDados.faturaInformadaEm ? mesDados.faturaInformadaTotal : mesDados.faturaAtualTotal,
   })
-  const resumoConf   = resumoConferidos(mesDados, totalDias)
   function abrirFaturaManual() {
     setModalFaturaValor(mesDados.faturaAtual ?? ''); setModalFaturaMotivo(null); setModalFatura(true)
   }
 
-  // Modal "valor da fatura": abre sozinha só quando tudo foi conferido ou
-  // quando a fatura fechou e não venceu (pedirValorDaFatura, 30/10/2026).
-  // Uma vez por dia, e só de novo se o total lançado mudou.
-  const momentoFatura = momentoDePerguntar({
-    status: faturaStatus as 'paga' | 'fechada' | 'aberta',
-    tudoConferido: resumoConf.total > 0 && resumoConf.conferidas === resumoConf.total,
-    antesDoVencimento: new Date(anoVenc, mesVenc, diaVencimento) >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()),
-  })
-  useEffect(() => {
-    if (carregando) return
-    const dm = dados[key] ?? DADOS_MES_VAZIO
-    if (!pedeValorDaFatura({
-      momento: momentoFatura,
-      perguntouHoje: dm.faturaAtualData === hojeStr,
-      totalAgora: totalFatura,
-      totalNaUltimaVez: dm.faturaAtualTotal,
-      informado: parseBRL(dm.faturaAtual ?? ''),
-    })) return
-    const t = setTimeout(() => {
-      setModalFaturaValor(dm.faturaAtual ?? '')
-      setModalFaturaMotivo(momentoFatura)
-      setModalFatura(true)
-    }, 50)
-    return () => clearTimeout(t)
-  }, [key, carregando, momentoFatura]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Modal "valor da fatura": NÃO abre mais sozinha (02/12/2026, Guilherme:
+  // "não quero mais essa tela, somente quando clicar"). Só o botão
+  // "Informar fatura" / "Alterar valor" abre (abrirFaturaManual).
 
 
   const totalPrevisto = useMemo(() => {
