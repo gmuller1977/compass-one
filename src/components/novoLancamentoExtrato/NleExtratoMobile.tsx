@@ -215,15 +215,20 @@ export default function NleExtratoMobile({
                     <span style={{ opacity: consolidada ? 1 : naoOcorre ? 0.4 : 0.6, display: 'flex' }}>
                       <IconeRedondo icone={vis.icone} cor={vis.cor} tamanho={40} />
                     </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: M.corpo, fontWeight: 600, color: COR.texto, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nome}</div>
-                      <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{legenda}</div>
+                    {/* Nome e legenda inteiros, quebrando a linha, como na fatura
+                        (02/12/2026, pedido do Guilherme); sem espaço, o valor
+                        desce para baixo do texto. */}
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4 }}>
+                    <div style={{ flex: '1 1 110px', minWidth: 0 }}>
+                      <div style={{ fontSize: M.corpo, fontWeight: 600, color: COR.texto, lineHeight: 1.25, overflowWrap: 'break-word' }}>{nome}</div>
+                      <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 2, lineHeight: 1.3, overflowWrap: 'break-word' }}>{legenda}</div>
                     </div>
                     <div style={{
-                      fontSize: M.corpo, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+                      fontSize: M.corpo, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', flexShrink: 0, marginLeft: 'auto',
                       color: !consolidada ? COR.textoSuave : f.tipo === 'entrada' ? VERDE : VERMELHO,
                       textDecoration: naoOcorre ? 'line-through' : undefined,
                     }}>{f.tipo === 'entrada' ? '+' : '−'}{fmt(naoOcorre ? (f.valorDoPlano ?? 0) : valor)}</div>
+                    </div>
                   </div>
                 )
               })}
@@ -250,14 +255,16 @@ export default function NleExtratoMobile({
                     background: emEdicao ? '#f1f5ff' : undefined,
                   }}>
                     <IconeRedondo icone={vis.icone} cor={vis.cor} tamanho={40} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: M.corpo, fontWeight: 600, color: COR.texto, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nome}</div>
-                      {legenda && <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{legenda}</div>}
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4 }}>
+                    <div style={{ flex: '1 1 110px', minWidth: 0 }}>
+                      <div style={{ fontSize: M.corpo, fontWeight: 600, color: COR.texto, lineHeight: 1.25, overflowWrap: 'break-word' }}>{nome}</div>
+                      {legenda && <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 2, lineHeight: 1.3, overflowWrap: 'break-word' }}>{legenda}</div>}
                     </div>
                     <div style={{
-                      fontSize: M.corpo, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
+                      fontSize: M.corpo, fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', flexShrink: 0, marginLeft: 'auto',
                       color: ehTransf ? COR.texto : l.tipo === 'entrada' ? VERDE : VERMELHO,
                     }}>{l.tipo === 'entrada' ? '+' : '−'}{fmt(l.valor)}</div>
+                    </div>
                   </div>
                 )
               })}
