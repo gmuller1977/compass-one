@@ -85,7 +85,7 @@ export default function KpiCard({
         </span>
         {onClick && <span aria-hidden>{expandido ? '▾' : '▸'}</span>}
       </div>
-      <div style={{ ...VALUE_STYLE, color: valueColor, ...(vidro ? { fontFamily: "'Barlow Condensed', 'Barlow', sans-serif", fontSize: 30, fontWeight: 700, letterSpacing: 0, lineHeight: 1.1 } : {}) }}>{value}</div>
+      <div style={{ ...VALUE_STYLE, color: valueColor, ...(vidro ? { fontFamily: "'Compass Texto', sans-serif", fontSize: 30, fontWeight: 700, letterSpacing: 0, lineHeight: 1.1 } : {}) }}>{value}</div>
       {sublabel && <div style={SUBLABEL_STYLE}>{sublabel}</div>}
       {children}
     </div>

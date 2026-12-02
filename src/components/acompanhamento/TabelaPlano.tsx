@@ -26,7 +26,7 @@ export default function TabelaPlano({ colunas, azul = false, tamanho = 16 }: {
           </span>
         ))}
         {colunas.map((c, i) => (
-          <span key={'v' + i} style={{ fontSize: `min(${tamanho}px, calc(100cqi / ${n * 7.2}))`, fontWeight: i === n - 1 ? 800 : 600,
+          <span key={'v' + i} style={{ fontSize: `min(${tamanho}px, calc(100cqi / ${n * 7.8}))`, fontWeight: i === n - 1 ? 800 : 600,
             color: azul ? numero : c.cor ?? numero, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums',
             textAlign: i === 0 ? 'left' : 'right' }}>
             {c.valor}

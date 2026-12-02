@@ -97,7 +97,7 @@ export default function PageHeader({ icon, breadcrumb, title, subtitle, rightCon
             }}>‹ {voltar.texto}</button>
           )}
           <RotuloTopo icone={icon}>{rotulo ?? breadcrumb ?? title}</RotuloTopo>
-          <h1 style={{ margin: '6px 0 0', fontFamily: FONTE_TITULO, fontSize: isMobile ? 32 : 36, fontWeight: 700, lineHeight: 1, color: '#fff' }}>{title}</h1>
+          <h1 style={{ margin: '6px 0 0', fontFamily: FONTE_TITULO, fontSize: isMobile ? 28 : 34, fontWeight: 700, lineHeight: 1, color: '#fff' }}>{title}</h1>
           {subtitle && <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: 4 }}>{subtitle}</div>}
         </div>
         {(rightContent || ajuda) && (

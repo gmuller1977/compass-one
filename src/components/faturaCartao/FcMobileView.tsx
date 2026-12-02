@@ -390,9 +390,9 @@ export default function FcMobileView({
           ['Faturas', grandTotalFaturas, '#b91c1c'],
           ['Disponível', disponivel, disponivel >= 0 ? '#15803d' : '#b91c1c'],
         ] as [string, number, string][]).map(([rot, v, cor], i) => (
-          <div key={rot} style={{flex:1,textAlign:'center',borderLeft:i?`1px solid ${COR.borda}`:'none',padding:'0 4px'}}>
+          <div key={rot} style={{flex:1,minWidth:0,containerType:'inline-size',textAlign:'center',borderLeft:i?`1px solid ${COR.borda}`:'none',padding:'0 4px'}}>
             <div style={{fontSize:13,color:COR.textoSuave}}>{rot}</div>
-            <div style={{fontSize:15,fontWeight:800,color:cor,fontVariantNumeric:'tabular-nums',marginTop:2,
+            <div style={{fontSize:'min(15px, calc(100cqi / 7.6))',fontWeight:800,color:cor,fontVariantNumeric:'tabular-nums',marginTop:2,
               whiteSpace:'nowrap'}}>{fmt(v)}</div>
           </div>
         ))}

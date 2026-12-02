@@ -426,7 +426,7 @@ export default function QuickLaunch() {
       }}>
         <div style={{ position: 'relative' }}>
           <RotuloTopo icone="ti-bolt">Lançamento rápido</RotuloTopo>
-          <h1 style={{ margin: '6px 0 0', fontFamily: FONTE_TITULO, fontSize: 32, fontWeight: 700, lineHeight: 1.05, color: '#fff' }}>{saudacao}, {nomeUser} 👋</h1>
+          <h1 style={{ margin: '6px 0 0', fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, lineHeight: 1.05, color: '#fff' }}>{saudacao}, {nomeUser} 👋</h1>
           <div style={{ color: 'rgba(255,255,255,.78)', fontSize: 15, marginTop: 6 }}>
             {gastosHoje > 0
               ? <>Hoje você já gastou <b style={{ color: '#fff' }}>{fmt(gastosHoje)}</b></>

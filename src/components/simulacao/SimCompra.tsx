@@ -8,7 +8,7 @@ import { useApp } from '../../context/AppContext'
 import type { Conta, DadosMes, PlanoAnoData } from '../../context/AppContext'
 import { COR } from '../../utils/cores'
 import { CabecalhoCartao } from '../mobile/ui'
-import { TINTA, TINTA2, NOITE, BORDA_CLARA, FONTE_TITULO } from '../mobile/estilo'
+import { TINTA, TINTA2, NOITE, BORDA_CLARA, FONTE_TITULO, numeroQueCabe } from '../mobile/estilo'
 import { parseValor } from '../../utils/moeda'
 import {
   simularCompra, fimDoPlanejamento, parcelasQueOPlanoCobre, diagnosticar,
@@ -812,9 +812,11 @@ export function Resposta({ nome, r, isMobile, piso, valorTotal, parcelas, mensal
         <div style={{ fontSize: 14, color: TINTA, marginTop: 10, lineHeight: 1.6 }}>
           {destaque.rotulo}
         </div>
-        <div style={{ fontFamily: FONTE_TITULO, fontSize: 42, fontWeight: 700, lineHeight: 1.05, marginTop: 2,
-          color: d.gravidade === 'nao' ? TOM.nao.texto : TINTA }}>
-          {fmt(destaque.valor)}
+        <div style={{ containerType: 'inline-size' }}>
+          <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(42), fontWeight: 700, lineHeight: 1.05, marginTop: 2,
+            whiteSpace: 'nowrap', color: d.gravidade === 'nao' ? TOM.nao.texto : TINTA }}>
+            {fmt(destaque.valor)}
+          </div>
         </div>
 
         <div style={{ fontSize: 13, color: TINTA, marginTop: 8, lineHeight: 1.6 }}>

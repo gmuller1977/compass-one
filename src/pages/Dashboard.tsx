@@ -23,7 +23,7 @@ import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
 import AjudaTela from '../components/AjudaTela'
 import { Cartao, IconeRedondo, Linha, OlhoIcone, OndasTopo, Pilula, ResumoDoMes, RotuloTopo, type ColunaResumo, SeletorCenario, TituloCartao } from '../components/mobile/ui'
-import { FONTE_SITE, FONTE_TITULO, M, ROTULO_TOPO, TOPO_AZUL, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
+import { FONTE_SITE, FONTE_TITULO, M, numeroQueCabe, ROTULO_TOPO, TOPO_AZUL, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
 import SeletorMesAno from '../components/SeletorMesAno'
 import { COR } from '../utils/cores'
 import { aplicadoNoMes, isoDe } from '../utils/investimentos'
@@ -275,10 +275,10 @@ export default function Dashboard() {
           </div>
           {grande && (
             <div style={{ display: 'grid', gap: 24, marginTop: 28 }}>
-              <div>
+              <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
-                <div style={{ fontFamily: FONTE_TITULO, fontSize: isMobile ? 50 : 68, fontWeight: 700, marginTop: 4, lineHeight: 1,
-                  color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{v(grande.valor)}</div>
+                <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(isMobile ? 50 : 64), fontWeight: 700, marginTop: 4, lineHeight: 1,
+                  color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v(grande.valor)}</div>
                 {linhaDaMeta}
               </div>
 
@@ -294,18 +294,18 @@ export default function Dashboard() {
                   </>
                 ) : ehMesCorrente && memoria ? (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 15, color: ROTULO_TOPO }}>Saldo final previsto</span>
-                      <span style={{ fontFamily: FONTE_TITULO, fontSize: 32, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                         {v(memoria.fechamento)}
                       </span>
                     </div>
                     <SeletorCenario valor={cenarioPrevisao} onEscolher={setCenarioPrevisao} />
                   </>
                 ) : memoria ? (
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 15, color: ROTULO_TOPO }}>Abriu com</span>
-                    <span style={{ fontFamily: FONTE_TITULO, fontSize: 30, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                       {v(memoria.abertura)}
                     </span>
                   </div>
@@ -327,10 +327,10 @@ export default function Dashboard() {
             </div>
               {grande && (
                 <div style={{ marginTop: 22 }}>
-              <div>
+              <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
-                <div style={{ fontFamily: FONTE_TITULO, fontSize: isMobile ? 50 : 68, fontWeight: 700, marginTop: 4, lineHeight: 1,
-                  color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{v(grande.valor)}</div>
+                <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(isMobile ? 50 : 64), fontWeight: 700, marginTop: 4, lineHeight: 1,
+                  color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v(grande.valor)}</div>
                 {linhaDaMeta}
               </div>
 
@@ -368,18 +368,18 @@ export default function Dashboard() {
                   </>
                 ) : ehMesCorrente && memoria ? (
                   <>
-                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 15, color: ROTULO_TOPO }}>Saldo final previsto</span>
-                      <span style={{ fontFamily: FONTE_TITULO, fontSize: 32, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                         {v(memoria.fechamento)}
                       </span>
                     </div>
                     <SeletorCenario valor={cenarioPrevisao} onEscolher={setCenarioPrevisao} />
                   </>
                 ) : memoria ? (
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 15, color: ROTULO_TOPO }}>Abriu com</span>
-                    <span style={{ fontFamily: FONTE_TITULO, fontSize: 30, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                       {v(memoria.abertura)}
                     </span>
                   </div>

@@ -62,8 +62,14 @@ export const BOLINHA_AZUL = 'var(--cx-azul)'
  * Medido no branco: tinta #0b2545 15,6 · tinta2 #3d5170 8,4 · âmbar-escuro
  * #9a5b00 5,6. Âmbar claro (#f5b942) só no escuro: 10,5 no #070c18.
  */
-export const FONTE_SITE = "'Barlow App', 'Barlow', -apple-system, 'Segoe UI', Roboto, sans-serif"
-export const FONTE_TITULO = "'Barlow Condensed', 'Barlow', sans-serif"
+// Desde 02/12/2026 a letra é a Atkinson Hyperlegible ('Compass Texto', em
+// index.css), nos textos e nos títulos: a Barlow Condensed saiu do app.
+export const FONTE_SITE = "'Compass Texto', -apple-system, 'Segoe UI', Roboto, sans-serif"
+export const FONTE_TITULO = FONTE_SITE
+/** Número grande que encolhe pela largura da caixa (a caixa leva
+ *  `containerType: 'inline-size'`). A Atkinson em negrito ocupa ~0,5 da
+ *  altura por caractere; com 0,53 cabe "−R$ 999.999,99" (14) com folga. */
+export const numeroQueCabe = (max: number, chars = 14) => `min(${max}px, calc(100cqi / ${(chars * 0.53).toFixed(2)}))`
 export const NOITE = '#070c18'
 export const TINTA = '#0b2545'
 export const TINTA2 = '#3d5170'

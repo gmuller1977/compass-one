@@ -103,7 +103,7 @@ export default function PlanMobile(p: Props) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ minWidth: 0 }}>
             <RotuloTopo icone="ti-target">O seu plano do ano</RotuloTopo>
-            <h1 style={{ margin: '4px 0 0', fontFamily: FONTE_TITULO, fontSize: 32, fontWeight: 700, lineHeight: 1 }}>Planejamento</h1>
+            <h1 style={{ margin: '4px 0 0', fontFamily: FONTE_TITULO, fontSize: 'min(28px, 7.2vw)', fontWeight: 700, lineHeight: 1 }}>Planejamento</h1>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button onClick={() => p.setAnoAtual(a => a - 1)} aria-label="Ano anterior" style={BTN_ANO}>‹</button>

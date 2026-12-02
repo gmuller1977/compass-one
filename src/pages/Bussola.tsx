@@ -15,7 +15,7 @@ import ConferirSaldosCard from '../components/inicio/ConferirSaldosCard'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
 import PlanoDoMesCard from '../components/inicio/PlanoDoMesCard'
 import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, ResumoDoMes, RotuloTopo, SeletorCenario, TituloCartao } from '../components/mobile/ui'
-import { FONTE_SITE, FONTE_TITULO, M, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
+import { FONTE_SITE, FONTE_TITULO, M, numeroQueCabe, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
 import type { Aviso } from '../utils/avisosDoMes'
 import { COR } from '../utils/cores'
@@ -143,16 +143,16 @@ export default function Bussola() {
           {/* ── O resumo do mês (pedido do Guilherme em 10/10/2026): primeiro
               o que tenho hoje, depois com quanto o mês termina, com o
               cenário ali mesmo. O "passou do plano em" do topo saiu. ── */}
-          <div style={{ marginTop: 24 }}>
+          <div style={{ marginTop: 24, containerType: 'inline-size' }}>
             <div style={{ fontSize: 15, color: ROTULO }}>Saldo atual · bancos e dinheiro</div>
-            <div style={{ fontFamily: FONTE_TITULO, fontSize: 52, fontWeight: 700, marginTop: 2, lineHeight: 1,
-              color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{v(b.saldoHoje)}</div>
+            <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(52), fontWeight: 700, marginTop: 2, lineHeight: 1,
+              color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v(b.saldoHoje)}</div>
           </div>
 
           <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', marginTop: 18, gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: 14, color: ROTULO }}>Saldo final previsto</span>
-              <span style={{ fontFamily: FONTE_TITULO, fontSize: 30, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                 {v(b.fechamento)}
               </span>
             </div>

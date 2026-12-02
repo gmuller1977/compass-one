@@ -3983,6 +3983,17 @@ que está menor, precisa revisar em todo o app"). `FONTE_SITE` usa a face
 515/1000 e o da Inter de antes 546. Os números seguem mais estreitos que
 antes, então o que cabia continua cabendo. Os títulos em Barlow Condensed
 não mudaram. No "Confira seus saldos" o saldo do banco foi a 15px (`M.corpo`).
+**A letra do app é a Atkinson Hyperlegible** (02/12/2026, Guilherme: "sem
+óculos fica difícil identificar alguns números"; escolheu a opção 2 entre
+Inter, Atkinson, Roboto e Barlow mais grossa, prévias em
+`analises/fonte-legivel/`). Uma letra só, a face `'Compass Texto'` em
+`src/index.css`, para textos, títulos e números grandes, com algarismos de
+mesma largura; `FONTE_SITE` e `FONTE_TITULO` apontam para ela. A Barlow e a
+Barlow Condensed saíram do app e ficam só nas páginas públicas (apresentação,
+Educador). Ela é ~32% mais larga que a Condensed: número grande encolhe pela
+largura com `numeroQueCabe` (`mobile/estilo.ts`, caixa com `containerType:
+'inline-size'`), e os títulos do celular foram a 28px. As notas abaixo sobre
+Barlow e "Barlow App" são histórico.
 **A Início ganhou o ESTILO DA PÁGINA DO EDUCADOR** (19/11/2026, Guilherme:
 "o site parece mais bonito que o app"; prévias em
 `analises/cores-educador/estilo-site/`, o Simulador aprovado primeiro como

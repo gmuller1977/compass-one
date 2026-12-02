@@ -99,7 +99,7 @@ export default function NleHeader({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, position: 'relative' }}>
           <div style={{ minWidth: 0 }}>
             <RotuloTopo icone={icon}>Lançamentos · {tipo}</RotuloTopo>
-            <h1 style={{ margin: '6px 0 0', fontFamily: FONTE_TITULO, fontSize: 36, fontWeight: 700, lineHeight: 1, color: '#fff' }}>{title}</h1>
+            <h1 style={{ margin: '6px 0 0', fontFamily: FONTE_TITULO, fontSize: 34, fontWeight: 700, lineHeight: 1, color: '#fff' }}>{title}</h1>
             {subtitle && <div style={{ fontSize: 15, color: 'rgba(255,255,255,.75)', marginTop: 4 }}>{subtitle}</div>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -129,7 +129,7 @@ export default function NleHeader({
           <RotuloTopo icone={tabPrincipal === 'cartao' ? 'ti-credit-card' : tabPrincipal === 'dinheiro' ? 'ti-cash' : 'ti-building-bank'}>
             {tabPrincipal === 'cartao' ? 'Cartão' : tabPrincipal === 'dinheiro' ? 'Dinheiro' : 'Banco'}
           </RotuloTopo>
-          <h1 style={{margin:'4px 0 0',fontFamily:FONTE_TITULO,fontSize:'min(32px, 8.4vw)',fontWeight:700,lineHeight:1,color:'#fff'}}>Lançamentos</h1>
+          <h1 style={{margin:'4px 0 0',fontFamily:FONTE_TITULO,fontSize:'min(28px, 7.2vw)',fontWeight:700,lineHeight:1,color:'#fff'}}>Lançamentos</h1>
         </div>
         {(() => {
           const m = tabPrincipal === 'cartao' ? cartaoMes : mes

@@ -78,7 +78,7 @@ export default function Investimentos() {
             gap: 22, alignItems: 'end', marginTop: 14 }}>
             <div style={{ containerType: 'inline-size', minWidth: 0 }}>
               <div style={{ fontSize: 14, color: 'rgba(255,255,255,.85)' }}>Você tem investido</div>
-              <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(46px, calc(100cqi / 7))', fontWeight: 700, color: '#fff', lineHeight: 1.05,
+              <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(46px, calc(100cqi / 9.2))', fontWeight: 700, color: '#fff', lineHeight: 1.05,
                 whiteSpace: 'nowrap' }}>{fmt(r.total)}</div>
               <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.8)', marginTop: 4 }}>
                 Fica fora do saldo disponível: não é dinheiro para gastar.</div>

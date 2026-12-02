@@ -360,7 +360,7 @@ export default function RadarFinanceiro() {
                 {k.v === null ? (
                   <div style={{ fontSize: 18, fontWeight: 600, margin: '8px 0 4px' }}>Sem plano neste mês</div>
                 ) : (
-                  <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(40px, calc(100cqi / 7.2))', fontWeight: 700, lineHeight: 1.15,
+                  <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(40px, calc(100cqi / 9.5))', fontWeight: 700, lineHeight: 1.15,
                     color: NUMERO_NO_AZUL, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(k.v)}</div>
                 )}
                 <div style={{ fontSize: 13, color: ROTULO_TOPO, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.pe}</div>
@@ -390,7 +390,7 @@ export default function RadarFinanceiro() {
                     {k.p !== null && <AnelTopo pct={k.p} cor={k.cor} />}
                     <div style={{ minWidth: 0, flex: 1, containerType: 'inline-size' }}>
                       <div style={{ fontSize: 13, fontWeight: 600, color: ROTULO_TOPO }}>{k.rot}</div>
-                      <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(26px, calc(100cqi / 7))', fontWeight: 700, color: NUMERO_NO_AZUL,
+                      <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(26px, calc(100cqi / 9.2))', fontWeight: 700, color: NUMERO_NO_AZUL,
                         fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(k.v)}</div>
                       <div style={{ fontSize: 13, color: ROTULO_TOPO, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {k.verbo} · {deQuanto(k.prev)}</div>

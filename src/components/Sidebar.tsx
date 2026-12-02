@@ -271,7 +271,7 @@ export default function Sidebar() {
       position: 'fixed', top: 0, left: 0, bottom: 0, width: SIDEBAR_W,
       background: 'var(--cx-azul)', boxShadow: 'inset -1px 0 0 var(--cx-neon)',
       display: 'flex', flexDirection: 'column', zIndex: 100,
-      fontFamily: "-apple-system,'Inter',sans-serif",
+      fontFamily: "'Compass Texto', -apple-system, sans-serif",
     }}>
 
       {/* ── Logo ── */}

@@ -4,7 +4,7 @@ import { iconeDesenhado } from '../../utils/iconeDesenhado'
 import { textoConferido } from '../../utils/conferirSaldos'
 import { mascaraCentavos } from '../../utils/moeda'
 import { OndasTopo } from '../mobile/ui'
-import { FONTE_TITULO } from '../mobile/estilo'
+import { FONTE_TITULO, numeroQueCabe } from '../mobile/estilo'
 
 type TabPrincipal = 'extrato' | 'cartao' | 'dinheiro' | 'consolidado'
 
@@ -90,11 +90,11 @@ export default function NleMobileSubheader({
             )}
 
             {temSaldo && (<>
-              <div>
+              <div style={{containerType:'inline-size'}}>
                 <div style={{fontSize:15,color:'rgba(255,255,255,.75)'}}>
                   {ehMesAtual ? 'Saldo no Compass One' : futuro ? 'Saldo previsto' : `Fechou ${mesNome.toLowerCase()} com`}
                 </div>
-                <div style={{fontFamily:FONTE_TITULO,fontSize:50,fontWeight:700,lineHeight:1.05,marginTop:2,fontVariantNumeric:'tabular-nums',
+                <div style={{fontFamily:FONTE_TITULO,fontSize:numeroQueCabe(50),fontWeight:700,lineHeight:1.05,marginTop:2,fontVariantNumeric:'tabular-nums',whiteSpace:'nowrap',
                   color:'#fff'}}>{fmt(saldoMes)}</div>
               </div>
               {/* Conciliação: o saldo que o banco mostra × o do app. Tocar

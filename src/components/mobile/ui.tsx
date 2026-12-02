@@ -271,7 +271,7 @@ export function ResumoDoMes({ mesNome, previsto, realizado, meta, oculto, onDefi
   }
   const mostraMeta = meta > 0 || !!onDefinirMeta
   // Cada caractere em 800 ocupa ~0,56 em: o texto inteiro cabe na largura da caixa.
-  const tamanhoSaldo = (t: string) => `min(28px, ${(100 / (Math.max(t.length, 8) * 0.46)).toFixed(2)}cqi)`
+  const tamanhoSaldo = (t: string) => `min(28px, ${(100 / (Math.max(t.length, 8) * 0.61)).toFixed(2)}cqi)`
   return (
     <section aria-label={`Resumo de ${mesNome}`} style={{
       background: '#fff', borderRadius: M.raio, padding: '18px 18px 20px', boxShadow: '0 18px 40px rgba(11,37,69,.10)',

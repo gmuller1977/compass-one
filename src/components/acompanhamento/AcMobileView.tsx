@@ -421,7 +421,7 @@ export default function AcMobileView({
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
           <div style={{ minWidth:0 }}>
             <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
-            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:32, fontWeight:700, lineHeight:1, color:'#fff' }}>Radar</h1>
+            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>Radar</h1>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:4, flexShrink:0 }}>
             <button aria-label="Mês anterior" onClick={() => { if(mes===0){setMes(11);setAno(a=>a-1)}else setMes(m=>m-1) }} style={SETA_OLHO}>‹</button>
@@ -474,7 +474,7 @@ export default function AcMobileView({
               </div>
               {v === null
                 ? <div style={{ fontSize:14, fontWeight:600, color:'#fff', textAlign:'right' }}>Sem plano neste mês</div>
-                : <div style={{ fontFamily:FONTE_TITULO, fontSize:'min(28px, calc(100cqi / 13))', fontWeight:700, fontVariantNumeric:'tabular-nums',
+                : <div style={{ fontFamily:FONTE_TITULO, fontSize:'min(28px, calc(100cqi / 17))', fontWeight:700, fontVariantNumeric:'tabular-nums',
                     whiteSpace:'nowrap', color:'#fff', flexShrink:0 }}>{fmt(v)}</div>}
             </div>
           ))}
