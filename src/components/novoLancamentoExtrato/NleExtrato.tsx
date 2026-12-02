@@ -186,22 +186,22 @@ export function MemoriaSaldo({ m, positivo, cenario, onCenario, rotuloAbertura }
   // Número no azul (e no vermelho) é BRANCO desde 24/10/2026 (Guilherme:
   // "número branco nos card azul"); o sinal "−" diz o que sai.
   const previstas: [string, number, string][] = [
-    ['Receitas fixas a receber',      m.entradasPrevistas,   'Fixas de entrada que ainda nao foram confirmadas'],
-    ['Receitas a receber',            m.receitasAReceber,    'O que o plano espera receber e ainda nao chegou'],
-    ['Despesas fixas a pagar',        -m.fixasPrevistas,     'Fixas ainda nao confirmadas'],
-    ['Fatura do cartao',              -m.faturaEmAberto,     'Ja lancada, ainda nao paga'],
+    ['Receitas fixas a receber',      m.entradasPrevistas,   'Fixas de entrada que ainda não foram confirmadas'],
+    ['Receitas a receber',            m.receitasAReceber,    'O que o plano espera receber e ainda não chegou'],
+    ['Despesas fixas a pagar',        -m.fixasPrevistas,     'Fixas ainda não confirmadas'],
+    ['Fatura do cartão',              -m.faturaEmAberto,     'Já lançada, ainda não paga'],
     // Uma linha só para a variável que falta, no cartão ou fora dele
     // (06/11/2026, Guilherme: "não estimular o uso do cartão"). A separação
     // segue no motor, que decide de qual conta o dinheiro sai.
-    ['Despesas variáveis planejadas', -(m.faturaEstimada + m.variaveisARealizar), 'O que está previsto para as contas variáveis'],
+    ['Despesas variáveis planejadas', -(m.faturaEstimada + m.variaveisARealizar), 'O que o plano reserva para as contas variáveis'],
   ]
   const linhas: [string, number, string][] = [
-    [rotuloAbertura?.[0] ?? 'Saldo inicial do mes', m.abertura, rotuloAbertura?.[1] ?? 'Com quanto a conta abriu'],
-    ['Receitas recebidas',   m.entradasReais, 'Lancamentos e fixas ja confirmadas'],
-    ['Despesas pagas',       -m.saidasReais,  'Lancamentos e fixas ja confirmadas'],
+    [rotuloAbertura?.[0] ?? 'Saldo inicial do mês', m.abertura, rotuloAbertura?.[1] ?? 'Com quanto a conta abriu'],
+    ['Receitas recebidas',   m.entradasReais, 'Lançamentos e fixas já confirmados'],
+    ['Despesas pagas',       -m.saidasReais,  'Lançamentos e fixas já confirmados'],
     // So o Radar preenche; ver Memoria.ajusteConciliacao.
     ...(m.ajusteConciliacao !== undefined && Math.abs(m.ajusteConciliacao) > 0.005
-      ? [['Ajuste da conciliacao', m.ajusteConciliacao, 'Saldo informado menos o que os lancamentos explicam'] as [string, number, string]]
+      ? [['Ajuste do saldo informado', m.ajusteConciliacao, 'Saldo informado menos o que os lançamentos explicam'] as [string, number, string]]
       : []),
     ...previstas.filter(([, v]) => Math.abs(v) > 0.005),
   ]
@@ -224,7 +224,7 @@ export function MemoriaSaldo({ m, positivo, cenario, onCenario, rotuloAbertura }
       borderRadius:'0 0 12px 12px',borderTop:'1px solid rgba(255,255,255,.18)'}}>
       <EscolhaCenario atual={cenario} onEscolher={onCenario} fundo={fundo} />
       {linhas.map(([r,v,a]) => linha(r,v,a))}
-      {linha('Saldo final previsto', m.fechamento, '', true)}
+      {linha('Mês termina com', m.fechamento, '', true)}
     </div>
   )
 }
