@@ -176,6 +176,13 @@ export function abaDosLancamentos(titulo: string, ano: number, mes: number, linh
   const saidas = somam.filter(l => l.valor < 0).reduce((s, l) => s + l.valor, 0)
   const neg = (v: string): Celula => ({ v, negrito: true })
   const moeda = (v: number, negrito = false): Celula => ({ v, f: 'moeda', negrito })
+  // Totais em fórmula (02/12/2026): mexeu num valor, o total acompanha. A fixa
+  // programada no cartão não soma, como no "Lançado no Compass".
+  const ini = 5, fim = 4 + linhas.length
+  const somaSe = (sinal: '>0' | '<0', v: number): Celula => linhas.length
+    ? { v, f: 'moeda', negrito: true, formula: `SUMIFS(G${ini}:G${fim},G${ini}:G${fim},"${sinal}",H${ini}:H${fim},"<>Fixa programada*")` }
+    : moeda(v, true)
+  const linhaE = fim + 2
   return {
     nome: `${MESES[mes]} ${ano}`,
     linhas: [
@@ -185,9 +192,9 @@ export function abaDosLancamentos(titulo: string, ano: number, mes: number, linh
       CABECALHO_LANCAMENTOS.map(v => ({ v, cabecalho: true })),
       ...linhas.map(l => [{ v: l.data, f: 'data' }, l.conta, l.descricao, l.categoria, l.forma, l.parcela, moeda(l.valor), l.status] as Celula[]),
       [],
-      [null, null, null, null, null, neg('Entradas'), moeda(entradas, true)],
-      [null, null, null, null, null, neg('Saídas'), moeda(saidas, true)],
-      [null, null, null, null, null, neg('Resultado'), moeda(entradas + saidas, true)],
+      [null, null, null, null, null, neg('Entradas'), somaSe('>0', entradas)],
+      [null, null, null, null, null, neg('Saídas'), somaSe('<0', saidas)],
+      [null, null, null, null, null, neg('Resultado'), { v: entradas + saidas, f: 'moeda', negrito: true, formula: `G${linhaE}+G${linhaE + 1}` }],
     ],
     larguras: [12, 22, 38, 30, 18, 10, 16, 30],
     prenderLinhas: 4,

@@ -101,6 +101,16 @@ const somaPlan = meses.reduce((s, m) => s + m.saida.reduce((x, l) => x + l.prev,
 t('coluna do total do período soma os meses', perto(valor(totalAno[colTotal]) as number, somaPlan))
 t('mescla do cabeçalho de janeiro', desp.mesclar?.includes('D4:G4') === true, desp.mesclar)
 t('Academia desativada aparece em Outras', desp.linhas.some(l => valor(l[0]) === 'Outras' && String(valor(l[1])).startsWith('Academia')))
+// Fórmulas (02/12/2026, pedido do Guilherme): % e saldo recalculam se a pessoa
+// mexer num valor; o resultado vai gravado junto, para quem abre sem recalcular.
+const fml = (c: unknown) => typeof c === 'object' && c && 'formula' in c ? (c as { formula?: string }).formula : undefined
+const rowTot = desp.linhas.indexOf(totalDesp) + 1
+t('% do plano é fórmula', fml(totalDesp[45]) === `IF(AR${rowTot}=0,"",AS${rowTot}/AR${rowTot})`, fml(totalDesp[45]))
+t('saldo do plano é fórmula', fml(totalDesp[46]) === `AR${rowTot}-AS${rowTot}`)
+t('Resumo lê o total da aba Despesas', fml(linhaNov[4]) === `'Despesas'!AR${rowTot}`, fml(linhaNov[4]))
+const s2 = lerZip(gerarXlsx(abas)).get('xl/worksheets/sheet2.xml') ?? ''
+t('fórmula gravada com o resultado', /<f>IF\([A-Z]+\d+=0,&quot;&quot;,[A-Z]+\d+\/[A-Z]+\d+\)<\/f><v>[\d.]+<\/v>/.test(s2))
+t('recalcula ao abrir', (lerZip(gerarXlsx(abas)).get('xl/workbook.xml') ?? '').includes('fullCalcOnLoad="1"'))
 t('relatório gera o arquivo', lerZip(gerarXlsx(abas)).size === 5 + 3)
 
 // ── C) Lançamentos do mês (Exportar dados) ────────────────────────────

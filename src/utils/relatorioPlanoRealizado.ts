@@ -24,8 +24,6 @@ const SEM_GRUPO = '__sem_grupo__'
 const cab = (v: string): Celula => ({ v, cabecalho: true })
 const moeda = (v: number, negrito = false): Celula => ({ v, f: 'moeda', negrito })
 const negrito = (v: string): Celula => ({ v, negrito: true })
-/** Utilização do plano, Realizado ÷ Planejado. Sem planejado, vazio: não há o que dividir. */
-const pct = (real: number, prev: number, negr = false): Celula => Math.abs(prev) < 0.005 ? null : { v: real / prev, f: 'pct', negrito: negr }
 
 export type MesDoRelatorio = { mes: number; saida: LinhaDoMes[]; entrada: LinhaDoMes[] }
 
@@ -81,7 +79,20 @@ function porCategoria(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', catego
 const nomeDoGrupo = (g: string) => g === SEM_GRUPO ? 'Outras' : g
 const soma = (v: number[]) => v.reduce((s, x) => s + x, 0)
 
-function abaDoLado(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', ano: number, categorias: Categoria[]): Aba {
+/**
+ * Célula com fórmula (02/12/2026, pedido do Guilherme): % do plano, saldo e
+ * totais são fórmulas do Excel, para a planilha recalcular se a pessoa mexer
+ * num valor. `v` é o resultado já calculado, para quem abre sem recalcular.
+ */
+const fx = (formula: string, v: number | null, f: 'moeda' | 'pct', negr = false): Celula =>
+  ({ v: v === null ? '' : v, f, negrito: negr, formula })
+const pctFx = (p: string, r: string, real: number, prev: number, negr = false): Celula =>
+  fx(`IF(${p}=0,"",${r}/${p})`, Math.abs(prev) < 0.005 ? null : real / prev, 'pct', negr)
+
+/** Primeira linha do corpo, depois do título, da nota, da linha em branco e dos dois cabeçalhos. */
+const LINHA_INICIAL = 6
+
+function abaDoLado(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', ano: number, categorias: Categoria[]): { aba: Aba; linhaTotal: number } {
   const titulo = lado === 'saida' ? 'Despesas' : 'Receitas'
   // Despesa: o que sobrou do plano (negativo = passou). Receita: o que falta
   // receber (negativo = recebeu a mais). A mesma conta, Planejado − Realizado.
@@ -101,57 +112,98 @@ function abaDoLado(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', ano: numb
     sub.push(cab('Planejado'), cab('Realizado'), cab('% do plano'), cab(rotuloDif))
     mesclar.push(`${letraDaColuna(c0)}4:${letraDaColuna(c0 + 3)}4`)
   })
+  const colP = (i: number) => letraDaColuna(FIXAS + i * 4)
+  const colR = (i: number) => letraDaColuna(FIXAS + i * 4 + 1)
 
-  const valores = (prev: number[], real: number[], negr = false): Celula[] => {
+  /**
+   * Os quatro números de cada mês e do total. `refs` diz de onde vêm o
+   * planejado e o realizado do mês (ex.: a soma das categorias do grupo);
+   * sem ele, são os valores gravados da categoria.
+   */
+  const valores = (row: number, prev: number[], real: number[], negr = false, refs?: (col: string) => string): Celula[] => {
     const cel: Celula[] = []
-    for (let i = 0; i < n; i++) cel.push(moeda(prev[i], negr), moeda(real[i], negr), pct(real[i], prev[i], negr), moeda(prev[i] - real[i], negr))
-    if (n > 1) cel.push(moeda(soma(prev), true), moeda(soma(real), true), pct(soma(real), soma(prev), true), moeda(soma(prev) - soma(real), true))
+    const fim = (i: number) => [`${colP(i)}${row}`, `${colR(i)}${row}`]
+    for (let i = 0; i < n; i++) {
+      const [p, r] = fim(i)
+      cel.push(
+        refs ? fx(refs(colP(i)), prev[i], 'moeda', negr) : moeda(prev[i], negr),
+        refs ? fx(refs(colR(i)), real[i], 'moeda', negr) : moeda(real[i], negr),
+        pctFx(p, r, real[i], prev[i], negr),
+        fx(`${p}-${r}`, prev[i] - real[i], 'moeda', negr))
+    }
+    if (n > 1) {
+      const [p, r] = fim(n)
+      const todos = (col: (i: number) => string) => `SUM(${meses.map((_, i) => `${col(i)}${row}`).join(',')})`
+      cel.push(fx(todos(colP), soma(prev), 'moeda', true), fx(todos(colR), soma(real), 'moeda', true),
+        pctFx(p, r, soma(real), soma(prev), true), fx(`${p}-${r}`, soma(prev) - soma(real), 'moeda', true))
+    }
     return cel
   }
 
   const corpo: Celula[][] = []
+  const linhaAtual = () => LINHA_INICIAL + corpo.length
+  const linhasDeTotal: number[] = []
   const grupos = [...new Set(linhas.map(l => l.grupo))]
   for (const g of grupos) {
     const doGrupo = linhas.filter(l => l.grupo === g)
+    const primeira = linhaAtual()
     for (const l of doGrupo) {
       corpo.push([nomeDoGrupo(l.grupo), l.descricao ? `${l.nome} · ${l.descricao}` : l.nome,
-        l.fixa === null ? '' : l.fixa ? 'Fixa' : 'Variável', ...valores(l.prev, l.real)])
+        l.fixa === null ? '' : l.fixa ? 'Fixa' : 'Variável', ...valores(linhaAtual(), l.prev, l.real)])
     }
+    const ultima = linhaAtual() - 1
     const prevG = Array.from({ length: n }, (_, i) => soma(doGrupo.map(l => l.prev[i])))
     const realG = Array.from({ length: n }, (_, i) => soma(doGrupo.map(l => l.real[i])))
-    corpo.push([negrito(`Total ${nomeDoGrupo(g)}`), null, null, ...valores(prevG, realG, true)])
+    linhasDeTotal.push(linhaAtual())
+    corpo.push([negrito(`Total ${nomeDoGrupo(g)}`), null, null,
+      ...valores(linhaAtual(), prevG, realG, true, col => `SUM(${col}${primeira}:${col}${ultima})`)])
     corpo.push([])
   }
   const prevT = Array.from({ length: n }, (_, i) => soma(linhas.map(l => l.prev[i])))
   const realT = Array.from({ length: n }, (_, i) => soma(linhas.map(l => l.real[i])))
-  corpo.push([negrito(`Total de ${titulo.toLowerCase()}`), null, null, ...valores(prevT, realT, true)])
+  const linhaTotal = linhaAtual()
+  corpo.push([negrito(`Total de ${titulo.toLowerCase()}`), null, null,
+    ...valores(linhaTotal, prevT, realT, true, col => linhasDeTotal.length ? `SUM(${linhasDeTotal.map(r => `${col}${r}`).join(',')})` : '0')])
 
   return {
-    nome: titulo,
-    linhas: [
-      [negrito(`${titulo} · Planejado × Realizado · ${ano}`)],
-      [lado === 'saida'
-        ? '% do plano = Realizado ÷ Planejado (acima de 100%: passou do plano). Saldo do plano = Planejado − Realizado. Realizado é só o que já saiu.'
-        : '% do plano = Realizado ÷ Planejado. A receber = Planejado − Realizado (negativo: recebeu a mais). Realizado é só o que já entrou.'],
-      [],
-      topo, sub,
-      ...corpo,
-    ],
-    larguras: [22, 34, 10, ...blocos.flatMap(() => [14, 14, 11, 15])],
-    prenderLinhas: 5,
-    prenderColunas: 2,
-    mesclar,
+    linhaTotal,
+    aba: {
+      nome: titulo,
+      linhas: [
+        [negrito(`${titulo} · Planejado × Realizado · ${ano}`)],
+        [lado === 'saida'
+          ? '% do plano = Realizado ÷ Planejado (acima de 100%: passou do plano). Saldo do plano = Planejado − Realizado. Realizado é só o que já saiu.'
+          : '% do plano = Realizado ÷ Planejado. A receber = Planejado − Realizado (negativo: recebeu a mais). Realizado é só o que já entrou.'],
+        [],
+        topo, sub,
+        ...corpo,
+      ],
+      larguras: [22, 34, 10, ...blocos.flatMap(() => [14, 14, 11, 15])],
+      prenderLinhas: 5,
+      prenderColunas: 2,
+      mesclar,
+    },
   }
 }
 
-function abaResumo(meses: MesDoRelatorio[], ano: number): Aba {
+/** O Resumo lê os totais das abas Despesas e Receitas: mexeu numa categoria, ele acompanha. */
+function abaResumo(meses: MesDoRelatorio[], ano: number, totalDesp: number, totalRec: number): Aba {
   const tot = (ls: LinhaDoMes[], k: 'prev' | 'real') => soma(ls.map(l => l[k]))
-  const corpo: Celula[][] = meses.map(m => {
+  const ref = (aba: string, linha: number, col: number) => `'${aba}'!${letraDaColuna(col)}${linha}`
+  const corpo: Celula[][] = meses.map((m, i) => {
+    const row = LINHA_INICIAL + i
     const rp = tot(m.entrada, 'prev'), rr = tot(m.entrada, 'real'), dp = tot(m.saida, 'prev'), dr = tot(m.saida, 'real')
-    return [MESES[m.mes], moeda(rp), moeda(rr), pct(rr, rp), moeda(dp), moeda(dr), pct(dr, dp), moeda(rp - dp), moeda(rr - dr)]
+    const c0 = 3 + i * 4
+    return [MESES[m.mes],
+      fx(ref('Receitas', totalRec, c0), rp, 'moeda'), fx(ref('Receitas', totalRec, c0 + 1), rr, 'moeda'), pctFx(`B${row}`, `C${row}`, rr, rp),
+      fx(ref('Despesas', totalDesp, c0), dp, 'moeda'), fx(ref('Despesas', totalDesp, c0 + 1), dr, 'moeda'), pctFx(`E${row}`, `F${row}`, dr, dp),
+      fx(`B${row}-E${row}`, rp - dp, 'moeda'), fx(`C${row}-F${row}`, rr - dr, 'moeda')]
   })
   const s = (lado: 'entrada' | 'saida', k: 'prev' | 'real') => soma(meses.map(m => tot(m[lado], k)))
   const rp = s('entrada', 'prev'), rr = s('entrada', 'real'), dp = s('saida', 'prev'), dr = s('saida', 'real')
+  const row = LINHA_INICIAL + meses.length
+  const ult = row - 1
+  const somaCol = (c: string) => `SUM(${c}${LINHA_INICIAL}:${c}${ult})`
   return {
     nome: 'Resumo',
     linhas: [
@@ -161,7 +213,9 @@ function abaResumo(meses: MesDoRelatorio[], ano: number): Aba {
       [cab('Mês'), cab('Receitas'), cab(''), cab(''), cab('Despesas'), cab(''), cab(''), cab('Resultado (receitas − despesas)'), cab('')],
       [cab(''), cab('Planejado'), cab('Realizado'), cab('% do plano'), cab('Planejado'), cab('Realizado'), cab('% do plano'), cab('Planejado'), cab('Realizado')],
       ...corpo,
-      [negrito('Total'), moeda(rp, true), moeda(rr, true), pct(rr, rp, true), moeda(dp, true), moeda(dr, true), pct(dr, dp, true), moeda(rp - dp, true), moeda(rr - dr, true)],
+      [negrito('Total'), fx(somaCol('B'), rp, 'moeda', true), fx(somaCol('C'), rr, 'moeda', true), pctFx(`B${row}`, `C${row}`, rr, rp, true),
+        fx(somaCol('E'), dp, 'moeda', true), fx(somaCol('F'), dr, 'moeda', true), pctFx(`E${row}`, `F${row}`, dr, dp, true),
+        fx(`B${row}-E${row}`, rp - dp, 'moeda', true), fx(`C${row}-F${row}`, rr - dr, 'moeda', true)],
     ],
     larguras: [14, 15, 15, 11, 15, 15, 11, 16, 16],
     prenderLinhas: 5,
@@ -171,7 +225,9 @@ function abaResumo(meses: MesDoRelatorio[], ano: number): Aba {
 }
 
 export function relatorioPlanoRealizado(meses: MesDoRelatorio[], ano: number, categorias: Categoria[]): Aba[] {
-  return [abaResumo(meses, ano), abaDoLado(meses, 'saida', ano, categorias), abaDoLado(meses, 'entrada', ano, categorias)]
+  const desp = abaDoLado(meses, 'saida', ano, categorias)
+  const rec = abaDoLado(meses, 'entrada', ano, categorias)
+  return [abaResumo(meses, ano, desp.linhaTotal, rec.linhaTotal), desp.aba, rec.aba]
 }
 
 /** Em CSV não há abas: uma linha por mês e categoria, com o tipo e o grupo. */

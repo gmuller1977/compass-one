@@ -15,7 +15,11 @@ export type FormatoCelula = 'moeda' | 'data' | 'texto' | 'pct'
 
 export type Celula =
   | string | number | null | undefined
-  | { v: string | number | Date | null; f?: FormatoCelula; negrito?: boolean; cabecalho?: boolean }
+  | {
+      v: string | number | Date | null; f?: FormatoCelula; negrito?: boolean; cabecalho?: boolean
+      /** Fórmula do Excel, sem o "=" (ex.: "IF(D9=0,\"\",E9/D9)"). `v` é o resultado já calculado, para quem abre sem recalcular. */
+      formula?: string
+    }
 
 export type Aba = {
   nome: string
@@ -89,6 +93,18 @@ function celulaXml(c: Celula, ref: string): string {
   if (c === null || c === undefined || c === '') return ''
   const o = typeof c === 'object' ? c : { v: c }
   const v = o.v
+  if (o.formula) {
+    const s = o.f === 'moeda' ? (o.negrito ? ESTILO.moedaNegrito : ESTILO.moeda)
+      : o.f === 'pct' ? (o.negrito ? ESTILO.pctNegrito : ESTILO.pct) : o.negrito ? ESTILO.negrito : ESTILO.normal
+    const est = s ? ` s="${s}"` : ''
+    const f = `<f>${xml(o.formula)}</f>`
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      const num = o.f === 'moeda' ? Math.round(v * 100) / 100 : v
+      return `<c r="${ref}"${est}>${f}<v>${num}</v></c>`
+    }
+    // Resultado em texto (ex.: "" quando não há planejado).
+    return `<c r="${ref}"${est} t="str">${f}<v>${xml(v == null ? '' : String(v))}</v></c>`
+  }
   if (v === null || v === undefined || v === '') {
     return o.cabecalho ? `<c r="${ref}" s="${ESTILO.cabecalho}"/>` : ''
   }
@@ -203,7 +219,7 @@ export function gerarXlsx(abas: Aba[]): Uint8Array {
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
     { nome: 'xl/workbook.xml', texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${
-  nomes.map((nm, i) => `<sheet name="${xml(nm)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+  nomes.map((nm, i) => `<sheet name="${xml(nm)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
     { nome: 'xl/_rels/workbook.xml.rels', texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${
   abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
