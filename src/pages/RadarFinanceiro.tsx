@@ -6,6 +6,10 @@ import type { DadosMes } from '../context/AppContext'
 import AppHeader from '../components/AppHeader'
 import { BotaoOlho } from '../components/mobile/ui'
 import PageHeader from '../components/PageHeader'
+import BotaoExportar from '../components/BotaoExportar'
+import type { DadosMes as DadosMesApp } from '../context/AppContext'
+import { baixarXlsx, nomeDeArquivo } from '../utils/planilhaXlsx'
+import { mesesDoRelatorio, relatorioPlanoRealizado } from '../utils/relatorioPlanoRealizado'
 import { M, ROTULO_TOPO, FONTE_SITE, FONTE_TITULO } from '../components/mobile/estilo'
 import SeletorMesAno from '../components/SeletorMesAno'
 import { construirRealizadoMes } from '../utils/realizadoMes'
@@ -251,6 +255,17 @@ export default function RadarFinanceiro() {
   // Fixas marcadas "Não vai ocorrer neste mês" em Lançamentos: a linha diz
   // "não gastou" com o plano à vista (05/11/2026, foraDoMesContexto).
 
+  // Planejado × Realizado de janeiro até o mês na tela, em planilha
+  // (02/12/2026, pedido do Guilherme): a mesma passagem do Radar, mês a mês.
+  function exportarPlanilha() {
+    const meses = mesesDoRelatorio({
+      ano, ateMes: mes, extratoData: extratoData as Record<string, DadosMesApp>,
+      faturaData: faturaData as Record<string, unknown>, contas, categorias, planos,
+    })
+    baixarXlsx(nomeDeArquivo('compass-one', 'radar', 'planejado-x-realizado', String(ano)),
+      relatorioPlanoRealizado(meses, ano, categorias))
+  }
+
   if (isMobile) {
     // O mesmo ajuste do plano e a mesma revisão do computador: a linha da
     // categoria pede o ajuste pelo contexto, como em EvolucaoLinha.
@@ -292,6 +307,7 @@ export default function RadarFinanceiro() {
         onCenario={setCenarioPrevisao}
         lancadoAcima={lancadoAcima}
         onRevisar={() => setRevisando(true)}
+        onExportar={exportarPlanilha}
       />
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={depsSaldo} planos={planos} setPlanos={setPlanos}
@@ -333,6 +349,7 @@ export default function RadarFinanceiro() {
                 mes={mes} ano={ano}
                 onSelect={(m, a) => { setMes(m); setAno(a) }}
               />
+              <BotaoExportar onClick={exportarPlanilha} />
               <BotaoOlho tamanho={44} />
             </div>
           }

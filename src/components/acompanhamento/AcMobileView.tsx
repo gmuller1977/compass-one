@@ -21,6 +21,7 @@ import { IconeCat } from '../IconeCat'
 import { BotaoOlho, OndasTopo, RotuloTopo } from '../mobile/ui'
 import { FONTE_SITE, FONTE_TITULO } from '../mobile/estilo'
 import { corDoIcone } from '../../utils/iconeDesenhado'
+import BotaoExportar from '../BotaoExportar'
 
 interface AcMobileViewProps {
   mes: number
@@ -65,6 +66,8 @@ interface AcMobileViewProps {
   /** Já lançado acima do plano dos próximos meses, e o botão da revisão. */
   lancadoAcima: LancadoAcima[]
   onRevisar: () => void
+  /** Baixa o Planejado × Realizado em planilha (utils/relatorioPlanoRealizado). */
+  onExportar?: () => void
 }
 
 export default function AcMobileView({
@@ -76,7 +79,7 @@ export default function AcMobileView({
   categorias, cartaoNomes,
   abertos, toggleAberto, navigate,
   saldoAtual, saldoPrevisto, saldoPlanejado, subRealizado, saldoInicial, fraseEconomia,
-  memoria, cenario, onCenario, lancadoAcima, onRevisar,
+  memoria, cenario, onCenario, lancadoAcima, onRevisar, onExportar,
 }: AcMobileViewProps) {
   const abrirAjuste = useAbrirAjuste()
   const foraDoMesIds = useForaDoMes()
@@ -418,10 +421,15 @@ export default function AcMobileView({
         <div style={{ position:'relative' }}>
         {/* Título e o mês com setas ao lado, como Lançamentos e o ano no
             Planejamento (pedido do Guilherme em 13/10/2026). */}
+        {/* O rótulo e, à direita, o "Excel" (02/12/2026): ao lado das
+            setas do mês ele não cabe em 360px. */}
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:4 }}>
+          <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
+          {onExportar && <BotaoExportar compacto onClick={onExportar} />}
+        </div>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
           <div style={{ minWidth:0 }}>
-            <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
-            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:32, fontWeight:700, lineHeight:1, color:'#fff' }}>Radar</h1>
+            <h1 style={{ margin:0, fontFamily:FONTE_TITULO, fontSize:32, fontWeight:700, lineHeight:1, color:'#fff' }}>Radar</h1>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:4, flexShrink:0 }}>
             <button aria-label="Mês anterior" onClick={() => { if(mes===0){setMes(11);setAno(a=>a-1)}else setMes(m=>m-1) }} style={SETA_OLHO}>‹</button>
