@@ -7,7 +7,7 @@ import {
 } from './FcShared'
 import { grupoDoLanc } from './fcRotulo'
 import { IconeCat } from '../IconeCat'
-import { BolinhaConferido } from './FcConferir'
+import { BolinhaConferido, DesmarcarConferidas } from './FcConferir'
 import { textoQtdCompras, estaConferido } from '../../utils/conferirFatura'
 import { avisoFixaSemDia } from '../../utils/fixaNoCartao'
 import { useToast } from '../Toast'
@@ -33,13 +33,15 @@ type Props = {
   updateMes: (fn: (prev: DadosMes) => DadosMes) => void
   /** Bolinha de conferida: vale para todas as parcelas da compra (utils/serieDeParcelas). */
   alternarConferida: (l: Lancamento) => void
+  /** "Desmarcar todas" as bolinhas da fatura (FcConferir). */
+  conferirDoZero: { conferidas: number; onDesmarcar: () => void; onDesfazer: (() => void) | null }
 }
 
 export default function FcDesktopLeft({
   mesDados, totalDias, purchaseMes, purchaseAno,
   diaFechamento,
   editandoId, categorias,
-  editarLancamento, programadas, novaNoDia, excluir, setDiaSel, alternarConferida,
+  editarLancamento, programadas, novaNoDia, excluir, setDiaSel, alternarConferida, conferirDoZero,
 }: Props) {
   const { toast } = useToast()
   // Fixa lançada sozinha sem dia cadastrado: avisa ao conferir (utils/fixaNoCartao).
@@ -55,6 +57,9 @@ export default function FcDesktopLeft({
       {/* Por data da compra, a mais recente no topo, agrupada por dia (sem acordeão:
           tudo à vista para conferir contra a fatura do banco). */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 16px' }}>
+        {(conferirDoZero.conferidas > 0 || conferirDoZero.onDesfazer) && (
+          <div style={{ marginBottom: 12 }}><DesmarcarConferidas {...conferirDoZero} /></div>
+        )}
         <BlocoProgramadas programadas={programadas} categorias={categorias}
           onAbrir={(dia, l) => { editarLancamento(dia, l); setDiaSel(dia) }} onConferir={conferir} />
         {(() => {

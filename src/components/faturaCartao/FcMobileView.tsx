@@ -17,7 +17,7 @@ import { IconeRedondo } from '../mobile/ui'
 import { M, FONTE_TITULO, FONTE_SITE } from '../mobile/estilo'
 import { OndasTopo } from '../mobile/ui'
 import { IconeCat } from '../IconeCat'
-import { BolinhaConferido } from './FcConferir'
+import { BolinhaConferido, DesmarcarConferidas } from './FcConferir'
 import { BotaoMais } from '../novoLancamentoExtrato/NleExtratoMobile'
 import { mesDaFaturaDaCompra } from '../../utils/lancamentoRapido'
 import { textoQtdCompras, estaConferido, type LadoCompass, type LadoBanco } from '../../utils/conferirFatura'
@@ -135,6 +135,8 @@ type Props = {
   updateMes: (fn: (prev: DadosMes) => DadosMes) => void
   /** Bolinha de conferida: vale para todas as parcelas da compra (utils/serieDeParcelas). */
   alternarConferida: (l: Lancamento) => void
+  /** "Desmarcar todas" as bolinhas da fatura (FcConferir). */
+  conferirDoZero: { conferidas: number; onDesmarcar: () => void; onDesfazer: (() => void) | null }
   lancar: () => void
   diaDefaultPara: (mes: number, ano: number) => number
 
@@ -162,7 +164,7 @@ export default function FcMobileView({
   mesVenc, anoVenc,
   categorias, categoriasCartao,
   dataCompraRef, categoriaSelectRef, valorInputRef, parcelasBtnRefs, onNovaCategoria,
-  resetarParaNovo, editarLancamento, excluir, updateMes, alternarConferida, lancar, diaDefaultPara,
+  resetarParaNovo, editarLancamento, excluir, updateMes, alternarConferida, conferirDoZero, lancar, diaDefaultPara,
   lado, abrirFatura,
 }: Props) {
   const { toast } = useToast()
@@ -651,6 +653,7 @@ export default function FcMobileView({
       {/* EXTRATO VIEW: lista única, a compra mais recente no topo */}
       {mobileView === 'extrato' && (
         <div style={{padding:'16px 16px 140px',display:'flex',flexDirection:'column',gap:16}}>
+          {(conferirDoZero.conferidas > 0 || conferirDoZero.onDesfazer) && <DesmarcarConferidas {...conferirDoZero} />}
           <BlocoProgramadas programadas={programadas} categorias={categorias}
             onAbrir={(dia, l) => { editarLancamento(dia, l); setMobileView('form') }} onConferir={conferir} />
           {/* O botão grande "Nova compra" saiu (29/10/2026, pedido do Guilherme:

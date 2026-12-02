@@ -25,7 +25,8 @@ import { comFechamentoDoMes } from '../utils/lancamentoRapido'
 import { type MomentoDaFatura } from '../utils/pedirValorDaFatura'
 import { faturaLadoALado } from '../utils/conferirFatura'
 import { separarProgramadas } from '../utils/fixaNoCartao'
-import { refazerSerieDeParcelas, emSerie, alternarConferidaDaCompra } from '../utils/serieDeParcelas'
+import { refazerSerieDeParcelas, emSerie, alternarConferidaDaCompra, desmarcarConferidasDaFatura, voltarConferidas } from '../utils/serieDeParcelas'
+import { resumoConferidos } from '../utils/conferirFatura'
 
 function useIsMobile() {
   return useLarguraMenorQue(640)
@@ -307,6 +308,33 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
 
   function alternarConferida(l: Lancamento) {
     setDados(prev => alternarConferidaDaCompra(prev, { contaId, ano: purchaseAno, mes: purchaseMes, l, vazio: DADOS_MES_VAZIO }))
+  }
+
+  // "Desmarcar todas" as bolinhas, para conferir do zero (02/12/2026). O
+  // Desfazer vale enquanto a mesma fatura está na tela (e some em 30 s).
+  const conferidasNaFatura = resumoConferidos(mesDadosReal, totalDias).conferidas
+  const [desfazerConf, setDesfazerConf] = useState<{ key: string; antes: Record<string, Record<string, boolean> | undefined> } | null>(null)
+  useEffect(() => {
+    if (!desfazerConf) return
+    const t = setTimeout(() => setDesfazerConf(null), 30000)
+    return () => clearTimeout(t)
+  }, [desfazerConf])
+  function desmarcarConferidas() {
+    const r = desmarcarConferidasDaFatura(dados, { contaId, ano: purchaseAno, mes: purchaseMes })
+    if (r.compras === 0) return
+    setDados(r.dados)
+    setDesfazerConf({ key, antes: r.antes })
+  }
+  function desfazerDesmarcar() {
+    if (!desfazerConf) return
+    const antes = desfazerConf.antes
+    setDados(prev => voltarConferidas(prev, antes))
+    setDesfazerConf(null)
+  }
+  const conferirDoZero = {
+    conferidas: conferidasNaFatura,
+    onDesmarcar: desmarcarConferidas,
+    onDesfazer: desfazerConf?.key === key ? desfazerDesmarcar : null,
   }
 
   function updateMes(fn: (prev: DadosMes) => DadosMes) {
@@ -715,7 +743,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
         resetarParaNovo={resetarParaNovo}
         editarLancamento={editarLancamento}
         excluir={excluir}
-        updateMes={updateMes} alternarConferida={alternarConferida}
+        updateMes={updateMes} alternarConferida={alternarConferida} conferirDoZero={conferirDoZero}
         lancar={lancar}
         diaDefaultPara={diaDefaultPara}
         lado={lado}
@@ -774,7 +802,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
           novaNoDia={novaCompraNoDia}
           excluir={excluir}
           setDiaSel={setDiaSel}
-          updateMes={updateMes} alternarConferida={alternarConferida}
+          updateMes={updateMes} alternarConferida={alternarConferida} conferirDoZero={conferirDoZero}
         />
         <FcDesktopPanel
           editandoId={editandoId} avisoParcelas={avisoParcelas}

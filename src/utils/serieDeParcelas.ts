@@ -216,3 +216,63 @@ export function propagarConferidasDasCompras<M>(mapa: Record<string, M>): Record
   }
   return out ?? mapa
 }
+
+/**
+ * "Desmarcar todas" da fatura (02/12/2026, Guilherme: "deselecionar os
+ * conferidos caso o usuário queira conferir do zero"). Tira as bolinhas da
+ * fatura na tela; a compra parcelada perde a marca em TODAS as parcelas,
+ * como no toque de uma bolinha (senão `propagarConferidasDasCompras` a
+ * marcaria de novo ao carregar). Devolve, por mês mexido, as marcas de antes,
+ * para o Desfazer. Nenhum número muda.
+ */
+export function desmarcarConferidasDaFatura<L extends Lanc, M extends Mes<L>>(
+  dados: Record<string, M>,
+  o: { contaId: string; ano: number; mes: number },
+): { dados: Record<string, M>; antes: Record<string, Record<string, boolean> | undefined>; compras: number } {
+  const kAqui = chaveDoMes(o.contaId, o.ano, o.mes)
+  const dm = dados[kAqui]
+  const antes: Record<string, Record<string, boolean> | undefined> = {}
+  if (!dm?.conferidos) return { dados, antes, compras: 0 }
+  const tirar = new Map<string, Set<string>>()
+  const add = (k: string, id: string) => { if (!tirar.has(k)) tirar.set(k, new Set()); tirar.get(k)!.add(id) }
+  let compras = 0
+  for (const lista of Object.values(dm.lancamentos)) for (const l of lista ?? []) {
+    if (dm.conferidos[l.id] !== true) continue
+    compras++
+    add(kAqui, l.id)
+    if (!emSerie(l)) continue
+    const base = l.id.replace(/-\d+$/, '')
+    for (let p = 1; p <= l.parcelas!; p++) {
+      let m = o.mes + (p - l.parcelaAtual!), a = o.ano
+      while (m < 0) { m += 12; a-- }
+      while (m > 11) { m -= 12; a++ }
+      add(chaveDoMes(o.contaId, a, m), `${base}-${p}`)
+    }
+  }
+  if (compras === 0) return { dados, antes, compras: 0 }
+  let result = dados
+  for (const [k, ids] of tirar) {
+    const d = result[k]
+    if (!d?.conferidos || ![...ids].some(id => d.conferidos![id] === true)) continue
+    antes[k] = d.conferidos
+    const novo = { ...d.conferidos }
+    for (const id of ids) delete novo[id]
+    result = { ...result, [k]: { ...d, conferidos: novo } }
+  }
+  return { dados: result, antes, compras }
+}
+
+/** Desfazer do "Desmarcar todas": devolve as marcas de antes, mês a mês. */
+export function voltarConferidas<M extends { conferidos?: Record<string, boolean> }>(
+  dados: Record<string, M>,
+  antes: Record<string, Record<string, boolean> | undefined>,
+): Record<string, M> {
+  let result = dados
+  for (const [k, conf] of Object.entries(antes)) {
+    const d = result[k]
+    if (!d) continue
+    // Marca feita DEPOIS do desmarcar também fica.
+    result = { ...result, [k]: { ...d, conferidos: { ...(conf ?? {}), ...(d.conferidos ?? {}) } } }
+  }
+  return result
+}
