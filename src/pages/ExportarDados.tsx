@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import AppHeader from '../components/AppHeader'
 import PageHeader from '../components/PageHeader'
@@ -11,6 +11,7 @@ import type { DadosMes } from '../context/AppContext'
 import { baixarXlsx, nomeDeArquivo } from '../utils/planilhaXlsx'
 import { baixarCsv } from '../utils/planilhaCsv'
 import { abaDosLancamentos, csvDosLancamentos, linhasDoMes } from '../utils/exportarLancamentos'
+import { enviarParaGoogle, googlePlanilhasDisponivel, prepararGoogle } from '../utils/googlePlanilhas'
 import { csvPlanoRealizado, mesesDoRelatorio, relatorioPlanoRealizado } from '../utils/relatorioPlanoRealizado'
 
 /**
@@ -22,10 +23,13 @@ import { csvPlanoRealizado, mesesDoRelatorio, relatorioPlanoRealizado } from '..
  *   - Planejado × Realizado do ano, por categoria e mês a mês, a mesma régua
  *     do Radar (utils/relatorioPlanoRealizado).
  * O arquivo nasce no aparelho; nada é enviado a ninguém.
+ * Google Planilhas (mesmo dia, pedido dele): as mesmas abas vão para uma
+ * planilha no Drive da pessoa, só de ida (utils/googlePlanilhas). Só aparece
+ * com VITE_GOOGLE_CLIENT_ID configurado.
  */
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
-type Formato = 'xlsx' | 'csv'
+type Formato = 'xlsx' | 'csv' | 'google'
 
 export default function ExportarDados() {
   const { pathname } = useLocation()
@@ -37,7 +41,21 @@ export default function ExportarDados() {
   const [ano, setAno] = useState(hoje.getFullYear())
   const [conta, setConta] = useState('todas')
   const [anoPlano, setAnoPlano] = useState(hoje.getFullYear())
-  const [aviso, setAviso] = useState<{ qual: 'lanc' | 'plano'; texto: string } | null>(null)
+  const [aviso, setAviso] = useState<{ qual: 'lanc' | 'plano'; texto: string; ok?: boolean; url?: string } | null>(null)
+  const [enviando, setEnviando] = useState<'lanc' | 'plano' | null>(null)
+  useEffect(() => { if (formato === 'google') prepararGoogle() }, [formato])
+
+  async function paraOGoogle(qual: 'lanc' | 'plano', abas: Parameters<typeof enviarParaGoogle>[0]) {
+    setEnviando(qual); setAviso(null)
+    try {
+      const { url, nova } = await enviarParaGoogle(abas)
+      setAviso({ qual, ok: true, url, texto: nova
+        ? 'Pronto! Criamos a planilha "Compass One · meus dados" no seu Google Drive.'
+        : 'Pronto! A sua planilha no Google foi atualizada.' })
+    } catch (e) {
+      setAviso({ qual, texto: e instanceof Error ? e.message : 'Não foi possível enviar para o Google. Tente de novo.' })
+    } finally { setEnviando(null) }
+  }
 
   const anosComDados = (() => {
     const s = new Set<number>([hoje.getFullYear()])
@@ -61,7 +79,13 @@ export default function ExportarDados() {
     if (!linhas.length) { setAviso({ qual: 'lanc', texto: `Não há lançamentos em ${MESES[mes].toLowerCase()} de ${ano} nessa conta.` }); return }
     setAviso(null)
     const nome = nomeDeArquivo('compass-one', 'lancamentos', nomeEscolha, mesAno)
-    if (formato === 'xlsx') baixarXlsx(nome, [abaDosLancamentos(nomeEscolha, ano, mes, linhas)])
+    const aba = abaDosLancamentos(nomeEscolha, ano, mes, linhas)
+    if (formato === 'google') {
+      // Uma aba por mês e conta: enviar outro mês não apaga o anterior.
+      void paraOGoogle('lanc', [{ ...aba, nome: `${MESES[mes].slice(0, 3)} ${ano} · ${nomeEscolha}`.slice(0, 31) }])
+      return
+    }
+    if (formato === 'xlsx') baixarXlsx(nome, [aba])
     else baixarCsv(nome.replace(/\.xlsx$/, '.csv'), csvDosLancamentos(linhas))
   }
 
@@ -74,6 +98,7 @@ export default function ExportarDados() {
       faturaData: faturaData as Record<string, unknown>, contas, categorias, planos,
     })
     const nome = nomeDeArquivo('compass-one', 'planejado-x-realizado', String(anoPlano))
+    if (formato === 'google') { void paraOGoogle('plano', relatorioPlanoRealizado(meses, anoPlano, categorias)); return }
     if (formato === 'xlsx') baixarXlsx(nome, relatorioPlanoRealizado(meses, anoPlano, categorias))
     else baixarCsv(nome.replace(/\.xlsx$/, '.csv'), csvPlanoRealizado(meses, categorias))
   }
@@ -89,31 +114,44 @@ export default function ExportarDados() {
     cursor: 'pointer', fontFamily: 'inherit', background: NOITE, color: COR.branco,
     display: 'inline-flex', alignItems: 'center', gap: 8,
   } as const
+  const rotuloBotao = (qual: 'lanc' | 'plano') => enviando === qual ? 'Enviando…'
+    : formato === 'google' ? (qual === 'lanc' ? 'Enviar lançamentos ao Google' : 'Enviar ao Google Planilhas')
+    : qual === 'lanc' ? 'Baixar lançamentos' : 'Baixar planejado × realizado'
+  const iconeBotao = formato === 'google' ? 'ti-cloud-upload' : 'ti-download'
   const pilula = (ativa: boolean) => ({
-    flex: 1, minHeight: 44, borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+    flex: 1, minHeight: 44, borderRadius: 10, fontSize: isMobile ? 14 : 15, padding: '6px 4px', lineHeight: 1.2, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
     border: `1.5px solid ${TINTA}`, background: ativa ? TINTA : COR.branco, color: ativa ? COR.branco : TINTA,
   } as const)
   const avisoDe = (qual: 'lanc' | 'plano') => aviso?.qual === qual && (
     <div role="status" style={{ marginTop: 12, fontSize: 14, lineHeight: 1.5, borderRadius: 10, padding: '10px 12px',
-      color: COR.avisoTexto, background: COR.avisoFundo }}>{aviso.texto}</div>
+      color: aviso.ok ? COR.sucessoTexto : COR.avisoTexto, background: aviso.ok ? COR.sucessoFundo : COR.avisoFundo }}>
+      {aviso.texto}
+      {aviso.url && <> <a href={aviso.url} target="_blank" rel="noopener noreferrer"
+        style={{ color: COR.sucessoTexto, fontWeight: 700, whiteSpace: 'nowrap' }}>Abrir a planilha ›</a></>}
+    </div>
   )
 
   return (
     <div style={{ minHeight: '100vh', background: COR.fundo, fontFamily: FONTE_SITE }}>
       <AppHeader currentPath={pathname} />
       <PageHeader site fundo={COR.fundo} mb={4} icon="ti-file-export" rotulo="Minha conta" title="Exportar dados"
-        subtitle="Baixe seus lançamentos e o planejado × realizado para abrir no Excel ou no Google Planilhas" />
+        subtitle={googlePlanilhasDisponivel ? "Seus lançamentos e o planejado × realizado no Excel, em CSV ou no Google Planilhas" : "Baixe seus lançamentos e o planejado × realizado para abrir no Excel ou no Google Planilhas"} />
       <div style={{ maxWidth: 720, margin: '0 auto', padding: isMobile ? '4px 14px 90px' : '8px 28px 40px', display: 'grid', gap: 16 }}>
         <div style={cartao}>
           <CabecalhoCartao icone="ti-file-spreadsheet" rotulo="Vale para os dois arquivos">Formato</CabecalhoCartao>
           <div role="radiogroup" aria-label="Formato" style={{ display: 'flex', gap: 8 }}>
             <button role="radio" aria-checked={formato === 'xlsx'} onClick={() => setFormato('xlsx')} style={pilula(formato === 'xlsx')}>Excel (.xlsx)</button>
             <button role="radio" aria-checked={formato === 'csv'} onClick={() => setFormato('csv')} style={pilula(formato === 'csv')}>CSV</button>
+            {googlePlanilhasDisponivel && (
+              <button role="radio" aria-checked={formato === 'google'} onClick={() => setFormato('google')} style={pilula(formato === 'google')}>Google Planilhas</button>
+            )}
           </div>
           <p style={{ fontSize: 13, color: COR.textoSuave, margin: '10px 0 0', lineHeight: 1.5 }}>
             {formato === 'xlsx'
               ? 'Já vem formatado, com R$, datas e totais. O Planejado × Realizado vem em abas: resumo, despesas e receitas.'
-              : 'Texto simples, separado por ponto e vírgula, para importar em outro programa. Sem formatação nem totais.'}
+              : formato === 'csv'
+                ? 'Texto simples, separado por ponto e vírgula, para importar em outro programa. Sem formatação nem totais.'
+                : 'Vai para a planilha "Compass One · meus dados" no seu Google Drive, com as mesmas abas do Excel. Na primeira vez o Google pede a sua autorização. Cada envio atualiza as abas; se você apagar a planilha, o Compass cria outra no próximo envio.'}
           </p>
         </div>
 
@@ -145,7 +183,7 @@ export default function ExportarDados() {
             Data, conta, descrição, categoria, forma, parcela, valor e status (lançado, paga, recebida, conferida).
             Contas fixas entram quando marcadas; no cartão, as compras da fatura que vence no mês.
           </p>
-          <button onClick={baixarLancamentos} style={botao}><i aria-hidden className="ti ti-download" style={{ fontSize: 18 }} />Baixar lançamentos</button>
+          <button onClick={baixarLancamentos} disabled={!!enviando} style={{ ...botao, opacity: enviando ? 0.7 : 1 }}><i aria-hidden className={`ti ${iconeBotao}`} style={{ fontSize: 18 }} />{rotuloBotao('lanc')}</button>
           {avisoDe('lanc')}
         </div>
 
@@ -160,7 +198,7 @@ export default function ExportarDados() {
             Cada categoria, mês a mês, de janeiro até {anoPlano === hoje.getFullYear() ? 'este mês' : 'dezembro'}: planejado,
             realizado e a diferença. Realizado é só o que já saiu ou entrou, como no Radar.
           </p>
-          <button onClick={baixarPlano} style={botao}><i aria-hidden className="ti ti-download" style={{ fontSize: 18 }} />Baixar planejado × realizado</button>
+          <button onClick={baixarPlano} disabled={!!enviando} style={{ ...botao, opacity: enviando ? 0.7 : 1 }}><i aria-hidden className={`ti ${iconeBotao}`} style={{ fontSize: 18 }} />{rotuloBotao('plano')}</button>
           {avisoDe('plano')}
         </div>
       </div>

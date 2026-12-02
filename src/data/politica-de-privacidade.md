@@ -1,6 +1,6 @@
 # Política de Privacidade — Compass One
 
-**Última atualização:** Novembro de 2026
+**Última atualização:** Dezembro de 2026
 
 Esta Política de Privacidade descreve como o Compass One ("Plataforma", "nós") coleta, utiliza, armazena e protege seus dados pessoais, em conformidade com a Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018).
 
@@ -65,7 +65,8 @@ Compartilhamos dados apenas com:
 - **Vercel e Cloudflare (hospedagem):** hospedagem da aplicação web
 - **Resend (e-mail):** envio de e-mails (confirmação de conta, recuperação de senha, convites, avisos de mensagens do suporte e, para quem aceitou, novidades e ofertas)
 - **Sentry (monitor de erros):** quando uma tela apresenta um erro, recebe a mensagem técnica do erro, o endereço da tela e o tipo de navegador e aparelho. Não recebe dados financeiros, seu nome, seu e-mail nem identificação da sua conta. Servidores nos Estados Unidos.
-- **Google (Gemini, inteligência artificial):** **o assistente Norte está desativado no momento, e nenhum dado é enviado ao Google.** Antes de ele voltar, esta política será atualizada para dizer o que é enviado e em que condições.
+- **Google Planilhas (só quando você pede):** em "Exportar dados", se você escolher enviar para o Google Planilhas, o seu próprio aparelho envia para uma planilha no **seu** Google Drive os lançamentos do mês ou o planejado × realizado que você escolheu. A autorização vale só para as planilhas criadas pelo Compass One (ele não vê seus outros arquivos), o Compass One não guarda a sua senha nem o acesso ao Google, e guarda apenas o endereço da planilha para atualizá-la depois. Você pode apagar a planilha ou tirar a autorização na sua Conta Google quando quiser.
+- **Google (Gemini, inteligência artificial):** **o assistente Norte está desativado no momento, e nenhum dado é enviado ao Gemini.** Antes de ele voltar, esta política será atualizada para dizer o que é enviado e em que condições.
 
 Todos os prestadores acima atuam como operadores de dados e estão sujeitos a obrigações de confidencialidade e segurança.
 
