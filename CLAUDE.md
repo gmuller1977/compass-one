@@ -3272,6 +3272,18 @@ primeiro acesso para quem entrou pelo Google ou nunca respondeu), com a data,
 em `user_metadata.ofertas_email` / `ofertas_email_em`; muda no Perfil
 (`CfgOfertas`). Está na política de privacidade.
 
+**"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
+frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
+(Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
+mês (uma conta, um cartão, o dinheiro ou todas; fixa só quando marcada, a
+fatura que vence no mês, a programada sem somar) e Planejado × Realizado do
+ano (a régua do Radar, `totaisDoMes`), com "% do plano" = Realizado ÷
+Planejado. No .xlsx, %, saldo e totais são FÓRMULAS com o resultado gravado
+(`formula` na `Celula`, `fullCalcOnLoad`). O .xlsx é escrito à mão
+([`planilhaXlsx.ts`](src/utils/planilhaXlsx.ts)), sem biblioteca. Google
+Planilhas (só de ida, recriando a planilha apagada) fica para depois.
+`prova139` (100).
+
 ---
 
 ## Mobile
