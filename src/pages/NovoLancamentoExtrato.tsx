@@ -40,8 +40,6 @@ import { ehContaDisponivel } from '../utils/saldoConta'
 import { fixaNaoOcorre, marcarNaoOcorre, desfazerNaoOcorre } from '../utils/fixasDoMes'
 import { comValorDigitado } from '../utils/valorDigitadoFixa'
 import { moverFixaDeConta } from '../utils/fixaEmOutraConta'
-import { abaDoExtrato, linhasDoExtrato } from '../utils/exportarLancamentos'
-import { baixarXlsx, nomeDeArquivo } from '../utils/planilhaXlsx'
 
 export default function NovoLancamentoExtrato() {
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
@@ -590,22 +588,6 @@ export default function NovoLancamentoExtrato() {
       updateMesPorKey(modalSaldo.key, prev => ({...prev, saldoBanco: '', saldoBancoInformado: undefined, saldoBancoData: undefined}))
     }
     setModalSaldo(null)
-  }
-
-  // Baixar o mês da tela em planilha (02/12/2026, pedido do Guilherme). No
-  // Cartão quem sabe a fatura na tela é a FaturaCartao, que deixa a função
-  // pronta em `exportarCartaoRef`.
-  const exportarCartaoRef = useRef<(() => void) | null>(null)
-  function exportarPlanilha() {
-    if (tabPrincipal === 'cartao') { exportarCartaoRef.current?.(); return }
-    const titulo = isDinheiro ? 'Dinheiro'
-      : contaInfo ? `${contaInfo.banco}${contaInfo.apelido ? ` · ${contaInfo.apelido}` : ''}` : 'Banco'
-    const linhas = linhasDoExtrato({
-      ano, mes, totalDias, fixas, mesDados, ehAutomatico,
-      cartaoNomes: new Set(contas.filter(c => c.tipo === 'cartao').map(c => c.nome.toLowerCase())),
-    })
-    baixarXlsx(nomeDeArquivo('compass-one', titulo, `${ano}-${String(mes + 1).padStart(2, '0')}`),
-      [abaDoExtrato({ titulo, ano, mes, linhas })])
   }
 
   function ehAutomatico(f: CatFixa) {
@@ -1260,7 +1242,6 @@ export default function NovoLancamentoExtrato() {
       `}</style>
 
       <NleHeader
-        onExportar={exportarPlanilha}
         isMobile={isMobile}
         tabPrincipal={tabPrincipal}
         setTabPrincipal={setTabPrincipal}
@@ -1330,7 +1311,6 @@ export default function NovoLancamentoExtrato() {
 
       {tabPrincipal === 'cartao' ? (
         <FaturaCartao
-          exportarRef={exportarCartaoRef}
           mobileSelecionado={isMobile ? (mobileCartaoId ?? undefined) : cartaoNavId}
           onCartaoChange={id => setCartaoAtualId(id)}
           onStatusChange={setStatusFatura}

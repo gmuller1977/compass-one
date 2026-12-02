@@ -38,6 +38,7 @@ const MAIS: { icon: string; label: string; path: string; emBreve?: boolean }[] =
   { icon: 'ti-pig-money', label: 'Investimentos', path: '/investimentos' },
   { icon: 'ti-settings', label: 'Configurações',         path: '/configuracoes' },
   { icon: 'ti-mail', label: 'Mensagens',                 path: '/mensagens' },
+  { icon: 'ti-file-export', label: 'Exportar dados',   path: '/exportar' },
   { icon: 'ti-gift', label: 'Indicar amigos',        path: '/indicar' },
   // No site público (18/11/2026): abre em outra aba.
   { icon: 'ti-school', label: 'Fale com o Educador', path: '/educador' },

@@ -6,8 +6,10 @@
 //    ocorrer" vale 0, transferência sem categoria, sinal da saída;
 // D) a fatura: compra soma, estorno abate, fixa programada fica fora do total.
 import { gerarXlsx, letraDaColuna, serialDaData, nomeDeArquivo, type Aba } from '../src/utils/planilhaXlsx'
-import { mesesDoRelatorio, relatorioPlanoRealizado } from '../src/utils/relatorioPlanoRealizado'
-import { abaDaFatura, abaDoExtrato, linhasDaFatura, linhasDoExtrato } from '../src/utils/exportarLancamentos'
+import { csvPlanoRealizado, mesesDoRelatorio, relatorioPlanoRealizado } from '../src/utils/relatorioPlanoRealizado'
+import { abaDosLancamentos, linhasDoMes } from '../src/utils/exportarLancamentos'
+import { gerarCsv } from '../src/utils/planilhaCsv'
+import { saldoRealizadoConta } from '../src/utils/saldoConta'
 import { construirRealizadoMes } from '../src/utils/realizadoMes'
 import { totaisDoMes, nomesDeCartao } from '../src/components/acompanhamento/evolucaoCalcs'
 import { idsQueNaoOcorrem } from '../src/utils/fixasDoMes'
@@ -87,73 +89,66 @@ const resumo = abas[0]
 const linhaNov = resumo.linhas.find(l => valor(l[0]) === 'Novembro')!
 const desp = abas[1]
 const totalDesp = desp.linhas.find(l => valor(l[0]) === 'Total de despesas')!
-// Colunas de novembro: 3 fixas + 10 meses × 3 → planejado na 33, realizado na 34.
-t('Despesas: total de nov = Resumo (planejado)', perto(valor(totalDesp[33]) as number, valor(linhaNov[3]) as number), [valor(totalDesp[33]), valor(linhaNov[3])])
-t('Despesas: total de nov = Resumo (realizado)', perto(valor(totalDesp[34]) as number, valor(linhaNov[4]) as number))
-t('Saldo do plano = planejado − realizado', perto(valor(totalDesp[35]) as number, (valor(totalDesp[33]) as number) - (valor(totalDesp[34]) as number)))
+// Colunas de novembro: 3 fixas + 10 meses × 4 → planejado 43, realizado 44, % 45, saldo 46.
+t('Despesas: total de nov = Resumo (planejado)', perto(valor(totalDesp[43]) as number, valor(linhaNov[4]) as number), [valor(totalDesp[43]), valor(linhaNov[4])])
+t('Despesas: total de nov = Resumo (realizado)', perto(valor(totalDesp[44]) as number, valor(linhaNov[5]) as number))
+t('% do plano = realizado ÷ planejado', perto(valor(totalDesp[45]) as number, (valor(totalDesp[44]) as number) / (valor(totalDesp[43]) as number)))
+t('Saldo do plano = planejado − realizado', perto(valor(totalDesp[46]) as number, (valor(totalDesp[43]) as number) - (valor(totalDesp[44]) as number)))
+t('Resumo: % das despesas', perto(valor(linhaNov[6]) as number, (valor(linhaNov[5]) as number) / (valor(linhaNov[4]) as number)))
 const totalAno = desp.linhas.find(l => valor(l[0]) === 'Total de despesas')!
-const colTotal = 3 + 11 * 3
+const colTotal = 3 + 11 * 4
 const somaPlan = meses.reduce((s, m) => s + m.saida.reduce((x, l) => x + l.prev, 0), 0)
 t('coluna do total do período soma os meses', perto(valor(totalAno[colTotal]) as number, somaPlan))
-t('mescla do cabeçalho de janeiro', desp.mesclar?.includes('D4:F4') === true, desp.mesclar)
+t('mescla do cabeçalho de janeiro', desp.mesclar?.includes('D4:G4') === true, desp.mesclar)
 t('Academia desativada aparece em Outras', desp.linhas.some(l => valor(l[0]) === 'Outras' && String(valor(l[1])).startsWith('Academia')))
 t('relatório gera o arquivo', lerZip(gerarXlsx(abas)).size === 5 + 3)
 
-// ── C) Extrato ────────────────────────────────────────────────────────
-const fixas = [
-  { id: 'alu', nome: 'Aluguel', categoria: 'Aluguel', valor: 1500, tipo: 'saida' as const, formaPagamento: 'pix', diaVencimento: 10 },
-  { id: 'luz', nome: 'Luz', categoria: 'Luz', valor: 200, tipo: 'saida' as const, formaPagamento: 'boleto', diaVencimento: 20 },
-  { id: 'sal', nome: 'Salário', categoria: 'Salário', valor: 5000, tipo: 'entrada' as const, formaPagamento: 'automatico', diaVencimento: 5 },
-  { id: 'gas', nome: 'Gás', categoria: 'Gás', valor: 90, tipo: 'saida' as const, formaPagamento: 'pix', diaVencimento: 12, naoOcorre: true },
-]
-const mesDados = {
-  lancamentos: {
-    6: [{ id: 'a', tipo: 'saida' as const, descricao: 'Mercado', categoria: 'Mercado', valor: 300, formaPagamento: 'debito' }],
-    9: [{ id: 'b', tipo: 'saida' as const, descricao: 'Saque', categoria: 'Transferência', valor: 100, formaPagamento: 'transferencia' }],
-  },
-  fixasConsolidadas: { alu: true, sal: true },
-  fixasValorOverride: { alu: 1480 },
-}
-const le = linhasDoExtrato({ ano: 2026, mes: 10, totalDias: 30, fixas, mesDados, ehAutomatico: f => f.formaPagamento === 'automatico', cartaoNomes: new Set(['xp']) })
-t('6 linhas (4 fixas + 2 lançamentos)', le.length === 6, le.length)
-t('em ordem de dia', le.every((l, i) => i === 0 || l.data >= le[i - 1].data))
-const al = le.find(l => l.descricao === 'Aluguel')!
-t('aluguel pago: valor digitado, negativo, Paga', al.valor === -1480 && al.status === 'Paga' && al.conta)
-const lz = le.find(l => l.descricao === 'Luz')!
-t('luz a pagar: fora do total', lz.status === 'A pagar' && !lz.conta && lz.valor === -200)
-const gs = le.find(l => l.descricao === 'Gás')!
-t('gás não vai ocorrer: 0', gs.valor === 0 && gs.status.startsWith('Não vai ocorrer'))
-const tr = le.find(l => l.categoria === 'Transferência')!
-t('transferência sem categoria, com a descrição', tr.descricao === 'Saque' && tr.valor === -100)
-const ae = abaDoExtrato({ titulo: 'Sicredi', ano: 2026, mes: 10, linhas: le })
-const lv = (rot: string) => valor(ae.linhas.find(l => valor(l[3]) === rot)?.[4]) as number
-t('entradas 5.000', perto(lv('Entradas'), 5000))
-t('saídas 1.480 + 300 + 100', perto(lv('Saídas'), -1880), lv('Saídas'))
-t('resultado', perto(lv('Resultado'), 3120))
-t('ainda a realizar = luz', perto(lv('Ainda a realizar'), -200))
+// ── C) Lançamentos do mês (Exportar dados) ────────────────────────────
+const dep = { contas: contas as any, categorias: categoriasBase as any, planos, extratoData, faturaData }
+const sic = linhasDoMes('sic', 2026, 10, dep)
+t('Sicredi nov: 2 lançados + salário + aluguel', sic.length === 4, sic.map(l => l.descricao))
+t('em ordem de dia', sic.every((l, i) => i === 0 || l.data >= sic[i - 1].data))
+t('salário recebido 5.000', sic.some(l => l.descricao === 'Salário' && l.valor === 5000 && l.status === 'Recebida'))
+t('aluguel pago −1.500', sic.some(l => l.descricao === 'Aluguel' && l.valor === -1500 && l.status === 'Paga'))
+// A soma das linhas é o movimento da conta: explica o saldo de fim de mês.
+const depsSaldo = { ...dep, saldoInicialDinheiro: 200 } as any
+const mov = saldoRealizadoConta('sic', 2026, 10, depsSaldo) - saldoRealizadoConta('sic', 2026, 9, depsSaldo)
+t('Sicredi: soma = movimento do saldo', perto(sic.reduce((s, l) => s + l.valor, 0), mov), [sic.reduce((s, l) => s + l.valor, 0), mov])
+// Outubro: a fatura do XP paga (250) aparece como "Fatura XP".
+const sicOut = linhasDoMes('sic', 2026, 9, dep)
+t('fatura paga com o total dela', sicOut.some(l => l.descricao === 'Fatura XP' && l.valor === -250 && l.status === 'Paga'), sicOut)
+const movOut = saldoRealizadoConta('sic', 2026, 9, depsSaldo) - saldoRealizadoConta('sic', 2026, 8, depsSaldo)
+t('Sicredi out: soma = movimento', perto(sicOut.reduce((s, l) => s + l.valor, 0), movOut))
+const din = linhasDoMes('dinheiro', 2026, 10, dep)
+t('dinheiro: Fitway (categoria inativa) recebida e lazer', din.length === 2 && din.some(l => l.descricao === 'Fitway' && l.valor === 663))
+const xp = linhasDoMes('xp', 2026, 10, dep)
+t('XP nov: 2 compras negativas', xp.length === 2 && xp.every(l => l.valor < 0 && l.forma === 'Crédito'))
+t('Nubank vence em nov: compras de out (nenhuma)', linhasDoMes('nub', 2026, 10, dep).length === 0)
+const todas = linhasDoMes('todas', 2026, 10, dep)
+t('todas = soma das contas', todas.length === sic.length + linhasDoMes('cx', 2026, 10, dep).length + din.length + xp.length)
+const aba2 = abaDosLancamentos('Todas', 2026, 10, todas)
+t('cabeçalho com Conta e Parcela', JSON.stringify(aba2.linhas[3]).includes('Conta') && JSON.stringify(aba2.linhas[3]).includes('Parcela'))
 
-// ── D) Fatura ─────────────────────────────────────────────────────────
-const lf = linhasDaFatura({
-  anoCompra: 2026, mesCompra: 10,
-  mesDados: {
-    lancamentos: {
-      14: [{ id: 'c1', tipo: 'entrada', descricao: 'Tênis', categoria: 'Vestuário', valor: 300, parcelas: 3, parcelaAtual: 2, diaCompra: 14, mesCompra: 9, anoCompra: 2026 }],
-      3: [{ id: 'c2', tipo: 'saida', descricao: 'Estorno', categoria: 'Vestuário', valor: 50 },
-          { id: 'fx', tipo: 'entrada', descricao: 'Streaming', categoria: 'Streaming', valor: 55, fixaId: 'str' }],
-      20: [{ id: 'c3', tipo: 'entrada', descricao: '', categoria: 'Mercado', subCategoria: 'Feira', valor: 999999.99 }],
-    },
-    conferidos: { c3: true },
-  },
-})
-t('por data da compra (outubro primeiro)', lf[0].descricao === 'Tênis', lf.map(l => l.descricao))
+// ── D) Fatura: parcela, estorno, programada ───────────────────────────
+const fat2 = { 'xp-2026-12': { lancamentos: {
+  14: [{ id: 'c1', tipo: 'entrada', descricao: 'Tênis', categoria: 'Vestuário', valor: 300, parcelas: 3, parcelaAtual: 2, diaCompra: 14, mesCompra: 10, anoCompra: 2026 }],
+  3: [{ id: 'c2', tipo: 'saida', descricao: 'Estorno', categoria: 'Vestuário', valor: 50 },
+      { id: 'fx', tipo: 'entrada', descricao: 'Streaming', categoria: 'Streaming', valor: 55, fixaId: 'str' }],
+  20: [{ id: 'c3', tipo: 'entrada', descricao: '', categoria: 'Mercado', subCategoria: 'Feira', valor: 999999.99 }],
+}, conferidos: { c3: true } } }
+const lf = linhasDoMes('xp', 2026, 11, { ...dep, faturaData: fat2 })
+t('por data da compra (novembro primeiro)', lf[0].descricao === 'Tênis', lf.map(l => l.descricao))
 t('parcela 2 de 3', lf[0].parcela === '2 de 3')
-t('estorno negativo', lf.find(l => l.descricao === 'Estorno')!.valor === -50)
-t('programada fora do total', lf.find(l => l.descricao === 'Streaming')!.conta === false)
-t('sem descrição usa a categoria · variante', lf.some(l => l.descricao === 'Mercado · Feira'))
-const af = abaDaFatura({ cartao: 'XP', anoVenc: 2026, mesVenc: 11, linhas: lf })
-const fv = (rot: string) => valor(af.linhas.find(l => valor(l[4]) === rot)?.[5]) as number
-t('lançado no Compass = 300 − 50 + 999.999,99', perto(fv('Lançado no Compass'), 1000249.99), fv('Lançado no Compass'))
-t('conferido = 999.999,99', perto(fv('Conferido'), 999999.99))
+t('estorno positivo', lf.find(l => l.descricao === 'Estorno')!.valor === 50)
+t('programada não soma', lf.find(l => l.descricao === 'Streaming')!.soma === false)
+t('R$ 999.999,99 conferida', lf.some(l => l.descricao === 'Mercado · Feira' && l.valor === -999999.99 && l.status === 'Conferida'))
+
+// ── E) CSV ────────────────────────────────────────────────────────────
+const csv = gerarCsv([['Data', 'Valor', 'Texto'], [new Date(2026, 11, 2), -999999.99, 'a;b "c"']])
+t('CSV com BOM, ponto e vírgula e vírgula decimal', csv === '\uFEFFData;Valor;Texto\r\n02/12/2026;-999999,99;"a;b ""c"""\r\n', csv)
+const csvPlano = csvPlanoRealizado(meses, categoriasBase as any)
+const merc = csvPlano.find(l => l[0] === 'Novembro' && l[3] === 'Mercado')
+t('CSV plano: Mercado nov 80,0%', !!merc && merc[7] === '80,0%', merc)
 
 console.log(`prova139: ${ok} ok, ${falhas} falhas`)
 if (falhas) process.exit(1)

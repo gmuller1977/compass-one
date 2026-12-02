@@ -24,6 +24,8 @@ const SEM_GRUPO = '__sem_grupo__'
 const cab = (v: string): Celula => ({ v, cabecalho: true })
 const moeda = (v: number, negrito = false): Celula => ({ v, f: 'moeda', negrito })
 const negrito = (v: string): Celula => ({ v, negrito: true })
+/** Utilização do plano, Realizado ÷ Planejado. Sem planejado, vazio: não há o que dividir. */
+const pct = (real: number, prev: number, negr = false): Celula => Math.abs(prev) < 0.005 ? null : { v: real / prev, f: 'pct', negrito: negr }
 
 export type MesDoRelatorio = { mes: number; saida: LinhaDoMes[]; entrada: LinhaDoMes[] }
 
@@ -94,16 +96,16 @@ function abaDoLado(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', ano: numb
   const blocos = [...meses.map(m => MESES[m.mes]), n > 1 ? `Total ${MESES[meses[0].mes].slice(0, 3).toLowerCase()}–${MESES[meses[n - 1].mes].slice(0, 3).toLowerCase()}` : null]
     .filter((b): b is string => !!b)
   blocos.forEach((b, i) => {
-    const c0 = FIXAS + i * 3
-    topo.push(cab(b), cab(''), cab(''))
-    sub.push(cab('Planejado'), cab('Realizado'), cab(rotuloDif))
-    mesclar.push(`${letraDaColuna(c0)}4:${letraDaColuna(c0 + 2)}4`)
+    const c0 = FIXAS + i * 4
+    topo.push(cab(b), cab(''), cab(''), cab(''))
+    sub.push(cab('Planejado'), cab('Realizado'), cab('% do plano'), cab(rotuloDif))
+    mesclar.push(`${letraDaColuna(c0)}4:${letraDaColuna(c0 + 3)}4`)
   })
 
   const valores = (prev: number[], real: number[], negr = false): Celula[] => {
     const cel: Celula[] = []
-    for (let i = 0; i < n; i++) cel.push(moeda(prev[i], negr), moeda(real[i], negr), moeda(prev[i] - real[i], negr))
-    if (n > 1) cel.push(moeda(soma(prev), true), moeda(soma(real), true), moeda(soma(prev) - soma(real), true))
+    for (let i = 0; i < n; i++) cel.push(moeda(prev[i], negr), moeda(real[i], negr), pct(real[i], prev[i], negr), moeda(prev[i] - real[i], negr))
+    if (n > 1) cel.push(moeda(soma(prev), true), moeda(soma(real), true), pct(soma(real), soma(prev), true), moeda(soma(prev) - soma(real), true))
     return cel
   }
 
@@ -129,13 +131,13 @@ function abaDoLado(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', ano: numb
     linhas: [
       [negrito(`${titulo} · Planejado × Realizado · ${ano}`)],
       [lado === 'saida'
-        ? 'Saldo do plano = Planejado − Realizado. Negativo: passou do plano. Realizado é só o que já saiu.'
-        : 'A receber = Planejado − Realizado. Negativo: recebeu a mais. Realizado é só o que já entrou.'],
+        ? '% do plano = Realizado ÷ Planejado (acima de 100%: passou do plano). Saldo do plano = Planejado − Realizado. Realizado é só o que já saiu.'
+        : '% do plano = Realizado ÷ Planejado. A receber = Planejado − Realizado (negativo: recebeu a mais). Realizado é só o que já entrou.'],
       [],
       topo, sub,
       ...corpo,
     ],
-    larguras: [22, 34, 10, ...blocos.flatMap(() => [14, 14, 15])],
+    larguras: [22, 34, 10, ...blocos.flatMap(() => [14, 14, 11, 15])],
     prenderLinhas: 5,
     prenderColunas: 2,
     mesclar,
@@ -146,7 +148,7 @@ function abaResumo(meses: MesDoRelatorio[], ano: number): Aba {
   const tot = (ls: LinhaDoMes[], k: 'prev' | 'real') => soma(ls.map(l => l[k]))
   const corpo: Celula[][] = meses.map(m => {
     const rp = tot(m.entrada, 'prev'), rr = tot(m.entrada, 'real'), dp = tot(m.saida, 'prev'), dr = tot(m.saida, 'real')
-    return [MESES[m.mes], moeda(rp), moeda(rr), moeda(dp), moeda(dr), moeda(rp - dp), moeda(rr - dr)]
+    return [MESES[m.mes], moeda(rp), moeda(rr), pct(rr, rp), moeda(dp), moeda(dr), pct(dr, dp), moeda(rp - dp), moeda(rr - dr)]
   })
   const s = (lado: 'entrada' | 'saida', k: 'prev' | 'real') => soma(meses.map(m => tot(m[lado], k)))
   const rp = s('entrada', 'prev'), rr = s('entrada', 'real'), dp = s('saida', 'prev'), dr = s('saida', 'real')
@@ -156,18 +158,35 @@ function abaResumo(meses: MesDoRelatorio[], ano: number): Aba {
       [negrito(`Planejado × Realizado · ${ano}`)],
       [`Exportado do Compass One em ${new Date().toLocaleDateString('pt-BR')}. Os mesmos números do Radar.`],
       [],
-      [cab('Mês'), cab('Receitas'), cab(''), cab('Despesas'), cab(''), cab('Resultado (receitas − despesas)'), cab('')],
-      [cab(''), cab('Planejado'), cab('Realizado'), cab('Planejado'), cab('Realizado'), cab('Planejado'), cab('Realizado')],
+      [cab('Mês'), cab('Receitas'), cab(''), cab(''), cab('Despesas'), cab(''), cab(''), cab('Resultado (receitas − despesas)'), cab('')],
+      [cab(''), cab('Planejado'), cab('Realizado'), cab('% do plano'), cab('Planejado'), cab('Realizado'), cab('% do plano'), cab('Planejado'), cab('Realizado')],
       ...corpo,
-      [negrito('Total'), moeda(rp, true), moeda(rr, true), moeda(dp, true), moeda(dr, true), moeda(rp - dp, true), moeda(rr - dr, true)],
+      [negrito('Total'), moeda(rp, true), moeda(rr, true), pct(rr, rp, true), moeda(dp, true), moeda(dr, true), pct(dr, dp, true), moeda(rp - dp, true), moeda(rr - dr, true)],
     ],
-    larguras: [14, 15, 15, 15, 15, 16, 16],
+    larguras: [14, 15, 15, 11, 15, 15, 11, 16, 16],
     prenderLinhas: 5,
     prenderColunas: 1,
-    mesclar: ['A4:A5', 'B4:C4', 'D4:E4', 'F4:G4'],
+    mesclar: ['A4:A5', 'B4:D4', 'E4:G4', 'H4:I4'],
   }
 }
 
 export function relatorioPlanoRealizado(meses: MesDoRelatorio[], ano: number, categorias: Categoria[]): Aba[] {
   return [abaResumo(meses, ano), abaDoLado(meses, 'saida', ano, categorias), abaDoLado(meses, 'entrada', ano, categorias)]
+}
+
+/** Em CSV não há abas: uma linha por mês e categoria, com o tipo e o grupo. */
+export function csvPlanoRealizado(meses: MesDoRelatorio[], categorias: Categoria[]): (string | number)[][] {
+  const out: (string | number)[][] = [['Mês', 'Tipo', 'Grupo', 'Categoria', 'Fixa ou variável', 'Planejado', 'Realizado', '% do plano', 'Planejado − Realizado']]
+  for (const lado of ['saida', 'entrada'] as const) {
+    for (const l of porCategoria(meses, lado, categorias)) {
+      meses.forEach((m, i) => {
+        if (Math.abs(l.prev[i]) < 0.005 && Math.abs(l.real[i]) < 0.005) return
+        out.push([MESES[m.mes], lado === 'saida' ? 'Despesa' : 'Receita', nomeDoGrupo(l.grupo),
+          l.descricao ? `${l.nome} · ${l.descricao}` : l.nome, l.fixa === null ? '' : l.fixa ? 'Fixa' : 'Variável',
+          l.prev[i], l.real[i], Math.abs(l.prev[i]) < 0.005 ? '' : `${(l.real[i] / l.prev[i] * 100).toFixed(1).replace('.', ',')}%`,
+          l.prev[i] - l.real[i]])
+      })
+    }
+  }
+  return out
 }

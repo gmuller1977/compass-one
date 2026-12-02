@@ -26,8 +26,6 @@ import { type MomentoDaFatura } from '../utils/pedirValorDaFatura'
 import { faturaLadoALado } from '../utils/conferirFatura'
 import { separarProgramadas } from '../utils/fixaNoCartao'
 import { refazerSerieDeParcelas, emSerie, alternarConferidaDaCompra } from '../utils/serieDeParcelas'
-import { abaDaFatura, linhasDaFatura } from '../utils/exportarLancamentos'
-import { baixarXlsx, nomeDeArquivo } from '../utils/planilhaXlsx'
 
 function useIsMobile() {
   return useLarguraMenorQue(640)
@@ -43,11 +41,9 @@ type Props = {
   setMes: React.Dispatch<React.SetStateAction<number>>
   ano: number
   setAno: React.Dispatch<React.SetStateAction<number>>
-  /** O "Excel" do cabeçalho de Lançamentos chama a função deixada aqui. */
-  exportarRef?: React.MutableRefObject<(() => void) | null>
 }
 
-export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStatusChange, mes, setMes, ano, setAno, exportarRef }: Props) {
+export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStatusChange, mes, setMes, ano, setAno }: Props) {
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
   useValoresOcultos()
   const hoje    = new Date()
@@ -122,16 +118,6 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
 
   const mesVenc = mes
   const anoVenc = ano
-
-  // A fatura na tela, em planilha (02/12/2026): todas as compras do mês da
-  // fatura, as programadas inclusive (fora do total, como na tela).
-  if (exportarRef) exportarRef.current = () => {
-    const cartao = contaInfo?.nome ?? 'Cartão'
-    baixarXlsx(nomeDeArquivo('compass-one', 'fatura', cartao, `${anoVenc}-${String(mesVenc + 1).padStart(2, '0')}`), [
-      abaDaFatura({ cartao, anoVenc, mesVenc,
-        linhas: linhasDaFatura({ anoCompra: purchaseAno, mesCompra: purchaseMes, mesDados: mesDadosReal }) }),
-    ])
-  }
 
   // "Paga" passa a significar CONCILIADA no extrato, nao "a data de vencimento
   // ja passou". A data so diz que era para ter sido paga — o banco pode recusar,

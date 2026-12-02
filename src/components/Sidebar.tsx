@@ -76,6 +76,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
           { label: 'Preferências', path: '/configuracoes?aba=preferencias' },
         ],
       },
+      { icon: 'ti-file-export', label: 'Exportar dados', path: '/exportar', exact: true },
       { icon: 'ti-gift', label: 'Indicar amigos', path: '/indicar', exact: false },
       // A página fica no site público (18/11/2026): abre em outra aba.
       { icon: 'ti-school', label: 'Fale com o Educador', path: '/educador', exact: true },

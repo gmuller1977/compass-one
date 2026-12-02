@@ -4,7 +4,6 @@ import AjudaTela from '../AjudaTela'
 import SeletorMesAno from '../SeletorMesAno'
 import { BotaoOlho, OndasTopo, RotuloTopo } from '../mobile/ui'
 import { FONTE_TITULO } from '../mobile/estilo'
-import BotaoExportar from '../BotaoExportar'
 
 type TabPrincipal = 'extrato' | 'cartao' | 'dinheiro' | 'consolidado'
 
@@ -27,8 +26,6 @@ type Props = {
   /** Status da fatura do mês escolhido, ao lado do mês no Cartão do computador.
    *  No celular ele fica na linha "Fatura de [mês]" do topo da fatura. */
   statusFatura?: 'paga' | 'fechada' | 'aberta' | null
-  /** Baixa o mês da tela em planilha (utils/exportarLancamentos). */
-  onExportar?: () => void
 }
 
 /** Ao lado do mês da fatura (31/10/2026, pedido do Guilherme). Sobre o azul:
@@ -50,7 +47,7 @@ export default function NleHeader({
   tabPrincipal, setTabPrincipal,
   contasExtrato, contaId, setContaId, setMobileDiaForm,
   mes, ano, onMesSelect,
-  cartaoMes, cartaoAno, onCartaoMesSelect, statusFatura, onExportar,
+  cartaoMes, cartaoAno, onCartaoMesSelect, statusFatura,
 }: Props) {
   const status = tabPrincipal === 'cartao' && statusFatura ? STATUS_FATURA[statusFatura] : null
   if (!isMobile) {
@@ -107,7 +104,6 @@ export default function NleHeader({
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             {isCartao ? cartaoNav : bancoNav}
-            {onExportar && !isConsolidado && <BotaoExportar onClick={onExportar} />}
             <BotaoOlho tamanho={44} />
             <AjudaTela tela="lancamentos" />
           </div>
@@ -128,17 +124,12 @@ export default function NleHeader({
       {/* Título e o mês com setas ao lado, como o ano no Planejamento (pedido
           do Guilherme em 13/10/2026: o mês ocupava uma linha inteira no meio
           do azul). No Cartão as setas andam a fatura; nos outros, o mês. */}
-      {/* O rótulo e, à direita, o "Excel" (02/12/2026): ao lado das setas
-          do mês ele não cabe em 360px. */}
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:4}}>
-        <RotuloTopo icone={tabPrincipal === 'cartao' ? 'ti-credit-card' : tabPrincipal === 'dinheiro' ? 'ti-cash' : 'ti-building-bank'}>
-          {tabPrincipal === 'cartao' ? 'Cartão' : tabPrincipal === 'dinheiro' ? 'Dinheiro' : 'Banco'}
-        </RotuloTopo>
-        {onExportar && <BotaoExportar compacto onClick={onExportar} />}
-      </div>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:14}}>
         <div style={{minWidth:0}}>
-          <h1 style={{margin:0,fontFamily:FONTE_TITULO,fontSize:'min(32px, 8.4vw)',fontWeight:700,lineHeight:1,color:'#fff'}}>Lançamentos</h1>
+          <RotuloTopo icone={tabPrincipal === 'cartao' ? 'ti-credit-card' : tabPrincipal === 'dinheiro' ? 'ti-cash' : 'ti-building-bank'}>
+            {tabPrincipal === 'cartao' ? 'Cartão' : tabPrincipal === 'dinheiro' ? 'Dinheiro' : 'Banco'}
+          </RotuloTopo>
+          <h1 style={{margin:'4px 0 0',fontFamily:FONTE_TITULO,fontSize:'min(32px, 8.4vw)',fontWeight:700,lineHeight:1,color:'#fff'}}>Lançamentos</h1>
         </div>
         {(() => {
           const m = tabPrincipal === 'cartao' ? cartaoMes : mes

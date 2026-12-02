@@ -11,7 +11,7 @@
  * Nada sai do aparelho: o arquivo nasce na memória e é baixado.
  */
 
-export type FormatoCelula = 'moeda' | 'data' | 'texto'
+export type FormatoCelula = 'moeda' | 'data' | 'texto' | 'pct'
 
 export type Celula =
   | string | number | null | undefined
@@ -30,8 +30,8 @@ export type Aba = {
 }
 
 // ── Estilos (styles.xml) ──────────────────────────────────────────────
-// 0 normal · 1 cabeçalho · 2 moeda · 3 moeda em negrito · 4 data · 5 negrito
-const ESTILO = { normal: 0, cabecalho: 1, moeda: 2, moedaNegrito: 3, data: 4, negrito: 5 } as const
+// 0 normal · 1 cabeçalho · 2 moeda · 3 moeda em negrito · 4 data · 5 negrito · 6 % · 7 % em negrito
+const ESTILO = { normal: 0, cabecalho: 1, moeda: 2, moedaNegrito: 3, data: 4, negrito: 5, pct: 6, pctNegrito: 7 } as const
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -40,13 +40,15 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6">
+<cellXfs count="8">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="10" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`
@@ -94,6 +96,7 @@ function celulaXml(c: Celula, ref: string): string {
   if (typeof v === 'number') {
     if (!Number.isFinite(v)) return ''
     const s = o.f === 'moeda' ? (o.negrito ? ESTILO.moedaNegrito : ESTILO.moeda)
+      : o.f === 'pct' ? (o.negrito ? ESTILO.pctNegrito : ESTILO.pct)
       : o.f === 'data' ? ESTILO.data : o.negrito ? ESTILO.negrito : ESTILO.normal
     // Ao centavo: o resíduo de ponto flutuante apareceria como 0,30000000000000004.
     const num = o.f === 'moeda' ? Math.round(v * 100) / 100 : v
