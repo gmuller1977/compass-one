@@ -5,7 +5,7 @@ import { iconeCategoria } from '../../utils/categoriaIcone'
 import EmptyState from '../EmptyState'
 import BottomNav from '../BottomNav'
 import { COR, MESES_FULL, fmt, type Lanc, type CatReal } from './AcShared'
-import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, type PlanCat } from './evolucaoCalcs'
+import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
 import RevisaoPlanoFaixa from './RevisaoPlanoFaixa'
 import type { ResumoRadar } from '../../utils/resumoRadar'
 import type { LancadoAcima } from '../../utils/lancadoAcimaDoPlano'
@@ -278,6 +278,8 @@ export default function AcMobileView({
     return grupos.flatMap(grupo => {
       const allCats = buildAllCats(tipo, grupo, planCats, realMap, categorias, cartaoNomes)
       if (allCats.length === 0) return []
+      // Sem plano e sem lançamento no mês, a categoria não é listada (04/12/2026).
+      const listaCats = categoriasParaListar(allCats, realMap, categorias, mes)
       const grupoLabel = grupo==='__sem_grupo__' ? 'Outras' : grupo
       const grupoIcone = (() => {
         const primNome = allCats[0]?.nome
@@ -366,9 +368,10 @@ export default function AcMobileView({
           <div style={{ background:'#eaf1fd', padding:'10px 10px 12px' }}>
             <div style={{ fontSize:12, fontWeight:700, color:'#1e3a8a', letterSpacing:'.04em',
               textTransform:'uppercase', margin:'0 6px 8px' }}>
-              {allCats.length} {allCats.length === 1 ? 'categoria' : 'categorias'}
+              {listaCats.length === 0 ? 'Nenhuma categoria com plano ou lançamento neste mês'
+                : `${listaCats.length} ${listaCats.length === 1 ? 'categoria' : 'categorias'}`}
             </div>
-            {fixasEVariaveis(allCats, categorias).map(parte => (
+            {fixasEVariaveis(listaCats, categorias).map(parte => (
             <div key={parte.rotulo} style={{ marginTop:8 }}>
             <div style={{ fontSize:12, fontWeight:700, color:'#475569', margin:'0 6px 6px' }}>
               {parte.rotulo} · {parte.cats.length}

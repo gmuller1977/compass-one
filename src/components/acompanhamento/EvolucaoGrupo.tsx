@@ -3,7 +3,7 @@ import { type CatReal } from './AcShared'
 import { RADAR_TEXTO_CLARO, RADAR_TEXTO_AZUL, faixaRadar, destaqueDoGrupo, SEM_MOVIMENTO } from './radarCores'
 import TabelaPlano from './TabelaPlano'
 import { colunasBase, partesDoDestaque } from './radarCores'
-import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, type PlanCat } from './evolucaoCalcs'
+import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
 import EvolucaoLinha from './EvolucaoLinha'
 import { useForaDoMes } from './foraDoMesContexto'
 
@@ -162,15 +162,17 @@ export function CategoriasDoGrupo({
 }: EvolucaoGrupoProps) {
   const isEntrada = tipo === 'entrada'
   const grupoLabel = grupo === '__sem_grupo__' ? 'Outras' : grupo
-  const allCats = buildAllCats(tipo, grupo, planCats, realMap, categorias, cartaoNomes)
-  if (allCats.length === 0) return null
+  const todas = buildAllCats(tipo, grupo, planCats, realMap, categorias, cartaoNomes)
+  if (todas.length === 0) return null
+  const allCats = categoriasParaListar(todas, realMap, categorias, mes)
   return (
     <div style={{ gridColumn: '1 / -1', borderRadius: 20, overflow: 'hidden', border: '2px solid #1e40af',
       boxShadow: '0 2px 14px rgba(15,40,120,.07)' }}>
         <div style={{ background: '#eaf1fd', padding: '10px 14px 14px' }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#1e3a8a', letterSpacing: '.04em',
             textTransform: 'uppercase', margin: '0 4px 8px' }}>
-            {grupoLabel} · {allCats.length} {allCats.length === 1 ? 'categoria' : 'categorias'}
+            {grupoLabel} · {allCats.length === 0 ? 'nenhuma categoria com plano ou lançamento neste mês'
+              : `${allCats.length} ${allCats.length === 1 ? 'categoria' : 'categorias'}`}
           </div>
           {/* Fixas e variáveis separadas, cada parte na sua caixa (31/10/2026,
               pedido do Guilherme), como no celular. */}

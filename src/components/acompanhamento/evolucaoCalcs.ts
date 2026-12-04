@@ -1,5 +1,6 @@
 import type { Categoria, PlanoCat } from '../../context/AppContext'
 import { juntarNaMae, maeDe } from '../../utils/categoriaMae'
+import { ehZero } from '../../utils/moeda'
 import type { CatReal } from './AcShared'
 
 /** Linha do plano. O plano já carrega descricao (variante) e grupo vindos do cadastro. */
@@ -354,4 +355,22 @@ export function totaisDoMes(p: {
     entrada: lado('entrada', p.planoAno?.entradas ?? [], p.entradasMap),
     saida:   lado('saida',   p.planoAno?.saidas   ?? [], p.saidasMap),
   }
+}
+
+/**
+ * As categorias que o grupo aberto do Radar lista (04/12/2026, Guilherme:
+ * "quando a categoria não tem planejamento e não teve nada realizado, não deve
+ * ser listada, para reduzir a lista"). Fica a linha com plano no mês (a fixa
+ * "não vai ocorrer" também: o plano segue) ou com algum lançamento no banco,
+ * no cartão ou no dinheiro (a fixa programada na fatura, sem bolinha, conta).
+ * Só a lista muda: o card do grupo segue somando todas, e as que saem valem 0.
+ */
+export function categoriasParaListar<T extends { nome: string; descricao?: string; v: number[] }>(
+  cats: T[], realMap: Record<string, CatReal>, categorias: Categoria[], mes: number,
+): T[] {
+  return cats.filter(c => {
+    if (!ehZero(c.v[mes] ?? 0)) return true
+    const cd = pickReal(realMap, c.nome, c.descricao, categorias)
+    return !!cd && (!ehZero(cd.total) || cd.lancamentos.length > 0 || !ehZero(cd.programado ?? 0))
+  })
 }
