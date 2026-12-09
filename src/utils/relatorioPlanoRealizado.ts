@@ -27,30 +27,36 @@ const negrito = (v: string): Celula => ({ v, negrito: true })
 
 export type MesDoRelatorio = { mes: number; saida: LinhaDoMes[]; entrada: LinhaDoMes[] }
 
-export function mesesDoRelatorio(p: {
-  ano: number; ateMes: number
+type DadosDoRadar = {
   extratoData: Record<string, DadosMes>; faturaData: Record<string, unknown>
   contas: Conta[]; categorias: Categoria[]; planos: Record<number, PlanoAnoData>
-}): MesDoRelatorio[] {
+}
+
+/**
+ * As linhas de UM mês, pela passagem do Radar. É a mesma para a planilha e
+ * para a tela Histórico (09/12/2026), que atravessa a virada do ano.
+ */
+export function mesDoRadar(p: DadosDoRadar & { ano: number; mes: number }): { saida: LinhaDoMes[]; entrada: LinhaDoMes[] } {
   const planoAno = p.planos[p.ano]
-  const cartaoNomes = nomesDeCartao(p.contas)
+  const { saidasMap, entradasMap } = construirRealizadoMes({
+    ano: p.ano, mes: p.mes, extratoData: p.extratoData, faturaData: p.faturaData,
+    contas: p.contas, categorias: p.categorias, planoAno,
+  })
+  const naoOcorre = idsQueNaoOcorrem(p.extratoData, p.contas, p.categorias, p.ano, p.mes)
+  const t = totaisDoMes({ mes: p.mes, planoAno, categorias: p.categorias, cartaoNomes: nomesDeCartao(p.contas), entradasMap, saidasMap, naoOcorre })
+  return { saida: t.saida.linhas, entrada: t.entrada.linhas }
+}
+
+export function mesesDoRelatorio(p: DadosDoRadar & { ano: number; ateMes: number }): MesDoRelatorio[] {
   const out: MesDoRelatorio[] = []
-  for (let mes = 0; mes <= p.ateMes; mes++) {
-    const { saidasMap, entradasMap } = construirRealizadoMes({
-      ano: p.ano, mes, extratoData: p.extratoData, faturaData: p.faturaData,
-      contas: p.contas, categorias: p.categorias, planoAno,
-    })
-    const naoOcorre = idsQueNaoOcorrem(p.extratoData, p.contas, p.categorias, p.ano, mes)
-    const t = totaisDoMes({ mes, planoAno, categorias: p.categorias, cartaoNomes, entradasMap, saidasMap, naoOcorre })
-    out.push({ mes, saida: t.saida.linhas, entrada: t.entrada.linhas })
-  }
+  for (let mes = 0; mes <= p.ateMes; mes++) out.push({ mes, ...mesDoRadar({ ...p, mes }) })
   return out
 }
 
-type LinhaDoRelatorio = { grupo: string; nome: string; descricao: string; fixa: boolean | null; prev: number[]; real: number[] }
+export type LinhaDoRelatorio = { grupo: string; nome: string; descricao: string; fixa: boolean | null; prev: number[]; real: number[] }
 
 /** Uma linha por categoria (nome + variante), com o grupo do mês mais recente. */
-function porCategoria(meses: MesDoRelatorio[], lado: 'saida' | 'entrada', categorias: Categoria[]): LinhaDoRelatorio[] {
+export function porCategoria(meses: { saida: LinhaDoMes[]; entrada: LinhaDoMes[] }[], lado: 'saida' | 'entrada', categorias: Categoria[]): LinhaDoRelatorio[] {
   const n = meses.length
   const mapa = new Map<string, LinhaDoRelatorio>()
   const ordemGrupo: string[] = []

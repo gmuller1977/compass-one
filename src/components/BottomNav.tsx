@@ -35,6 +35,7 @@ const MAIS: { icon: string; label: string; path: string; emBreve?: boolean }[] =
   { icon: 'ti-calendar-stats', label: 'Planejamento', path: '/planejamento' },
   ...(NORTE_ATIVO ? [{ icon: 'ti-compass', label: 'Norte', path: '/norte' }] : []),
   { icon: 'ti-calculator', label: 'Simulador',             path: '/simulacao' },
+  { icon: 'ti-history', label: 'Histórico',               path: '/historico' },
   { icon: 'ti-pig-money', label: 'Investimentos', path: '/investimentos' },
   { icon: 'ti-settings', label: 'Configurações',         path: '/configuracoes' },
   { icon: 'ti-mail', label: 'Mensagens',                 path: '/mensagens' },

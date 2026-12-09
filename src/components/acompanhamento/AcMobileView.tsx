@@ -457,6 +457,12 @@ export default function AcMobileView({
           {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
           <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
         </button>
+        {/* O passado por categoria mora no Histórico (09/12/2026), como no computador. */}
+        <button type="button" onClick={() => navigate('/historico')}
+          style={{ marginTop:12, marginLeft:8, background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
+            fontFamily:'inherit', fontSize:14, fontWeight:600, padding:'8px 16px', display:'inline-flex', alignItems:'center', gap:6, minHeight:40 }}>
+          <i className="ti ti-history" aria-hidden />Ver meses anteriores
+        </button>
         {detalhes && (<>
         {/* Os três saldos moram dentro do "Ver detalhes" (21/11/2026,
             Guilherme: "no celular, os 3 cards podem ficar dentro do ver

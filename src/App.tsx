@@ -27,6 +27,7 @@ const LandingPage = lazy(() => import('./pages/LandingPage'))
 import { temApresentacaoEstatica, tirarApresentacaoEstatica } from './utils/apresentacaoEstatica'
 import Indicar             from './pages/Indicar'
 import ExportarDados      from './pages/ExportarDados'
+import Historico          from './pages/Historico'
 import Mensagens           from './pages/Mensagens'
 import { aplicarEscolhaPendente } from './utils/ofertasEmail'
 import PrimeiroAcesso      from './pages/PrimeiroAcesso'
@@ -225,6 +226,7 @@ export default function App() {
           <Route path="/revisaomensal"      element={<Navigate to="/radar" replace />} />
           <Route path="/indicar"           element={<Protegido><Indicar /></Protegido>} />
           <Route path="/exportar"          element={<Protegido><ExportarDados /></Protegido>} />
+          <Route path="/historico"         element={<Protegido><Historico /></Protegido>} />
           <Route path="/mensagens"         element={<Protegido><Mensagens /></Protegido>} />
           <Route path="/aurix"             element={<Navigate to="/indicar" replace />} />
           <Route path="/i/:codigo"         element={<ReceberIndicacao />} />

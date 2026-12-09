@@ -371,12 +371,20 @@ export default function RadarFinanceiro() {
             <div style={{ fontSize: 16, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
               {fraseEconomia && <><i className="ti ti-pig-money" aria-hidden style={{ fontSize: 20 }} />{fraseEconomia}</>}
             </div>
-            <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
-              style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
-                fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
-              {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
-              <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {/* O passado por categoria mora no Histórico (09/12/2026). */}
+              <button type="button" onClick={() => navigate('/historico')}
+                style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
+                  fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <i className="ti ti-history" aria-hidden />Ver meses anteriores
+              </button>
+              <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
+                style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
+                  fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
+                <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
+              </button>
+            </div>
           </div>
           {detalhes && (
             <div style={{ marginTop: 12, display: 'grid', gap: 12 }}>

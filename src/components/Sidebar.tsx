@@ -42,6 +42,8 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     label: 'Todo mês',
     items: [
       { icon: 'ti-calculator', label: 'Simulador',      path: '/simulacao',     exact: false },
+      // O passado por categoria (09/12/2026): Planejamento é o futuro, Radar o presente.
+      { icon: 'ti-history', label: 'Histórico',         path: '/historico',     exact: true  },
     ],
   },
   {
