@@ -3272,6 +3272,22 @@ primeiro acesso para quem entrou pelo Google ou nunca respondeu), com a data,
 em `user_metadata.ofertas_email` / `ofertas_email_em`; muda no Perfil
 (`CfgOfertas`). Está na política de privacidade.
 
+**Histórico: o passado por categoria** (09/12/2026, pedido do Guilherme:
+"o Planejamento mostra o futuro, o Radar o presente, falta o passado por
+categoria"). `/historico`, no menu Todo mês (no celular, no "Mais"), e o
+botão "Ver meses anteriores" no topo do Radar (computador e celular). Uma
+tabela grupos (fechados, como no Radar) × os 6 últimos meses FECHADOS (setas
+voltam; começa no primeiro mês com registro), com Média (zeros contados) e
+Total; em cada célula, em cima o que gastou/recebeu e embaixo o planejado,
+sem "R$" (o cabeçalho diz "em R$"), para Média e Total caberem. "gráfico"
+na categoria ou no grupo abre colunas do realizado, o plano em linha e a
+média tracejada, com a lista dos meses ("Saldo do plano" / "Passou do
+plano"). Só mostra: nada a editar, nenhuma frase de julgamento. Os números
+são os do Radar por `mesDoRadar` (extraída de `relatorioPlanoRealizado.ts`,
+a mesma passagem da planilha do Exportar, que já traz esse comparativo por
+ano). Regras em [`historicoPorCategoria.ts`](src/utils/historicoPorCategoria.ts);
+`prova142` (56).
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
