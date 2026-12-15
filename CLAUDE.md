@@ -3288,6 +3288,22 @@ a mesma passagem da planilha do Exportar, que já traz esse comparativo por
 ano). Regras em [`historicoPorCategoria.ts`](src/utils/historicoPorCategoria.ts);
 `prova142` (56).
 
+**A Início virou o RESUMO do mês** (15/12/2026, Guilherme: "no mobile como
+abre no lançamento rápido, a tela início não faz sentido"). Menu e barra de
+baixo dizem "Resumo" (`ti-layout-dashboard`); a rota segue "/" e
+`/dashboard`. No mês corrente, celular e computador mostram os mesmos
+quadros: topo com o saldo de hoje e "[Mês] termina com" (sem "previsto"),
+Confira seus saldos, Débito automático, **Cartões** (`CartoesCard`,
+[`faturasDoResumo.ts`](src/utils/faturasDoResumo.ts): a fatura em aberto e,
+até vencer, a fechada; total sem a fixa programada), **Plano do mês**
+compacto (`PlanoResumidoCard`: Planejado · Realizado · Disponível/Passou do
+plano, Planejado · Recebido · A receber, "N grupos passaram do plano" e a
+meta; régua do Radar), Contas da semana com o "Pagar" (de volta ao celular)
+e Pede sua atenção. Saíram do mês corrente o cartão grande "Resumo do mês",
+o "Plano do mês" por grupos e o gráfico de evolução; no computador, meses
+passados e futuros seguem como antes. As notas acima sobre a Início são
+histórico onde divergem.
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
