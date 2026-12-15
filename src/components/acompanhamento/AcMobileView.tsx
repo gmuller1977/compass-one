@@ -65,6 +65,8 @@ interface AcMobileViewProps {
   /** Já lançado acima do plano dos próximos meses, e o botão da revisão. */
   lancadoAcima: LancadoAcima[]
   onRevisar: () => void
+  /** Radar 2 (15/12/2026): as seções no card simples, no lugar das de hoje. */
+  simples?: React.ReactNode
 }
 
 export default function AcMobileView({
@@ -76,7 +78,7 @@ export default function AcMobileView({
   categorias, cartaoNomes,
   abertos, toggleAberto, navigate,
   saldoAtual, saldoPrevisto, saldoPlanejado, subRealizado, saldoInicial, fraseEconomia,
-  memoria, cenario, onCenario, lancadoAcima, onRevisar,
+  memoria, cenario, onCenario, lancadoAcima, onRevisar, simples,
 }: AcMobileViewProps) {
   const abrirAjuste = useAbrirAjuste()
   const foraDoMesIds = useForaDoMes()
@@ -424,7 +426,7 @@ export default function AcMobileView({
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
           <div style={{ minWidth:0 }}>
             <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
-            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>Radar</h1>
+            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>{simples ? 'Radar 2' : 'Radar'}</h1>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:4, flexShrink:0 }}>
             <button aria-label="Mês anterior" onClick={() => { if(mes===0){setMes(11);setAno(a=>a-1)}else setMes(m=>m-1) }} style={SETA_OLHO}>‹</button>
@@ -555,6 +557,7 @@ export default function AcMobileView({
         ) : (<>
           {/* A frase "Ainda dá para gastar" saiu (06/11/2026, pedido do Guilherme), como no computador. */}
           <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={onRevisar} />
+          {simples ? simples : <>
           {(dadosAno.entradas ?? []).length > 0 && (
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
@@ -595,6 +598,7 @@ export default function AcMobileView({
               {renderMobileSecao('saida', gruposSaida, dadosAno.saidas ?? [], saidasMap)}
             </div>
           )}
+          </>}
 
         </>)}
       </div>

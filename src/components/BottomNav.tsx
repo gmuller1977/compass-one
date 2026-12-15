@@ -32,6 +32,8 @@ const NAV = [
 ]
 
 const MAIS: { icon: string; label: string; path: string; emBreve?: boolean }[] = [
+  // Nova versão do Radar, para comparar (15/12/2026).
+  { icon: 'ti-radar', label: 'Radar 2', path: '/radar2' },
   { icon: 'ti-calendar-stats', label: 'Planejamento', path: '/planejamento' },
   ...(NORTE_ATIVO ? [{ icon: 'ti-compass', label: 'Norte', path: '/norte' }] : []),
   { icon: 'ti-calculator', label: 'Simulador',             path: '/simulacao' },
@@ -78,7 +80,7 @@ export default function BottomNav() {
   if (!isMobile) return null
 
   const isActive = (path: string) =>
-    path === '/' ? pathname === '/' : pathname.startsWith(path)
+    path === '/' ? pathname === '/' : path === '/radar' ? pathname === '/radar' : pathname.startsWith(path)
   const maisAtivo = MAIS.some(m => isActive(m.path))
 
   const item = (key: string, icon: string, label: string, active: boolean, onClick: () => void, badge = 0) => (

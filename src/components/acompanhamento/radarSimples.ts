@@ -1,0 +1,84 @@
+import { moedaNaTela } from '../../utils/valoresOcultos'
+import { destaqueDoGrupo, terceiraColuna, ehFixaPaga, semPlano } from './radarCores'
+
+/**
+ * O "Radar 2" (15/12/2026, pedido do Guilherme: "algo mais simples e fácil de
+ * entender"). Cada card, de grupo ou de categoria, tem TRÊS números com o
+ * nome em cima: Planejado · Realizado · Disponível. Nenhuma conta nova: o
+ * grupo sai de destaqueDoGrupo (realizado = só o que saiu, o gasto sem plano
+ * soma, a fixa que não ocorre sai das duas colunas) e a categoria de
+ * terceiraColuna, as réguas do Radar de hoje.
+ *
+ * Estado, que dá a cor da borda:
+ *   ok      verde #15803d   dentro do plano (ou tudo pago / recebido)
+ *   perto   laranja #c2410c despesa entre 90% e 100% do plano (o corte de
+ *                           "atenção" que o Radar já usa, faixaRadar)
+ *   passou  vermelho #b91c1c passou do plano, com o ícone de atenção
+ *   neutro  borda fina       sem plano, fixa a pagar, receita a receber
+ */
+export type EstadoSimples = 'ok' | 'perto' | 'passou' | 'neutro'
+export type ValorSimples = { rotulo: string; valor: string }
+export type TresValores = { valores: ValorSimples[]; estado: EstadoSimples; vazio?: string }
+
+const fmt = (v: number) => moedaNaTela(v)
+const PERTO = 0.9
+
+type Linha = { prev: number; real: number; fixa: boolean; naoOcorre?: boolean }
+
+/** O card do grupo: Planejado · Realizado · Disponível (ou Passou do plano / A receber). */
+export function tresValoresDoGrupo(linhas: Linha[], isEntrada: boolean): TresValores {
+  const d = destaqueDoGrupo(linhas, isEntrada)
+  if (!d.julgado) {
+    // Sem plano o Radar não julga (19/10/2026): mostra o realizado, cor neutra.
+    if (Math.abs(d.fora) <= 0.005) return { valores: [], estado: 'neutro', vazio: 'Sem planejamento' }
+    return {
+      estado: 'neutro',
+      valores: [
+        { rotulo: 'Planejado', valor: 'sem plano' },
+        { rotulo: isEntrada ? 'Recebido' : 'Realizado', valor: fmt(d.fora) },
+        isEntrada ? { rotulo: 'A receber', valor: 'sem plano' } : { rotulo: 'Passou do plano', valor: fmt(d.fora) },
+      ],
+    }
+  }
+  const base = [
+    { rotulo: 'Planejado', valor: fmt(d.prev) },
+    { rotulo: isEntrada ? 'Recebido' : 'Realizado', valor: fmt(d.real) },
+  ]
+  if (isEntrada) {
+    // A receber linha a linha: o que entrou a mais numa linha não compensa o
+    // que falta em outra (28/11/2026), e o "a mais" não aparece.
+    const falta = linhas.reduce((s, l) => {
+      if (semPlano(l.prev) || (l.naoOcorre && Math.abs(l.real) <= 0.005)) return s
+      return l.prev - l.real > 0.005 ? s + l.prev - l.real : s
+    }, 0)
+    return falta > 0.005
+      ? { estado: 'neutro', valores: [...base, { rotulo: 'A receber', valor: fmt(falta) }] }
+      : { estado: 'ok', valores: [...base, { rotulo: 'A receber', valor: '✓ recebido' }] }
+  }
+  const dif = d.prev - d.real
+  if (dif < -0.005) return { estado: 'passou', valores: [...base, { rotulo: 'Passou do plano', valor: fmt(-dif) }] }
+  // Grupo só de fixas pagas (ou que não ocorrem) é "✓ pago": verde.
+  if (d.principal.startsWith('✓')) return { estado: 'ok', valores: [...base, { rotulo: 'Disponível', valor: '✓ pago' }] }
+  const perc = d.prev > 0 ? Math.round(d.real / d.prev * 100) / 100 : 0
+  return { estado: perc >= PERTO ? 'perto' : 'ok', valores: [...base, { rotulo: 'Disponível', valor: fmt(Math.max(0, dif)) }] }
+}
+
+/** O card da categoria, com o mesmo desenho: a terceira coluna do Radar (A pagar / Disponível / Passou do plano). */
+export function tresValoresDaCategoria(prev: number, real: number, isEntrada: boolean,
+  opts: { fixa?: boolean; naoOcorre?: boolean } = {}): TresValores {
+  const fixaPaga = ehFixaPaga(prev, real, isEntrada, !!opts.fixa)
+  const naoOcorre = !!opts.naoOcorre && prev > 0.005 && Math.abs(real) <= 0.005
+  if (semPlano(prev) && Math.abs(real) <= 0.005) return { valores: [], estado: 'neutro', vazio: 'Sem planejamento' }
+  const t = terceiraColuna(prev, real, isEntrada, { fixa: opts.fixa, fixaPaga, naoOcorre })
+  const valores = [
+    { rotulo: 'Planejado', valor: semPlano(prev) ? 'sem plano' : fmt(prev) },
+    { rotulo: isEntrada ? 'Recebido' : 'Realizado', valor: fmt(real) },
+    { rotulo: t.rotulo === 'Passou' ? 'Passou do plano' : t.rotulo, valor: t.valor },
+  ]
+  if (semPlano(prev) || naoOcorre) return { valores, estado: 'neutro' }
+  if (isEntrada) return { valores, estado: real - prev >= -0.005 ? 'ok' : 'neutro' }
+  if (fixaPaga) return { valores, estado: 'ok' }
+  if (real - prev > 0.005) return { valores, estado: 'passou' }
+  if (opts.fixa) return { valores, estado: 'neutro' }
+  return { valores, estado: Math.round(real / prev * 100) / 100 >= PERTO ? 'perto' : 'ok' }
+}
