@@ -12,8 +12,11 @@ const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','ag
  * "Cartões" no Resumo (15/12/2026): a fatura em aberto de cada cartão e, entre
  * o fechamento e o vencimento, a fechada. Os números são os de Lançamentos >
  * Cartão (utils/faturasDoResumo). Tocar abre a fatura.
+ * `embutido` (15/12/2026, pedido do Guilherme): no Resumo do mês corrente o
+ * quadro saiu da lista e abre pelo total das faturas no topo (FaturasTopo),
+ * sem o título, que o topo já mostra.
  */
-export default function CartoesCard({ oculto, onAbrir }: { oculto: boolean; onAbrir: () => void }) {
+export default function CartoesCard({ oculto, onAbrir, embutido }: { oculto: boolean; onAbrir: () => void; embutido?: boolean }) {
   const { contas, faturaData, extratoData } = useApp()
   const faturas = useMemo(() => faturasDoResumo(contas, faturaData, new Date(), extratoData), [contas, faturaData, extratoData])
   if (!contas.some(c => c.tipo === 'cartao')) return null
@@ -21,7 +24,7 @@ export default function CartoesCard({ oculto, onAbrir }: { oculto: boolean; onAb
 
   return (
     <Cartao>
-      <TituloCartao icone="ti-credit-card" rotulo="Faturas" direita={<Valor>{mostrar(total, oculto)}</Valor>}>Cartões</TituloCartao>
+      {!embutido && <TituloCartao icone="ti-credit-card" rotulo="Faturas" direita={<Valor>{mostrar(total, oculto)}</Valor>}>Cartões</TituloCartao>}
       {faturas.map((f, i) => (
         <Linha key={`${f.cartao.id}-${f.situacao}`} primeira={i === 0} onClick={onAbrir}
           icone={f.cartao.icone || <i className="ti ti-credit-card" style={{ color: COR.azul }} />} cor={f.cartao.cor || COR.azul}

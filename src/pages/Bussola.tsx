@@ -11,13 +11,14 @@ import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import BottomNav from '../components/BottomNav'
 import LembreteDiarioCard from '../components/LembreteDiario'
 import ConviteInstalar from '../components/ConviteInstalar'
-import ConferirSaldosCard from '../components/inicio/ConferirSaldosCard'
+import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
+import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import CartoesCard from '../components/inicio/CartoesCard'
+import FaturasTopo from '../components/inicio/FaturasTopo'
 import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import ContasAVencerCard from '../components/ContasAVencerCard'
-import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, SeletorCenario, TituloCartao } from '../components/mobile/ui'
-import { FONTE_SITE, FONTE_TITULO, M, numeroQueCabe, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
+import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
+import { FONTE_SITE, M, mostrar, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
 import type { Aviso } from '../utils/avisosDoMes'
 import { COR } from '../utils/cores'
@@ -148,33 +149,16 @@ export default function Bussola() {
           {/* ── O resumo do mês (pedido do Guilherme em 10/10/2026): primeiro
               o que tenho hoje, depois com quanto o mês termina, com o
               cenário ali mesmo. O "passou do plano em" do topo saiu. ── */}
-          <div style={{ marginTop: 24, containerType: 'inline-size' }}>
-            <div style={{ fontSize: 15, color: ROTULO }}>Saldo atual · bancos e dinheiro</div>
-            <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(52), fontWeight: 700, marginTop: 2, lineHeight: 1,
-              color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v(b.saldoHoje)}</div>
-          </div>
-
-          <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', marginTop: 18, gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 14, color: ROTULO }}>{mesNome} termina com</span>
-              <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                {v(b.fechamento)}
-              </span>
+          <div style={{ marginTop: 24 }}>
+            <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(b.saldoHoje)} tamanho={52} />
+            <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
+              <FaturasTopo oculto={oculto} tamanho={34} onAbrirFatura={() => navigate('/novo-lancamento')} />
             </div>
-            <SeletorCenario valor={cenarioPrevisao} onEscolher={setCenarioPrevisao} />
-            <button onClick={() => {
-              const abrir = !memoriaAberta
-              setMemoriaAberta(abrir)
-              if (abrir) setTimeout(() => document.getElementById('memoria-do-saldo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
-            }} aria-expanded={memoriaAberta} style={{
-              background: 'none', border: 'none', padding: 0, color: '#fff', fontSize: 14, fontFamily: 'inherit',
-              textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer',
-            }}>{memoriaAberta ? 'fechar o cálculo' : 'como cheguei nesse número'}</button>
           </div>
         </div>
       </header>
 
-      <div style={{ padding: '0 16px 110px', maxWidth: 560, margin: '-60px auto 0', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
+      <div style={{ padding: '0 16px 200px', maxWidth: 560, margin: '-60px auto 0', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
         {/* O cálculo abre logo abaixo do número, e a tela rola até ele: lá
             embaixo dos atalhos ele abria fora da vista e parecia que o link
             não fazia nada (relatado pelo Guilherme em 10/10/2026). */}
@@ -189,9 +173,7 @@ export default function Bussola() {
             e a Início virou um resumo rápido do mês). Os mesmos quadros do
             computador, em uma coluna: saldos, o que conferir, cartões, o
             plano, as contas da semana e os avisos. */}
-        <ConferirSaldosCard deps={deps} oculto={oculto} />
         <DebitosAutomaticosCard deps={deps} oculto={oculto} />
-        <CartoesCard oculto={oculto} onAbrir={() => navigate('/novo-lancamento')} />
 
         {usaPlanoNoMes ? (
           <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
@@ -239,6 +221,12 @@ export default function Bussola() {
         <RevisaoPlanoDialog acima={b.lancadoAcima} deps={deps} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
       )}
+      <BarraTerminaCom celular largura={560} mesNome={mesNome} valor={v(b.fechamento)} negativo={b.fechamento < 0}
+        aberto={memoriaAberta} onAbrir={() => {
+          const abrir = !memoriaAberta
+          setMemoriaAberta(abrir)
+          if (abrir) setTimeout(() => document.getElementById('memoria-do-saldo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+        }} />
       <BottomNav />
     </div>
   )

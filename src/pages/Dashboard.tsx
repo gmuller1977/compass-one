@@ -14,9 +14,10 @@ import { comprasDeAntesNoMes } from '../utils/primeiroPlano'
 import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
 import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import ContasAVencerCard from '../components/ContasAVencerCard'
-import ConferirSaldosCard from '../components/inicio/ConferirSaldosCard'
+import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
+import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import CartoesCard from '../components/inicio/CartoesCard'
+import FaturasTopo from '../components/inicio/FaturasTopo'
 import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
@@ -267,14 +268,23 @@ export default function Dashboard() {
           </div>
           {grande && (
             <div style={{ display: 'grid', gap: 24, marginTop: 28 }}>
+              {ehMesCorrente ? (
+                <div>
+                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
+                    <FaturasTopo oculto={oculto} tamanho={isMobile ? 34 : 40} onAbrirFatura={() => navigate('/novo-lancamento')} />
+                  </div>
+                </div>
+              ) : (
               <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
                 <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(isMobile ? 50 : 64), fontWeight: 700, marginTop: 4, lineHeight: 1,
                   color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v(grande.valor)}</div>
                 {linhaDaMeta}
               </div>
+              )}
 
-              <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', gap: 10 }}>
+              {!ehMesCorrente && <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', gap: 10 }}>
                 {ehFuturo && previsao ? (
                   <>
                     {([['Abre com', previsao.inicial], ['Entram', previsao.entradas], ['Saem', previsao.saidas]] as const).map(([rot, n]) => (
@@ -305,7 +315,7 @@ export default function Dashboard() {
                 <button onClick={abrirMemoria} aria-expanded={memoriaAberta} style={linkTopo}>
                   {memoriaAberta ? 'fechar o cálculo' : 'como cheguei nesse número'}
                 </button>
-              </div>
+              </div>}
             </div>
           )}
           </>) : (
@@ -319,12 +329,21 @@ export default function Dashboard() {
             </div>
               {grande && (
                 <div style={{ marginTop: 22 }}>
+              {ehMesCorrente ? (
+                <div>
+                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
+                    <FaturasTopo oculto={oculto} tamanho={isMobile ? 34 : 40} onAbrirFatura={() => navigate('/novo-lancamento')} />
+                  </div>
+                </div>
+              ) : (
               <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
                 <div style={{ fontFamily: FONTE_TITULO, fontSize: numeroQueCabe(isMobile ? 50 : 64), fontWeight: 700, marginTop: 4, lineHeight: 1,
                   color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v(grande.valor)}</div>
                 {linhaDaMeta}
               </div>
+              )}
 
                 </div>
               )}
@@ -347,7 +366,7 @@ export default function Dashboard() {
               </button>
               <AjudaTela tela="inicio" />
             </div>
-              {grande && (
+              {grande && !ehMesCorrente && (
               <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', gap: 10 }}>
                 {ehFuturo && previsao ? (
                   <>
@@ -387,7 +406,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div style={{ maxWidth: LARGURA, margin: '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 80px' : '0 32px 48px', display: 'grid', gap: 20 }}>
+      <div style={{ maxWidth: LARGURA, margin: '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 160px' : `0 32px ${ehMesCorrente ? 100 : 48}px`, display: 'grid', gap: 20 }}>
         {memoriaAberta && (
           <div id="memoria-do-saldo" style={{ scrollMarginTop: 12 }}>
             {ehFuturo && previsao ? (
@@ -412,8 +431,6 @@ export default function Dashboard() {
         {ehMesCorrente && (
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 20, alignItems: 'start' }}>
             <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
-              <ConferirSaldosCard deps={deps} oculto={oculto} />
-              <CartoesCard oculto={oculto} onAbrir={() => navigate('/novo-lancamento')} />
               <ContasAVencerCard contas={aVencer} categorias={categorias} oculto={oculto} titulo="Contas da semana"
                 saldoHoje={saldoDisponivel} podePagar onAbrir={() => navigate('/novo-lancamento')} />
             </div>
@@ -500,6 +517,10 @@ export default function Dashboard() {
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={deps} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
+      )}
+      {ehMesCorrente && memoria && (
+        <BarraTerminaCom celular={isMobile} largura={LARGURA} mesNome={mesNome} valor={v(memoria.fechamento)}
+          negativo={memoria.fechamento < 0} aberto={memoriaAberta} onAbrir={abrirMemoria} />
       )}
     </div>
   )
