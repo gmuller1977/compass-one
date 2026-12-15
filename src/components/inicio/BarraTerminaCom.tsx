@@ -1,4 +1,4 @@
-import { FONTE_TITULO, ROTULO_TOPO } from '../mobile/estilo'
+import { AMBAR, FONTE_TITULO, ROTULO_TOPO } from '../mobile/estilo'
 import { SIDEBAR_W } from '../Sidebar'
 import type { ReactNode } from 'react'
 
@@ -29,7 +29,11 @@ export default function BarraTerminaCom({ mesNome, valor, negativo, aberto, onAb
         maxWidth: largura, margin: '0 auto', minHeight: celular ? 78 : ALTURA_BARRA_FIM, padding: celular ? '8px 16px 30px' : '8px 32px',
         background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', boxSizing: 'border-box',
       }}>
-        <span style={{ fontSize: celular ? 14 : 15, color: ROTULO_TOPO, textAlign: 'left' }}>{mesNome} termina com</span>
+        {/* A terceira parte do Resumo: quanto pode ficar no fim do mês. */}
+        <span style={{ display: 'grid', gap: 2, textAlign: 'left' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: AMBAR }}>Quanto pode ficar</span>
+          <span style={{ fontSize: celular ? 14 : 15, color: ROTULO_TOPO }}>{mesNome} termina com</span>
+        </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <span style={{ fontFamily: FONTE_TITULO, fontSize: celular ? 22 : 26, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{valor}</span>
           {!celular && <span style={{ fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap' }}>{aberto ? 'fechar o cálculo' : 'ver o cálculo'}</span>}

@@ -5,6 +5,7 @@ import { debitosDoMes } from '../../utils/debitoAutomatico'
 import type { ContaAVencer } from '../../utils/contasAVencer'
 import type { Deps } from '../../utils/saldoConta'
 import { FONTE_TITULO, ROTULO_TOPO, mostrar } from '../mobile/estilo'
+import { RotuloTopo } from '../mobile/ui'
 import CartoesCard from './CartoesCard'
 import DebitosAutomaticosCard from './DebitosAutomaticosCard'
 import ContasAVencerCard from '../ContasAVencerCard'
@@ -65,7 +66,9 @@ export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHo
   )
 
   return (
-    <div style={{ marginTop: 18 }}>
+    <div style={{ marginTop: 26 }}>
+      {/* A segunda parte do Resumo: o que ainda vai acontecer no mês. */}
+      <div style={{ marginBottom: 6 }}><RotuloTopo icone="ti-calendar-event">O que vai acontecer</RotuloTopo></div>
       {temCartao && linha('faturas', 'Faturas dos cartões', totalFaturas,
         fechadas === 0 ? null : fechadas === 1 ? '1 fechada a pagar' : `${fechadas} fechadas a pagar`,
         <CartoesCard oculto={oculto} onAbrir={onLancamentos} embutido />)}

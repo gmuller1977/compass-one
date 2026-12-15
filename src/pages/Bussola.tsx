@@ -14,13 +14,11 @@ import ConviteInstalar from '../components/ConviteInstalar'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import ContasDoTopo from '../components/inicio/ContasDoTopo'
-import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
 import { FONTE_SITE, M, mostrar, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
 import type { Aviso } from '../utils/avisosDoMes'
 import { COR } from '../utils/cores'
-import { aplicadoNoMes, isoDe } from '../utils/investimentos'
 import { useMensagensNaoLidas } from '../components/mensagens/useMensagensNaoLidas'
 import { textoDoSelo } from '../utils/mensagens'
 
@@ -50,12 +48,12 @@ const ROTULO = 'rgba(255,255,255,.75)'
 export default function Bussola() {
   const navigate = useNavigate()
   const naoLidas = useMensagensNaoLidas()
-  const { categorias, perfil, user, planos, setPlanos, cenarioPrevisao, setCenarioPrevisao, contas, extratoData } = useApp()
+  const { categorias, perfil, user, planos, setPlanos, cenarioPrevisao, setCenarioPrevisao } = useApp()
   const hoje = new Date()
   const ano = hoje.getFullYear(), mes = hoje.getMonth()
   const mesNome = MESES[mes]
 
-  const { totalEntradas, totalSaidas, totalPrevS, totalPrevE, linhasSaida, deps, temPlano, usaPlanoNoMes, chegada } = useMesDaInicio(ano, mes)
+  const { totalEntradas, totalSaidas, totalPrevS, linhasSaida, deps, temPlano, usaPlanoNoMes, chegada } = useMesDaInicio(ano, mes)
   const b = useMemo(
     () => bussolaDoMes({ deps, linhasSaida, categorias, usaPlanoNoMes }),
     [deps, linhasSaida, categorias, usaPlanoNoMes],
@@ -75,8 +73,6 @@ export default function Bussola() {
   const v = (n: number) => mostrar(n, oculto)
 
   const nome = perfil.apelido || perfil.nome.split(' ')[0] || user?.email?.split('@')[0] || ''
-  const metaDoMes = planos[ano]?.objetivos?.[mes] ?? 0
-  const investido = aplicadoNoMes(contas, extratoData, ano, mes, isoDe(ano, mes, hoje.getDate()))
   // As contas da semana têm quadro próprio no Resumo: o aviso delas não se repete.
   const avisos = b.avisos.filter(a => a.id !== 'contas')
 
@@ -171,20 +167,7 @@ export default function Bussola() {
             computador, em uma coluna: saldos, o que conferir, cartões, o
             plano, as contas da semana e os avisos. */}
 
-        {usaPlanoNoMes ? (
-          <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
-            despesas={{ prev: totalPrevS, real: totalSaidas }} receitas={{ prev: totalPrevE, real: totalEntradas }}
-            meta={metaDoMes} guardou={b.saldoHoje - b.memoria.abertura + investido}
-            onRadar={() => navigate('/radar')} onPlano={() => navigate('/planejamento')} />
-        ) : (
-          <Cartao>
-            <TituloCartao icone="ti-target-arrow" rotulo="Planejado × realizado">Plano do mês</TituloCartao>
-            <div style={{ fontSize: M.corpo, color: COR.textoSuave, lineHeight: 1.45 }}>
-              Com um plano, o Resumo mostra o planejado e o disponível do mês.
-            </div>
-            <div style={{ marginTop: 14 }}><Pilula forte onClick={() => navigate('/planejamento')}>Montar meu plano</Pilula></div>
-          </Cartao>
-        )}
+        {/* O "Plano do mês" saiu do Resumo (15/12/2026, pedido do Guilherme): o plano fica no Radar. */}
 
 
         {/* ── O que pede atenção, uma linha cada ─────────────────────── */}

@@ -17,7 +17,6 @@ import ContasAVencerCard from '../components/ContasAVencerCard'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import ContasDoTopo from '../components/inicio/ContasDoTopo'
-import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
 import AjudaTela from '../components/AjudaTela'
@@ -430,13 +429,6 @@ export default function Dashboard() {
             {/* Saldos, faturas, débito automático e contas da semana moram no
                 topo (ContasDoTopo); aqui ficam o plano e os avisos, lado a lado. */}
             <div style={{ display: 'contents' }}>
-              {usaPlanoNoMes && memoria && (
-                <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
-                  despesas={{ prev: totalPrevS, real: totalSaidas }} receitas={{ prev: totalPrevE, real: totalEntradas }}
-                  meta={metaDoMes}
-                  guardou={saldoDisponivel - memoria.abertura + aplicadoNoMes(contas, extratoData, viewAno, viewMes, isoDe(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()))}
-                  onRadar={() => navigate('/radar')} onPlano={() => navigate('/planejamento')} />
-              )}
               {(outrosAvisos.length > 0 || fechouTexto) && (
               <Cartao>
                 <TituloCartao icone="ti-alert-triangle" rotulo="Avisos">Pede sua atenção</TituloCartao>

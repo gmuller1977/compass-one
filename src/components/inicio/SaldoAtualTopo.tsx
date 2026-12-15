@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { FONTE_TITULO, ROTULO_TOPO, numeroQueCabe } from '../mobile/estilo'
+import { RotuloTopo } from '../mobile/ui'
 import { saldosDosBancos } from '../../utils/conferirSaldos'
 import type { Deps } from '../../utils/saldoConta'
 import ConferirSaldosCard from './ConferirSaldosCard'
@@ -17,8 +18,11 @@ export default function SaldoAtualTopo({ deps, oculto, valor, tamanho, rodape }:
   const [aberto, setAberto] = useState(false)
   const pendentes = useMemo(() => saldosDosBancos(deps).filter(b => b.pendente || b.aviso).length, [deps])
 
+  // O Resumo em três partes (15/12/2026, Guilherme: "o que tem, o que vai
+  // acontecer, e quanto pode ficar"): esta é a primeira.
   return (
     <div>
+      <div style={{ marginBottom: 10 }}><RotuloTopo icone="ti-wallet">O que você tem</RotuloTopo></div>
       <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)} style={{
         display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: 0,
         color: '#fff', cursor: 'pointer', fontFamily: 'inherit', containerType: 'inline-size',
