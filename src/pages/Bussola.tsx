@@ -113,7 +113,7 @@ export default function Bussola() {
           </div>
 
           {/* O mês, com as setas (15/12/2026): só para a frente, até o fim do plano. */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 16 }}>
             <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
               <i aria-hidden className="ti ti-chevron-left" />
             </button>
@@ -123,13 +123,15 @@ export default function Bussola() {
             <button type="button" aria-label="Próximo mês" disabled={adiante >= maxAdiante} onClick={() => setAdiante(a => a + 1)} style={setaMes(adiante >= maxAdiante)}>
               <i aria-hidden className="ti ti-chevron-right" />
             </button>
-            {adiante > 0 && (
-              <button type="button" onClick={() => setAdiante(0)} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#fff',
-                fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44 }}>
+          </div>
+          {adiante > 0 && (
+            <div style={{ textAlign: 'center' }}>
+              <button type="button" onClick={() => setAdiante(0)} style={{ background: 'none', border: 'none', color: '#fff',
+                fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit', minHeight: 36 }}>
                 Voltar para hoje
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* ── O resumo do mês (pedido do Guilherme em 10/10/2026): primeiro
               o que tenho hoje, depois com quanto o mês termina, com o
