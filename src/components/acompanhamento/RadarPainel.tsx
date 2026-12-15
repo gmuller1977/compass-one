@@ -73,10 +73,13 @@ function IconeAtencao() {
 }
 
 /** A régua da categoria: o plano é o trilho; o realizado, a barra. */
+// Valor em reais (o rótulo vai em cima); "✓ pago" e "não vai ocorrer" já se explicam.
+const ehValor = (v: string) => /R\$/.test(v)
+
 function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; prev: number; real: number }) {
   const julgado = prev > 0.005
   const perc = julgado ? real / prev : 0
-  const largura = Math.min(100, perc / MAX * 100)
+  const largura = Math.max(0, Math.min(100, perc / MAX * 100))
   const terceiro = tv.valores[2]
   return (
     <div style={{ background: '#fff', borderRadius: 14, padding: '10px 12px', border: '1px solid #dbe3ef', minWidth: 0 }}>
@@ -84,7 +87,9 @@ function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; pr
         {tv.estado === 'passou' && <IconeAtencao />}
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: '#0b2545', overflowWrap: 'anywhere' }}>{titulo}</span>
         {terceiro && <span style={{ fontSize: 14, fontWeight: 800, color: tv.estado === 'neutro' ? '#334155' : COR[tv.estado],
-          whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{terceiro.valor}</span>}
+          whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+          {ehValor(terceiro.valor) && <span style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: .3 }}>{terceiro.rotulo}</span>}
+          {terceiro.valor}</span>}
       </div>
       <div style={{ position: 'relative', height: 12, borderRadius: 6, background: '#e2e8f0', marginTop: 8, overflow: 'hidden' }}>
         {julgado && <div style={{ position: 'absolute', inset: 0, width: `${largura}%`, background: COR[tv.estado], borderRadius: 6 }} />}
@@ -94,7 +99,7 @@ function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; pr
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 6, fontSize: 12.5, color: '#475569',
         fontVariantNumeric: 'tabular-nums', flexWrap: 'wrap' }}>
         <span>{tv.valores[1] ? `${tv.valores[1].rotulo} ${tv.valores[1].valor}` : tv.vazio}</span>
-        {tv.valores[0] && <span>{terceiro ? `${terceiro.rotulo.toLowerCase()} · ` : ''}plano {tv.valores[0].valor}</span>}
+        {tv.valores[0] && <span>Planejado {tv.valores[0].valor}</span>}
       </div>
     </div>
   )
