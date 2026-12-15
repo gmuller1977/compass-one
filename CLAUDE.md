@@ -4462,6 +4462,12 @@ cabeçalhos: mudar um é mudar o outro. Lá é um Worker só de arquivos
 estáticos (`wrangler.jsonc`, sem código de servidor), o build é o mesmo
 (`npm run provas && npm run build`) e só o `main` publica.
 
+**Build da Cloudflare que falha sozinho** (15/12/2026: o 083a335 deu
+"Workers Builds: failure" e o mesmo build passou limpo aqui). Conferir com
+`gh api repos/gmuller1977/compass-one/commits/<sha>/check-runs`; daqui não
+se vê o registro nem se pede "Retry build". Se o build local passa, um novo
+envio ao main com uma mudança real publica de novo.
+
 **Ramos `claude/*` não geram deploy na Vercel** (`git.deploymentEnabled` no
 `vercel.json`): o plano gratuito tem limite diário, e só o `main` publica.
 
