@@ -3304,6 +3304,19 @@ o "Plano do mês" por grupos e o gráfico de evolução; no computador, meses
 passados e futuros seguem como antes. As notas acima sobre a Início são
 histórico onde divergem.
 
+**"Radar 2", para comparar** (15/12/2026, pedido do Guilherme: "algo mais
+simples e fácil de entender"; ele quis um item SEPARADO no menu, sem mexer no
+Radar). `/radar2` é o `RadarFinanceiro simples`: mesmo topo, e cada grupo um
+card com o nome no cabeçalho e Planejado · Realizado · Disponível ("Passou do
+plano R$ X" quando passa; receita: Recebido · A receber). Tocar abre as
+categorias em cards iguais, em Fixas e Variáveis (fixa: "A pagar" / "✓ pago").
+Borda verde dentro do plano, laranja `#c2410c` de 90% a 100% (o corte de
+`faixaRadar`), vermelha com triângulo de atenção desenhado quando passou;
+neutra sem plano, a pagar e a receber. Nenhuma conta nova: `radarSimples.ts`
+lê `destaqueDoGrupo` e `terceiraColuna`. Sem lançamentos nem "ajustar plano"
+na categoria. Menu "Radar 2" no computador e no "Mais" do celular.
+`prova144` (10).
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
