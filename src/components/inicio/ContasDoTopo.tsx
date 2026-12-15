@@ -3,14 +3,16 @@ import { useApp, type Categoria } from '../../context/AppContext'
 import { faturasDoResumo } from '../../utils/faturasDoResumo'
 import { debitosDoMes } from '../../utils/debitoAutomatico'
 import type { ContaAVencer } from '../../utils/contasAVencer'
-import type { Deps } from '../../utils/saldoConta'
+import { detalharPrevisto, type Deps } from '../../utils/saldoConta'
+import { COR } from '../../utils/cores'
+import { iconeCategoria } from '../../utils/categoriaIcone'
+import { Cartao, Linha, RotuloTopo } from '../mobile/ui'
 import { FONTE_TITULO, ROTULO_TOPO, mostrar } from '../mobile/estilo'
-import { RotuloTopo } from '../mobile/ui'
 import CartoesCard from './CartoesCard'
 import DebitosAutomaticosCard from './DebitosAutomaticosCard'
 import ContasAVencerCard from '../ContasAVencerCard'
 
-type Item = 'faturas' | 'debitos' | 'contas'
+type Item = 'receber' | 'faturas' | 'debitos' | 'contas'
 
 /**
  * Embaixo do saldo atual, no topo do Resumo (15/12/2026, pedidos do
@@ -23,6 +25,9 @@ type Item = 'faturas' | 'debitos' | 'contas'
  *   etiqueta conta os vencidos ainda sem a bolinha.
  * - Contas da semana: a soma da lista; a etiqueta diz quanto falta quando o
  *   saldo de hoje não cobre.
+ * - A receber (pedido dele, mesmo dia: "Isso"): o que ainda vai entrar no
+ *   mês, as mesmas linhas de entrada do cálculo do "termina com"
+ *   (detalharPrevisto: fixas de entrada e receitas variáveis do plano).
  * Etiqueta amarela #fde047 com tinta #0b2545 (13,6:1), a do saldo atual.
  */
 export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHoje, onLancamentos }: {
@@ -32,6 +37,12 @@ export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHo
   const [aberto, setAberto] = useState<Item | null>(null)
   const faturas = useMemo(() => faturasDoResumo(deps.contas, faturaData, new Date(), extratoData), [deps.contas, faturaData, extratoData])
   const debitos = useMemo(() => debitosDoMes(deps), [deps])
+  const aReceber = useMemo(() => {
+    const h = new Date()
+    const p = detalharPrevisto(h.getFullYear(), h.getMonth(), deps, { comoAbertura: true, hoje: h })
+    return [...p.fixasEntrada, ...p.variaveisEntrada].filter(i => i.valor > 0.004)
+  }, [deps])
+  const totalReceber = aReceber.reduce((t, i) => t + i.valor, 0)
 
   const temCartao = deps.contas.some(c => c.tipo === 'cartao')
   const totalFaturas = faturas.reduce((t, f) => t + f.total, 0)
@@ -69,6 +80,20 @@ export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHo
     <div style={{ marginTop: 26 }}>
       {/* A segunda parte do Resumo: o que ainda vai acontecer no mês. */}
       <div style={{ marginBottom: 6 }}><RotuloTopo icone="ti-calendar-event">O que vai acontecer</RotuloTopo></div>
+      {linha('receber', 'A receber', totalReceber, null,
+        <Cartao>
+          {aReceber.length === 0 && <div style={{ fontSize: 15, color: COR.textoSuave }}>Nada mais para receber neste mês.</div>}
+          {aReceber.map((r, i) => {
+            const ic = iconeCategoria(categorias, r.nome)
+            return (
+              <Linha key={`${r.id ?? r.nome}-${r.descricao ?? ''}-${i}`} primeira={i === 0} icone={ic.icone} cor={ic.cor}
+                titulo={r.descricao ? `${r.nome} · ${r.descricao}` : r.nome}
+                legenda={r.dia ? `Dia ${String(r.dia).padStart(2, '0')}` : 'Previsto no plano'}
+                direita={<span style={{ fontSize: 15, fontWeight: 700, color: COR.sucessoTexto, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  {mostrar(r.valor, oculto)}</span>} />
+            )
+          })}
+        </Cartao>)}
       {temCartao && linha('faturas', 'Faturas dos cartões', totalFaturas,
         fechadas === 0 ? null : fechadas === 1 ? '1 fechada a pagar' : `${fechadas} fechadas a pagar`,
         <CartoesCard oculto={oculto} onAbrir={onLancamentos} embutido />)}

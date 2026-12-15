@@ -225,7 +225,9 @@ export default function Dashboard() {
   // cantos de 20 e sombra azulada sobre o fundo azulado, ícone da categoria
   // em círculo. Duas colunas onde o celular tem uma.
   return (
-    <div style={{ minHeight: '100vh', background: M.fundo, fontFamily: FONTE_SITE }}>
+    // No mês corrente o fundo é todo azul (15/12/2026, pedido do Guilherme:
+    // "Deixa o fundo todo azul"), sem as ondas; os outros meses seguem como antes.
+    <div style={{ minHeight: '100vh', background: ehMesCorrente ? 'var(--cx-azul)' : M.fundo, backgroundAttachment: ehMesCorrente ? 'fixed' : undefined, fontFamily: FONTE_SITE }}>
       <AppHeader currentPath="/dashboard" />
 
       {/* ── Topo azul: a resposta do mês ─────────────────────────────── */}
@@ -235,8 +237,9 @@ export default function Dashboard() {
           borda esquerda alinha com a seta do mês. */}
       {/* Topo no estilo da página do Educador (19/11/2026): rótulo âmbar, saldo em
           Barlow Condensed e as duas ondas no pé, no lugar dos cantos redondos. */}
-      <header style={{ position: 'relative', overflow: 'hidden', background: TOPO_AZUL, color: '#fff', padding: isMobile ? '18px 16px 84px' : '28px 32px 112px' }}>
-        <OndasTopo />
+      <header style={{ position: 'relative', overflow: 'hidden', background: ehMesCorrente ? 'none' : TOPO_AZUL, color: '#fff',
+        padding: ehMesCorrente ? (isMobile ? '18px 16px 24px' : '28px 32px 32px') : (isMobile ? '18px 16px 84px' : '28px 32px 112px') }}>
+        {!ehMesCorrente && <OndasTopo />}
         <div style={{ maxWidth: LARGURA - 64, margin: '0 auto', position: 'relative' }}>
           {isMobile ? (<>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
@@ -402,7 +405,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div style={{ maxWidth: LARGURA, margin: '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 160px' : `0 32px ${ehMesCorrente ? 100 : 48}px`, display: 'grid', gap: 20 }}>
+      <div style={{ maxWidth: LARGURA, margin: ehMesCorrente ? '0 auto' : '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 160px' : `0 32px ${ehMesCorrente ? 100 : 48}px`, display: 'grid', gap: 20 }}>
         {memoriaAberta && (
           <div id="memoria-do-saldo" style={{ scrollMarginTop: 12 }}>
             {ehFuturo && previsao ? (

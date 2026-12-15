@@ -14,8 +14,8 @@ import ConviteInstalar from '../components/ConviteInstalar'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import ContasDoTopo from '../components/inicio/ContasDoTopo'
-import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
-import { FONTE_SITE, M, mostrar, useValoresOcultos } from '../components/mobile/estilo'
+import { Cartao, Linha, OlhoIcone, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
+import { FONTE_SITE, mostrar, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
 import type { Aviso } from '../utils/avisosDoMes'
 import { COR } from '../utils/cores'
@@ -88,15 +88,17 @@ export default function Bussola() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: M.fundo, fontFamily: FONTE_SITE }}>
+    // Fundo todo azul (15/12/2026, pedido do Guilherme: "Deixa o fundo todo
+    // azul"): o degradê vale para a tela inteira, preso na janela, e as ondas
+    // que separavam o topo da parte clara saíram.
+    <div style={{ minHeight: '100vh', background: 'var(--cx-azul)', backgroundAttachment: 'fixed', fontFamily: FONTE_SITE }}>
       {/* ── Topo azul: a resposta do dia ─────────────────────────────── */}
       {/* Topo no estilo da página do Educador (19/11/2026): rótulo âmbar, saldo
           em Barlow Condensed e as duas ondas no pé. */}
       <header style={{
-        position: 'relative', overflow: 'hidden', background: 'var(--cx-azul)', color: '#fff',
-        padding: 'calc(18px + env(safe-area-inset-top)) 20px 84px',
+        position: 'relative', overflow: 'hidden', color: '#fff',
+        padding: 'calc(18px + env(safe-area-inset-top)) 20px 24px',
       }}>
-        <OndasTopo />
         <div style={{ maxWidth: 560, margin: '0 auto', position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
@@ -151,7 +153,7 @@ export default function Bussola() {
         </div>
       </header>
 
-      <div style={{ padding: '0 16px 200px', maxWidth: 560, margin: '-60px auto 0', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
+      <div style={{ padding: '0 16px 200px', maxWidth: 560, margin: '0 auto', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
         {/* O cálculo abre logo abaixo do número, e a tela rola até ele: lá
             embaixo dos atalhos ele abria fora da vista e parecia que o link
             não fazia nada (relatado pelo Guilherme em 10/10/2026). */}
