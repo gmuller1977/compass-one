@@ -308,7 +308,7 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
         lancadoAcima={lancadoAcima}
         onRevisar={() => setRevisando(true)}
         simples={secoesSimples}
-        titulo={painel ? 'Radar 3' : undefined}
+        titulo={painel ? 'Radar' : undefined}
       />
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={depsSaldo} planos={planos} setPlanos={setPlanos}
@@ -342,7 +342,7 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
           icon="ti-radar-2"
           rotulo="Acompanhamento do mês"
           ajuda="radar"
-          title={painel ? 'Radar 3' : simples ? 'Radar 2' : 'Radar financeiro'}
+          title={simples ? 'Radar 2' : 'Radar financeiro'}
           mb={0}
           rightContent={
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

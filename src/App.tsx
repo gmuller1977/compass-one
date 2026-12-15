@@ -211,8 +211,9 @@ export default function App() {
           <Route path="/dashboard"       element={<SoNoComputador senao="/"><Dashboard /></SoNoComputador>} />
           <Route path="/analises"        element={<Navigate to="/radar" replace />} />
           <Route path="/planejamento"    element={<Protegido><Planejamento /></Protegido>} />
-          <Route path="/radar"           element={<Protegido><RadarFinanceiro /></Protegido>} />
-          <Route path="/radar3"          element={<Protegido><RadarFinanceiro painel /></Protegido>} />
+          {/* O painel do Radar 3 virou o Radar (15/12/2026, Guilherme). */}
+          <Route path="/radar"           element={<Protegido><RadarFinanceiro painel /></Protegido>} />
+          <Route path="/radar3"          element={<Navigate to="/radar" replace />} />
           <Route path="/radar2"          element={<Protegido><RadarFinanceiro simples /></Protegido>} />
           <Route path="/painel"          element={<Navigate to="/radar" replace />} />
           <Route path="/evolucao"       element={<Navigate to="/radar" replace />} />
