@@ -38,7 +38,6 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
       { icon: 'ti-radar-2', label: 'Radar financeiro', path: '/radar',         exact: true  },
       // Nova versão para comparar (15/12/2026, pedido do Guilherme).
       { icon: 'ti-radar', label: 'Radar 2', path: '/radar2',         exact: true  },
-      { icon: 'ti-gauge', label: 'Radar 3', path: '/radar3',         exact: true  },
     ],
   },
   {

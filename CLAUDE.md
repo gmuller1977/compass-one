@@ -3331,6 +3331,10 @@ grupo fica azul na linha inteira e as categorias viram RÉGUAS (plano = trilho,
 realizado = preenchimento, traço nos 100%). Nenhuma conta nova: lê
 `tresValoresDoGrupo`/`DaCategoria` de `radarSimples.ts`. Menu "Radar 3"
 (`ti-gauge`) no computador e no "Mais" do celular.
+**O painel virou O Radar** (mesmo dia, Guilherme: "Radar 3 pode usar no
+lugar do Radar atual"). `/radar` abre o `RadarFinanceiro painel` com o título
+"Radar"; `/radar3` leva a `/radar` e o item "Radar 3" saiu do menu. O Radar 2
+segue no menu. O cardápio antigo não tem mais rota (o código fica).
 
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
