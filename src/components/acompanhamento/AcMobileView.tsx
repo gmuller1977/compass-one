@@ -67,6 +67,8 @@ interface AcMobileViewProps {
   onRevisar: () => void
   /** Radar 2 (15/12/2026): as seções no card simples, no lugar das de hoje. */
   simples?: React.ReactNode
+  /** Título no lugar de 'Radar 2' (Radar 3, 15/12/2026). */
+  titulo?: string
 }
 
 export default function AcMobileView({
@@ -78,7 +80,7 @@ export default function AcMobileView({
   categorias, cartaoNomes,
   abertos, toggleAberto, navigate,
   saldoAtual, saldoPrevisto, saldoPlanejado, subRealizado, saldoInicial, fraseEconomia,
-  memoria, cenario, onCenario, lancadoAcima, onRevisar, simples,
+  memoria, cenario, onCenario, lancadoAcima, onRevisar, simples, titulo,
 }: AcMobileViewProps) {
   const abrirAjuste = useAbrirAjuste()
   const foraDoMesIds = useForaDoMes()
@@ -426,7 +428,7 @@ export default function AcMobileView({
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
           <div style={{ minWidth:0 }}>
             <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
-            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>{simples ? 'Radar 2' : 'Radar'}</h1>
+            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>{titulo ?? (simples ? 'Radar 2' : 'Radar')}</h1>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:4, flexShrink:0 }}>
             <button aria-label="Mês anterior" onClick={() => { if(mes===0){setMes(11);setAno(a=>a-1)}else setMes(m=>m-1) }} style={SETA_OLHO}>‹</button>

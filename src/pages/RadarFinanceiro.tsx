@@ -18,6 +18,7 @@ import { nomesDeCartao, gruposDoRadar, totaisDoMes, buildAllCats } from '../comp
 import AcMobileView from '../components/acompanhamento/AcMobileView'
 import EvolucaoGrupo, { CategoriasDoGrupo } from '../components/acompanhamento/EvolucaoGrupo'
 import { GradeSimples, type CartaoDoRadar } from '../components/acompanhamento/RadarSimples'
+import { GradePainel } from '../components/acompanhamento/RadarPainel'
 import RadarDetalheContas from '../components/acompanhamento/RadarDetalheContas'
 import RevisaoPlanoFaixa from '../components/acompanhamento/RevisaoPlanoFaixa'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
@@ -36,7 +37,8 @@ function useIsMobile() {
   return useLarguraMenorQue(640)
 }
 
-export default function RadarFinanceiro({ simples = false }: { simples?: boolean } = {}) {
+export default function RadarFinanceiro({ simples: simplesProp = false, painel = false }: { simples?: boolean; painel?: boolean } = {}) {
+  const simples = simplesProp || painel
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
   useValoresOcultos()
   const hoje    = new Date()
@@ -254,7 +256,9 @@ export default function RadarFinanceiro({ simples = false }: { simples?: boolean
       .map(grupo => ({ tipo: 'entrada', grupo, planCats: dadosAno.entradas ?? [], realMap: entradasMap }) as CartaoDoRadar) },
     { titulo: 'Despesas', cartoes: (dadosAno.saidas ?? []).length === 0 ? [] : gruposSaida
       .map(grupo => ({ tipo: 'saida', grupo, planCats: dadosAno.saidas ?? [], realMap: saidasMap }) as CartaoDoRadar) },
-  ]).map(s => (
+  ]).map(s => painel ? (
+    <GradePainel key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} />
+  ) : (
     <GradeSimples key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} />
   ))
 
@@ -304,6 +308,7 @@ export default function RadarFinanceiro({ simples = false }: { simples?: boolean
         lancadoAcima={lancadoAcima}
         onRevisar={() => setRevisando(true)}
         simples={secoesSimples}
+        titulo={painel ? 'Radar 3' : undefined}
       />
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={depsSaldo} planos={planos} setPlanos={setPlanos}
@@ -337,7 +342,7 @@ export default function RadarFinanceiro({ simples = false }: { simples?: boolean
           icon="ti-radar-2"
           rotulo="Acompanhamento do mês"
           ajuda="radar"
-          title={simples ? 'Radar 2' : 'Radar financeiro'}
+          title={painel ? 'Radar 3' : simples ? 'Radar 2' : 'Radar financeiro'}
           mb={0}
           rightContent={
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
