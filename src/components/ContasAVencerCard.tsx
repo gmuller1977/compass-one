@@ -20,7 +20,7 @@ const DIAS_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
  */
 export default function ContasAVencerCard({
   contas, categorias, onAbrir, hoje = new Date(), oculto = false, saldoHoje,
-  titulo = 'Contas dos próximos 7 dias', acao = 'Ver em Lançamentos ›', podePagar = false,
+  titulo = 'Contas dos próximos 7 dias', acao = 'Ver em Lançamentos ›', podePagar = false, embutido = false,
 }: {
   contas: ContaAVencer[]
   categorias: Categoria[]
@@ -31,6 +31,8 @@ export default function ContasAVencerCard({
   titulo?: string
   acao?: string
   podePagar?: boolean
+  /** No Resumo (15/12/2026) abre pelo total no topo (ContasDoTopo), sem título. */
+  embutido?: boolean
 }) {
   const [pagando, setPagando] = useState<ContaAVencer | null>(null)
   const hoje0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
@@ -48,13 +50,13 @@ export default function ContasAVencerCard({
 
   return (
     <Cartao>
-      <TituloCartao icone="ti-receipt" rotulo="Para pagar" direita={contas.length === 0 ? null : saldoHoje == null
+      {!embutido && <TituloCartao icone="ti-receipt" rotulo="Para pagar" direita={contas.length === 0 ? null : saldoHoje == null
         ? <Valor>{mostrar(total, oculto)}</Valor>
         : falta > 0
           ? <Etiqueta cor={COR.erroTexto} fundo={COR.erroFundo}>faltam {mostrar(falta, oculto)}</Etiqueta>
           : <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>✓ saldo cobre</Etiqueta>}>
         {titulo}
-      </TituloCartao>
+      </TituloCartao>}
       {contas.length === 0 && (
         <div style={{ fontSize: M.corpo, color: COR.textoSuave }}>Nenhuma conta vencendo nos próximos 7 dias.</div>
       )}

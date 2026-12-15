@@ -13,10 +13,8 @@ import LembreteDiarioCard from '../components/LembreteDiario'
 import ConviteInstalar from '../components/ConviteInstalar'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
-import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import FaturasTopo from '../components/inicio/FaturasTopo'
+import ContasDoTopo from '../components/inicio/ContasDoTopo'
 import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
-import ContasAVencerCard from '../components/ContasAVencerCard'
 import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
 import { FONTE_SITE, M, mostrar, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
@@ -151,9 +149,8 @@ export default function Bussola() {
               cenário ali mesmo. O "passou do plano em" do topo saiu. ── */}
           <div style={{ marginTop: 24 }}>
             <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(b.saldoHoje)} tamanho={52} />
-            <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
-              <FaturasTopo oculto={oculto} tamanho={34} onAbrirFatura={() => navigate('/novo-lancamento')} />
-            </div>
+            <ContasDoTopo deps={deps} oculto={oculto} contas={b.contas} categorias={categorias}
+              saldoHoje={b.saldoHoje} onLancamentos={() => navigate('/novo-lancamento')} />
           </div>
         </div>
       </header>
@@ -173,7 +170,6 @@ export default function Bussola() {
             e a Início virou um resumo rápido do mês). Os mesmos quadros do
             computador, em uma coluna: saldos, o que conferir, cartões, o
             plano, as contas da semana e os avisos. */}
-        <DebitosAutomaticosCard deps={deps} oculto={oculto} />
 
         {usaPlanoNoMes ? (
           <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
@@ -190,8 +186,6 @@ export default function Bussola() {
           </Cartao>
         )}
 
-        <ContasAVencerCard contas={b.contas} categorias={categorias} oculto={oculto} titulo="Contas da semana"
-          saldoHoje={b.saldoHoje} podePagar onAbrir={() => navigate('/novo-lancamento')} />
 
         {/* ── O que pede atenção, uma linha cada ─────────────────────── */}
         {(avisos.length > 0 || fechou.texto) && (

@@ -1,0 +1,81 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { useApp, type Categoria } from '../../context/AppContext'
+import { faturasDoResumo } from '../../utils/faturasDoResumo'
+import { debitosDoMes } from '../../utils/debitoAutomatico'
+import type { ContaAVencer } from '../../utils/contasAVencer'
+import type { Deps } from '../../utils/saldoConta'
+import { FONTE_TITULO, ROTULO_TOPO, mostrar } from '../mobile/estilo'
+import CartoesCard from './CartoesCard'
+import DebitosAutomaticosCard from './DebitosAutomaticosCard'
+import ContasAVencerCard from '../ContasAVencerCard'
+
+type Item = 'faturas' | 'debitos' | 'contas'
+
+/**
+ * Embaixo do saldo atual, no topo do Resumo (15/12/2026, pedidos do
+ * Guilherme: "Cartão a mesma coisa, mostra fatura total, e ao clicar abre
+ * os cartões"; depois "o mesmo para débitos automáticos e contas da
+ * semana"). Uma linha por assunto, com o total à direita; tocar abre o
+ * quadro de sempre (embutido, sem título) logo abaixo da linha, um por vez:
+ * - Faturas dos cartões: a aberta de cada cartão e, até vencer, a fechada.
+ * - Débito automático: o que sai no mês (recebimentos fora da soma); a
+ *   etiqueta conta os vencidos ainda sem a bolinha.
+ * - Contas da semana: a soma da lista; a etiqueta diz quanto falta quando o
+ *   saldo de hoje não cobre.
+ * Etiqueta amarela #fde047 com tinta #0b2545 (13,6:1), a do saldo atual.
+ */
+export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHoje, onLancamentos }: {
+  deps: Deps; oculto: boolean; contas: ContaAVencer[]; categorias: Categoria[]; saldoHoje: number; onLancamentos: () => void
+}) {
+  const { faturaData, extratoData } = useApp()
+  const [aberto, setAberto] = useState<Item | null>(null)
+  const faturas = useMemo(() => faturasDoResumo(deps.contas, faturaData, new Date(), extratoData), [deps.contas, faturaData, extratoData])
+  const debitos = useMemo(() => debitosDoMes(deps), [deps])
+
+  const temCartao = deps.contas.some(c => c.tipo === 'cartao')
+  const totalFaturas = faturas.reduce((t, f) => t + f.total, 0)
+  const fechadas = faturas.filter(f => f.situacao === 'fechada').length
+  const totalDebitos = debitos.filter(d => !d.entrada && !d.naoSaiu).reduce((t, d) => t + d.valor, 0)
+  const aConferir = debitos.filter(d => !d.conferido && !d.agendado).length
+  const totalContas = contas.reduce((t, c) => t + c.valor, 0)
+  const falta = totalContas - saldoHoje
+
+  const alternar = (i: Item) => setAberto(aberto === i ? null : i)
+  const linha = (i: Item, rotulo: string, valor: number, etiqueta: string | null, quadro: ReactNode) => (
+    <div key={i} style={{ borderTop: '1px solid rgba(255,255,255,.18)' }}>
+      <button type="button" aria-expanded={aberto === i} onClick={() => alternar(i)} style={{
+        display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 56, padding: '10px 0',
+        background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+      }}>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 15, color: ROTULO_TOPO }}>
+          <span>{rotulo}</span>
+          {etiqueta && (
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#0b2545', background: '#fde047', borderRadius: 999, padding: '2px 10px', whiteSpace: 'nowrap' }}>
+              {etiqueta}
+            </span>
+          )}
+        </span>
+        <span style={{ fontFamily: FONTE_TITULO, fontSize: 22, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+          {mostrar(valor, oculto)}
+        </span>
+        <i aria-hidden className={`ti ${aberto === i ? 'ti-chevron-up' : 'ti-chevron-down'}`} style={{ fontSize: 18, color: '#fff', flexShrink: 0 }} />
+      </button>
+      {aberto === i && <div style={{ margin: '4px 0 16px', color: 'initial' }}>{quadro}</div>}
+    </div>
+  )
+
+  return (
+    <div style={{ marginTop: 18 }}>
+      {temCartao && linha('faturas', 'Faturas dos cartões', totalFaturas,
+        fechadas === 0 ? null : fechadas === 1 ? '1 fechada a pagar' : `${fechadas} fechadas a pagar`,
+        <CartoesCard oculto={oculto} onAbrir={onLancamentos} embutido />)}
+      {linha('debitos', 'Débito automático', totalDebitos,
+        aConferir === 0 ? null : aConferir === 1 ? '1 a conferir' : `${aConferir} a conferir`,
+        <DebitosAutomaticosCard deps={deps} oculto={oculto} embutido />)}
+      {linha('contas', 'Contas da semana', totalContas,
+        contas.length > 0 && falta > 0 ? `faltam ${mostrar(falta, oculto)}` : null,
+        <ContasAVencerCard contas={contas} categorias={categorias} oculto={oculto} titulo="Contas da semana"
+          saldoHoje={saldoHoje} podePagar onAbrir={onLancamentos} embutido />)}
+    </div>
+  )
+}

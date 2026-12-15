@@ -15,8 +15,9 @@ import type { Deps } from '../../utils/saldoConta'
  * Desde 05/11/2026 nada se marca sozinho: vencido, o automático fica "A
  * conferir"; tocar na bolinha marca aqui e em Lançamentos, e o que foi
  * marcado em Lançamentos já aparece conferido. Regras em utils/debitoAutomatico.ts.
+ * `embutido` (15/12/2026): no Resumo abre pelo total no topo (ContasDoTopo), sem título.
  */
-export default function DebitosAutomaticosCard({ deps, oculto }: { deps: Deps; oculto: boolean }) {
+export default function DebitosAutomaticosCard({ deps, oculto, embutido }: { deps: Deps; oculto: boolean; embutido?: boolean }) {
   const { updateExtratoMes } = useApp()
   const debitos = useMemo(() => debitosDoMes(deps), [deps])
   const [editando, setEditando] = useState<string | null>(null)
@@ -55,11 +56,11 @@ export default function DebitosAutomaticosCard({ deps, oculto }: { deps: Deps; o
 
   return (
     <Cartao>
-      <TituloCartao icone="ti-repeat" rotulo="A conferir" direita={pendentes === 0 && vencidos > 0
+      {!embutido && <TituloCartao icone="ti-repeat" rotulo="A conferir" direita={pendentes === 0 && vencidos > 0
         ? <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>✓ conferido</Etiqueta>
         : undefined}>
         Débito automático
-      </TituloCartao>
+      </TituloCartao>}
       {pendentes > 0 && (
         <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: -4, marginBottom: 6, lineHeight: 1.45 }}>
           Viu no extrato do banco? Toque na bolinha: {temEntrada ? 'marca como recebido ou pago' : 'marca como pago'} aqui e em Lançamentos. Valor diferente: toque na linha.

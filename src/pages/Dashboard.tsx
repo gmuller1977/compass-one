@@ -16,8 +16,7 @@ import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import ContasAVencerCard from '../components/ContasAVencerCard'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
-import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import FaturasTopo from '../components/inicio/FaturasTopo'
+import ContasDoTopo from '../components/inicio/ContasDoTopo'
 import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
@@ -271,9 +270,8 @@ export default function Dashboard() {
               {ehMesCorrente ? (
                 <div>
                   <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
-                  <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
-                    <FaturasTopo oculto={oculto} tamanho={isMobile ? 34 : 40} onAbrirFatura={() => navigate('/novo-lancamento')} />
-                  </div>
+                  <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
+                    saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
                 </div>
               ) : (
               <div style={{ containerType: 'inline-size' }}>
@@ -332,9 +330,8 @@ export default function Dashboard() {
               {ehMesCorrente ? (
                 <div>
                   <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
-                  <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
-                    <FaturasTopo oculto={oculto} tamanho={isMobile ? 34 : 40} onAbrirFatura={() => navigate('/novo-lancamento')} />
-                  </div>
+                  <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
+                    saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
                 </div>
               ) : (
               <div style={{ containerType: 'inline-size' }}>
@@ -430,12 +427,9 @@ export default function Dashboard() {
             os avisos. */}
         {ehMesCorrente && (
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 20, alignItems: 'start' }}>
-            <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
-              <ContasAVencerCard contas={aVencer} categorias={categorias} oculto={oculto} titulo="Contas da semana"
-                saldoHoje={saldoDisponivel} podePagar onAbrir={() => navigate('/novo-lancamento')} />
-            </div>
-            <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
-              <DebitosAutomaticosCard deps={deps} oculto={oculto} />
+            {/* Saldos, faturas, débito automático e contas da semana moram no
+                topo (ContasDoTopo); aqui ficam o plano e os avisos, lado a lado. */}
+            <div style={{ display: 'contents' }}>
               {usaPlanoNoMes && memoria && (
                 <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
                   despesas={{ prev: totalPrevS, real: totalSaidas }} receitas={{ prev: totalPrevE, real: totalEntradas }}
