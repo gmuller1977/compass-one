@@ -44,15 +44,33 @@ export type Contexto = {
 }
 
 /**
- * Os grupos que a caixa oferece: os padrão mais os que o usuário já criou.
- * Sem isso, quem inventou "Filhos" em Configurações não o encontraria aqui e
- * criaria um segundo grupo com o mesmo propósito.
+ * Os grupos que a caixa oferece: os padrão mais os que o usuário já criou,
+ * SÓ do tipo da categoria. Sem isso, quem inventou "Filhos" em Configurações
+ * não o encontraria aqui e criaria um segundo grupo com o mesmo propósito.
+ *
+ * Receita só vê grupo de receita (15/12/2026, relatado pelo Guilherme: "Nova
+ * receita" oferecia "Outros", "Moradia"…). A regra é a de Configurações: um
+ * grupo é do tipo quando tem categoria daquele tipo; grupo sem categoria
+ * nenhuma é de despesa (os padrão são), menos "Renda", que é de receita.
+ * "Cartão de Crédito" nunca: a fatura não é categoria.
  */
-export function gruposDisponiveis(categorias: Categoria[]): string[] {
+export function gruposDisponiveis(categorias: Categoria[], tipo: TipoCategoria = 'saida'): string[] {
   const todos = new Set<string>(GRUPOS_PADRAO)
   for (const c of categorias) if (c.grupo?.trim()) todos.add(c.grupo.trim())
-  return [...todos].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const tipoDoPadrao = (g: string) =>
+    CATEGORIAS_PADRAO.some(c => c.grupo === g && c.tipo === 'entrada') ? 'entrada' : 'saida'
+  const doTipo = (g: string) => {
+    const usadas = categorias.filter(c => c.grupo?.trim() === g && c.ativa)
+    if (usadas.length) return usadas.some(c => c.tipo === tipo)
+    return tipoDoPadrao(g) === tipo
+  }
+  return [...todos]
+    .filter(g => g !== 'Cartão de Crédito' && doTipo(g))
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
+
+/** Grupo de quem não foi reconhecido: "Outros" na despesa, "Renda" na receita. */
+export const grupoNeutro = (tipo: TipoCategoria) => tipo === 'entrada' ? 'Renda' : 'Outros'
 
 const normalizar = (s: string) =>
   s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -117,7 +135,7 @@ export function montarCategoria(nomeCru: string, ctx: Contexto): Categoria | Rec
     contaDebitoId: ctx.isDinheiro || ctx.isCartao ? undefined : ctx.contaId,
     icone: sug?.icone ?? '📁',
     cor: sug?.cor ?? '#6b7280',
-    grupo: ctx.grupo?.trim() || sug?.grupo || 'Outros',
+    grupo: ctx.grupo?.trim() || sug?.grupo || grupoNeutro(ctx.tipo),
   }
 }
 
@@ -126,7 +144,7 @@ export function previaDe(nomeCru: string, tipo: TipoCategoria) {
   const sug = sugestaoDe(nomeCru, tipo)
   return {
     icone: sug?.icone ?? '📁',
-    grupo: sug?.grupo ?? 'Outros',
+    grupo: sug?.grupo ?? grupoNeutro(tipo),
     reconhecida: !!sug,
   }
 }

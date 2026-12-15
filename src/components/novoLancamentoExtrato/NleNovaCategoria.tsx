@@ -53,8 +53,9 @@ export default function NleNovaCategoria({
 
   const previa = previaDe(nome, tipo)
   const ehEntrada = tipo === 'entrada'
-  const grupos = gruposDisponiveis(categorias)
   const grupoEfetivo = grupo || previa.grupo
+  const doTipo = gruposDisponiveis(categorias, tipo)
+  const grupos = doTipo.includes(grupoEfetivo) ? doTipo : [...doTipo, grupoEfetivo]
 
   function confirmar() {
     const r = montarCategoria(nome, { tipo, isDinheiro, isCartao, contaId, categorias, grupo: grupoEfetivo,

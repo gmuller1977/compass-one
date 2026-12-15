@@ -4244,6 +4244,12 @@ anotados do login. Só texto, nenhum valor. Renomear para um par que já existe
 é recusado, porque juntaria duas categorias sem volta. Renomear a mãe não leva
 as variantes com cadastro próprio. `prova72` (18 invariantes).
 
+**"Nova receita" só oferece grupo de receita** (15/12/2026, relatado pelo
+Guilherme: a receita "Férias" vinha em "Outros", com a lista de despesa).
+`gruposDisponiveis(categorias, tipo)`: grupo é do tipo quando tem categoria
+ativa daquele tipo; sem nenhuma, é de despesa, menos "Renda". Receita não
+reconhecida nasce em "Renda" (`grupoNeutro`). `prova143` (12).
+
 **A fatura do cartão nunca vira categoria** (18/10/2026, Guilherme: "a
 categoria de cartão de crédito não pode existir"). Nome que É a fatura
 ("Cartão de crédito", "Fatura Nubank", o nome do próprio cartão) é recusado
