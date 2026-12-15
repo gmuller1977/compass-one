@@ -17,7 +17,7 @@ import ContasAVencerCard from '../components/ContasAVencerCard'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import CartoesCard from '../components/inicio/CartoesCard'
+import FaturasTopo from '../components/inicio/FaturasTopo'
 import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
@@ -269,7 +269,12 @@ export default function Dashboard() {
           {grande && (
             <div style={{ display: 'grid', gap: 24, marginTop: 28 }}>
               {ehMesCorrente ? (
-                <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                <div>
+                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
+                    <FaturasTopo oculto={oculto} tamanho={isMobile ? 34 : 40} onAbrirFatura={() => navigate('/novo-lancamento')} />
+                  </div>
+                </div>
               ) : (
               <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
@@ -325,7 +330,12 @@ export default function Dashboard() {
               {grande && (
                 <div style={{ marginTop: 22 }}>
               {ehMesCorrente ? (
-                <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                <div>
+                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
+                    <FaturasTopo oculto={oculto} tamanho={isMobile ? 34 : 40} onAbrirFatura={() => navigate('/novo-lancamento')} />
+                  </div>
+                </div>
               ) : (
               <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
@@ -421,7 +431,6 @@ export default function Dashboard() {
         {ehMesCorrente && (
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 20, alignItems: 'start' }}>
             <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
-              <CartoesCard oculto={oculto} onAbrir={() => navigate('/novo-lancamento')} />
               <ContasAVencerCard contas={aVencer} categorias={categorias} oculto={oculto} titulo="Contas da semana"
                 saldoHoje={saldoDisponivel} podePagar onAbrir={() => navigate('/novo-lancamento')} />
             </div>

@@ -14,7 +14,7 @@ import ConviteInstalar from '../components/ConviteInstalar'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
 import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import CartoesCard from '../components/inicio/CartoesCard'
+import FaturasTopo from '../components/inicio/FaturasTopo'
 import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import ContasAVencerCard from '../components/ContasAVencerCard'
 import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
@@ -151,6 +151,9 @@ export default function Bussola() {
               cenário ali mesmo. O "passou do plano em" do topo saiu. ── */}
           <div style={{ marginTop: 24 }}>
             <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(b.saldoHoje)} tamanho={52} />
+            <div style={{ borderTop: '1px solid rgba(255,255,255,.18)', marginTop: 18, paddingTop: 16 }}>
+              <FaturasTopo oculto={oculto} tamanho={34} onAbrirFatura={() => navigate('/novo-lancamento')} />
+            </div>
           </div>
         </div>
       </header>
@@ -171,7 +174,6 @@ export default function Bussola() {
             computador, em uma coluna: saldos, o que conferir, cartões, o
             plano, as contas da semana e os avisos. */}
         <DebitosAutomaticosCard deps={deps} oculto={oculto} />
-        <CartoesCard oculto={oculto} onAbrir={() => navigate('/novo-lancamento')} />
 
         {usaPlanoNoMes ? (
           <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
