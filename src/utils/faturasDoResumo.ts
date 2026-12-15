@@ -39,7 +39,22 @@ export function totalDaFatura(cartao: Conta, venc: MesRef, faturas: Record<strin
   return Math.round(total * 100) / 100
 }
 
-export function faturasDoResumo(contas: Conta[], faturas: Record<string, unknown>, hoje = new Date()): FaturaNoResumo[] {
+/**
+ * A fatura que vence em `venc` já foi paga: o pagamento é a marca
+ * `cartao-<id>` em `fixasConsolidadas` no extrato de qualquer conta daquele
+ * mês (a mesma marca que `movimentoDoMes` tira do saldo). 15/12/2026,
+ * Guilherme: a Porto Seguro paga seguia "Fechada" no Resumo.
+ */
+export function faturaPaga(cartao: Conta, venc: MesRef, extratos: Record<string, unknown>): boolean {
+  const sufixo = `-${venc.ano}-${String(venc.mes + 1).padStart(2, '0')}`
+  for (const [k, dm] of Object.entries(extratos)) {
+    if (!k.endsWith(sufixo)) continue
+    if ((dm as { fixasConsolidadas?: Record<string, boolean> } | undefined)?.fixasConsolidadas?.[`cartao-${cartao.id}`]) return true
+  }
+  return false
+}
+
+export function faturasDoResumo(contas: Conta[], faturas: Record<string, unknown>, hoje = new Date(), extratos: Record<string, unknown> = {}): FaturaNoResumo[] {
   const hoje0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
   const out: FaturaNoResumo[] = []
   for (const c of contas) {
@@ -49,7 +64,8 @@ export function faturasDoResumo(contas: Conta[], faturas: Record<string, unknown
     // A anterior já fechou; enquanto não vence, é a próxima a pagar.
     const fechada = anterior(aberta)
     const venceFechada = new Date(fechada.ano, fechada.mes, Math.min(dia, new Date(fechada.ano, fechada.mes + 1, 0).getDate()))
-    if (venceFechada >= hoje0) {
+    // Paga, ela sai: o quadro mostra o que ainda vai ser pago.
+    if (venceFechada >= hoje0 && !faturaPaga(c, fechada, extratos)) {
       const total = totalDaFatura(c, fechada, faturas)
       if (total > 0) out.push({ cartao: c, venc: fechada, dia, total, situacao: 'fechada' })
     }
