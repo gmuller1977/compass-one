@@ -15,8 +15,11 @@ import type { Deps } from '../../utils/saldoConta'
  * (dia de movimento ou muitos dias sem conferir), "Confere" e "Está diferente"; conferido, o
  * resultado fica à vista — "✓ confere" ou a diferença entre o banco e o app,
  * com "Ver Lançamentos". Regras em utils/conferirSaldos.ts.
+ *
+ * `embutido` (15/12/2026, pedido do Guilherme): no Resumo o quadro saiu da
+ * lista e abre ao tocar no saldo atual do topo (SaldoAtualTopo), sem título.
  */
-export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; oculto: boolean }) {
+export default function ConferirSaldosCard({ deps, oculto, embutido }: { deps: Deps; oculto: boolean; embutido?: boolean }) {
   const navigate = useNavigate()
   const { updateExtratoMes } = useApp()
   const hoje = new Date()
@@ -65,11 +68,11 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
 
   return (
     <Cartao>
-      <TituloCartao icone="ti-building-bank" rotulo="Conferência do dia" direita={pendentes === 0
+      {!embutido && <TituloCartao icone="ti-building-bank" rotulo="Conferência do dia" direita={pendentes === 0
         ? <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>✓ conferido</Etiqueta>
         : undefined}>
         Confira seus saldos
-      </TituloCartao>
+      </TituloCartao>}
       {pendentes > 0 && (
         <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: -4, marginBottom: 6, lineHeight: 1.45 }}>
           Abra o app do banco, conte o dinheiro e veja se o saldo de hoje é o mesmo daqui.
