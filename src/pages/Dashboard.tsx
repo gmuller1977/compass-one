@@ -2,10 +2,9 @@ import { useState, useMemo, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { saldoBancosEDinheiro, memoriaDoRadar } from '../utils/saldoConta'
-import { serieBaseDoPlano, piorMesDaSerie, fimDoPlanejamento } from '../utils/simulacaoCompra'
+import { fimDoPlanejamento } from '../utils/simulacaoCompra'
 import { contasAVencer, contasDoMes, contasParaPagar } from '../utils/contasAVencer'
 import { previsaoDoMes } from '../utils/previsaoDoMes'
-import { avisosDoMes, type Aviso } from '../utils/avisosDoMes'
 import { lancadoAcimaDoPlano } from '../utils/lancadoAcimaDoPlano'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
 import { STATUS_HERO, statusDoMes, type CompassStatus } from '../components/inicio/statusHero'
@@ -15,12 +14,12 @@ import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
 import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import ContasAVencerCard from '../components/ContasAVencerCard'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
-import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
+import TerminaComTopo from '../components/inicio/TerminaComTopo'
 import ContasDoTopo from '../components/inicio/ContasDoTopo'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
 import AjudaTela from '../components/AjudaTela'
-import { Cartao, IconeRedondo, Linha, OlhoIcone, OndasTopo, Pilula, ResumoDoMes, RotuloTopo, type ColunaResumo, SeletorCenario, TituloCartao } from '../components/mobile/ui'
+import { Cartao, IconeRedondo, OlhoIcone, OndasTopo, Pilula, ResumoDoMes, RotuloTopo, type ColunaResumo, SeletorCenario } from '../components/mobile/ui'
 import { FONTE_SITE, FONTE_TITULO, M, numeroQueCabe, ROTULO_TOPO, TOPO_AZUL, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
 import SeletorMesAno from '../components/SeletorMesAno'
 import { COR } from '../utils/cores'
@@ -56,7 +55,7 @@ export default function Dashboard() {
   // ── Cálculos do mês ──────────────────────────────────────────────────
   // Nenhum número desta tela é calculado aqui: saem das MESMAS funções do
   // Radar, pela passagem que a Início divide com Análises (useMesDaInicio).
-  const { totalEntradas, totalSaidas, totalPrevS, totalPrevE, linhasSaida, deps, temPlano, usaPlanoNoMes, chegada } =
+  const { totalEntradas, totalSaidas, totalPrevS, totalPrevE, deps, temPlano, usaPlanoNoMes, chegada } =
     useMesDaInicio(viewAno, viewMes)
 
   // O saldo das contas de banco e do dinheiro ao fim do mês escolhido — no mês
@@ -73,7 +72,6 @@ export default function Dashboard() {
   const ehMesCorrente = viewAno === hoje.getFullYear() && viewMes === hoje.getMonth()
   const ymHoje = hoje.getFullYear() * 12 + hoje.getMonth()
   const ehFuturo = viewAno * 12 + viewMes > ymHoje
-  const olhaAFrente = ehMesCorrente || ehFuturo
   const fimPlano = useMemo(() => fimDoPlanejamento(planos), [planos])
 
   // Mês futuro: inicial, entradas, saídas e final previstos, e a memória só
@@ -97,18 +95,7 @@ export default function Dashboard() {
   )
   const [memoriaAberta, setMemoriaAberta] = useState(false)
 
-  // A série do Simulador, do mês corrente ao fim do plano — a parte cara,
-  // calculada uma vez para o aviso e para o gráfico. Sem plano, não há série.
-  const serie = useMemo(() => (olhaAFrente ? serieBaseDoPlano(deps) : null), [olhaAFrente, deps])
 
-  // Pior mês à frente: o primeiro mês negativo e o pior, marcados como pontos
-  // vermelhos no gráfico de evolução. O primeiro também vira aviso.
-  const alertaFuturo = useMemo(() => {
-    const a = serie ? piorMesDaSerie(serie) : null
-    if (!a?.primeiroNegativo) return null
-    const marco = (p: { ano: number; mes: number; semCompra: number }) => ({ ano: p.ano, mes: p.mes, valor: p.semCompra })
-    return { primeiroNegativo: marco(a.primeiroNegativo), pior: marco(a.pior) }
-  }, [serie])
 
 
   // Contas dos próximos 7 dias: as linhas de fixa e fatura da memória de
@@ -122,15 +109,6 @@ export default function Dashboard() {
   // janela do Radar e do Planejamento.
   const [revisando, setRevisando] = useState(false)
 
-  // No máximo três avisos — ver utils/avisosDoMes. Sem plano no mês não há
-  // "passou do plano" a dizer.
-  const avisos = useMemo(() => avisosDoMes({
-    contas: aVencer,
-    linhasSaida: usaPlanoNoMes ? linhasSaida : [],
-    negativo: alertaFuturo?.primeiroNegativo ?? null,
-    lancadoAcima,
-  }), [aVencer, usaPlanoNoMes, linhasSaida, alertaFuturo, lancadoAcima])
-
   const temBanco      = contas.some(c => c.tipo === 'corrente' || c.tipo === 'poupanca')
   const temCategorias = categorias.some(c => c.ativa)
 
@@ -140,12 +118,8 @@ export default function Dashboard() {
     [totalEntradas, totalSaidas, temPlano, totalPrevS],
   )
 
-  // Onde o gasto passou do plano: as linhas do Radar, as mesmas da Bússola.
-  // Contas e "passou" têm cartão próprio aqui; o aviso deles não se repete.
-  const outrosAvisos = avisos.filter(a => a.id !== 'contas' && a.id !== 'passou')
   // "Outubro fechou": o que vai se repetir entra no plano (utils/mesQueFechou).
   const fechou = useMesQueFechou(deps)
-  const fechouTexto = ehMesCorrente ? fechou.texto : null
 
   const [oculto, alternarOculto] = useValoresOcultos()
   const v = (n: number) => mostrar(n, oculto)
@@ -199,12 +173,6 @@ export default function Dashboard() {
         realizado: { inicial: memoria.abertura, receitas: totalEntradas, despesas: totalSaidas, final: ehMesCorrente ? saldoDisponivel : memoria.fechamento },
       }
 
-  const acaoDoAviso: Record<Aviso['id'], { rotulo: string; onClick: () => void }> = {
-    parcelas: { rotulo: 'Revisar', onClick: () => setRevisando(true) },
-    negativo: { rotulo: 'Ver plano', onClick: () => navigate('/planejamento') },
-    contas:   { rotulo: 'Lançamentos', onClick: () => navigate('/novo-lancamento') },
-    passou:   { rotulo: 'Radar', onClick: () => navigate('/radar') },
-  }
 
   // O número grande do topo e a caixa ao lado, nos três modos do mês.
   const grande = ehFuturo && previsao
@@ -274,6 +242,12 @@ export default function Dashboard() {
                   <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
                   <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
                     saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
+                  {memoria && (
+                    <TerminaComTopo mesNome={mesNome} valor={v(memoria.fechamento)} negativo={memoria.fechamento < 0}
+                      tamanho={isMobile ? 26 : 30} aberto={memoriaAberta} onAbrir={() => setMemoriaAberta(a => !a)}
+                      calculo={<MemoriaSaldo m={memoria} positivo={memoria.fechamento >= 0}
+                        cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />} />
+                  )}
                 </div>
               ) : (
               <div style={{ containerType: 'inline-size' }}>
@@ -334,6 +308,12 @@ export default function Dashboard() {
                   <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
                   <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
                     saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
+                  {memoria && (
+                    <TerminaComTopo mesNome={mesNome} valor={v(memoria.fechamento)} negativo={memoria.fechamento < 0}
+                      tamanho={isMobile ? 26 : 30} aberto={memoriaAberta} onAbrir={() => setMemoriaAberta(a => !a)}
+                      calculo={<MemoriaSaldo m={memoria} positivo={memoria.fechamento >= 0}
+                        cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />} />
+                  )}
                 </div>
               ) : (
               <div style={{ containerType: 'inline-size' }}>
@@ -405,8 +385,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div style={{ maxWidth: LARGURA, margin: ehMesCorrente ? '0 auto' : '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 160px' : `0 32px ${ehMesCorrente ? 100 : 48}px`, display: 'grid', gap: 20 }}>
-        {memoriaAberta && (
+      <div style={{ maxWidth: LARGURA, margin: ehMesCorrente ? '0 auto' : '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 120px' : '0 32px 48px', display: 'grid', gap: 20 }}>
+        {memoriaAberta && !ehMesCorrente && (
           <div id="memoria-do-saldo" style={{ scrollMarginTop: 12 }}>
             {ehFuturo && previsao ? (
               <MemoriaSaldo m={previsao.memoria} positivo={previsao.final >= 0}
@@ -427,31 +407,7 @@ export default function Dashboard() {
             mesmos quadros do celular, em duas colunas: à esquerda saldos,
             cartões e contas da semana; à direita o que conferir, o plano e
             os avisos. */}
-        {ehMesCorrente && (
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 20, alignItems: 'start' }}>
-            {/* Saldos, faturas, débito automático e contas da semana moram no
-                topo (ContasDoTopo); aqui ficam o plano e os avisos, lado a lado. */}
-            <div style={{ display: 'contents' }}>
-              {(outrosAvisos.length > 0 || fechouTexto) && (
-              <Cartao>
-                <TituloCartao icone="ti-alert-triangle" rotulo="Avisos">Pede sua atenção</TituloCartao>
-                {fechouTexto && (
-                  <Linha primeira icone={<i className="ti ti-calendar-check" style={{ color: COR.azul }} />} cor={COR.azul}
-                    titulo={<span style={{ whiteSpace: 'normal' }}>{fechouTexto.titulo}</span>}
-                    legenda={fechouTexto.detalhe}
-                    direita={<Pilula onClick={fechou.abrir}>Revisar</Pilula>} />
-                )}
-                {outrosAvisos.map((a, i) => (
-                  <Linha key={a.id} primeira={i === 0 && !fechouTexto} icone={<i className="ti ti-alert-triangle" style={{ color: a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo }} />} cor={a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo}
-                    titulo={<span style={{ whiteSpace: 'normal' }}>{a.titulo}</span>}
-                    legenda={a.detalhe}
-                    direita={<Pilula onClick={acaoDoAviso[a.id].onClick}>{acaoDoAviso[a.id].rotulo}</Pilula>} />
-                ))}
-              </Cartao>
-              )}
-            </div>
-          </div>
-        )}
+        {/* "Pede sua atenção" saiu do Resumo do mês corrente (15/12/2026, pedido do Guilherme). */}
 
         {/* ── Primeiros passos: sem conta ou categoria, ou sem plano ── */}
         {(!temBanco || !temCategorias) && (
@@ -506,10 +462,6 @@ export default function Dashboard() {
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={deps} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
-      )}
-      {ehMesCorrente && memoria && (
-        <BarraTerminaCom celular={isMobile} largura={LARGURA} mesNome={mesNome} valor={v(memoria.fechamento)}
-          negativo={memoria.fechamento < 0} aberto={memoriaAberta} onAbrir={abrirMemoria} />
       )}
     </div>
   )

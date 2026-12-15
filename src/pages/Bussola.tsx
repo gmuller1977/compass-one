@@ -12,13 +12,11 @@ import BottomNav from '../components/BottomNav'
 import LembreteDiarioCard from '../components/LembreteDiario'
 import ConviteInstalar from '../components/ConviteInstalar'
 import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
-import BarraTerminaCom from '../components/inicio/BarraTerminaCom'
+import TerminaComTopo from '../components/inicio/TerminaComTopo'
 import ContasDoTopo from '../components/inicio/ContasDoTopo'
-import { Cartao, Linha, OlhoIcone, Pilula, RotuloTopo, TituloCartao } from '../components/mobile/ui'
+import { OlhoIcone, RotuloTopo } from '../components/mobile/ui'
 import { FONTE_SITE, mostrar, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
-import type { Aviso } from '../utils/avisosDoMes'
-import { COR } from '../utils/cores'
 import { useMensagensNaoLidas } from '../components/mensagens/useMensagensNaoLidas'
 import { textoDoSelo } from '../utils/mensagens'
 
@@ -73,20 +71,6 @@ export default function Bussola() {
   const v = (n: number) => mostrar(n, oculto)
 
   const nome = perfil.apelido || perfil.nome.split(' ')[0] || user?.email?.split('@')[0] || ''
-  // As contas da semana têm quadro próprio no Resumo: o aviso delas não se repete.
-  const avisos = b.avisos.filter(a => a.id !== 'contas')
-
-  // As contas da semana moram no Lançar, embaixo das categorias (pedido do
-  // Guilherme em 10/10/2026): pagar e lançar são o mesmo gesto do dia.
-  const irParaContas = () => navigate('/lancar#contas')
-
-  const acaoDoAviso: Record<Aviso['id'], { rotulo: string; onClick: () => void }> = {
-    parcelas: { rotulo: 'Revisar', onClick: () => setRevisando(true) },
-    negativo: { rotulo: 'Ver plano', onClick: () => navigate('/planejamento') },
-    contas:   { rotulo: 'Pagar', onClick: irParaContas },
-    passou:   { rotulo: 'Radar', onClick: () => navigate('/radar') },
-  }
-
   return (
     // Fundo todo azul (15/12/2026, pedido do Guilherme: "Deixa o fundo todo
     // azul"): o degradê vale para a tela inteira, preso na janela, e as ondas
@@ -149,48 +133,17 @@ export default function Bussola() {
             <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(b.saldoHoje)} tamanho={52} />
             <ContasDoTopo deps={deps} oculto={oculto} contas={b.contas} categorias={categorias}
               saldoHoje={b.saldoHoje} onLancamentos={() => navigate('/novo-lancamento')} />
+            <TerminaComTopo mesNome={mesNome} valor={v(b.fechamento)} negativo={b.fechamento < 0} tamanho={26}
+              aberto={memoriaAberta} onAbrir={() => setMemoriaAberta(a => !a)}
+              calculo={<MemoriaSaldo m={b.memoria} positivo={b.fechamento >= 0}
+                cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />} />
           </div>
         </div>
       </header>
 
-      <div style={{ padding: '0 16px 200px', maxWidth: 560, margin: '0 auto', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
-        {/* O cálculo abre logo abaixo do número, e a tela rola até ele: lá
-            embaixo dos atalhos ele abria fora da vista e parecia que o link
-            não fazia nada (relatado pelo Guilherme em 10/10/2026). */}
-        {memoriaAberta && (
-          <div id="memoria-do-saldo" style={{ scrollMarginTop: 12 }}>
-            <MemoriaSaldo m={b.memoria} positivo={b.fechamento >= 0}
-              cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />
-          </div>
-        )}
-
-        {/* O Resumo (15/12/2026, pedido do Guilherme: o celular abre no Lançar,
-            e a Início virou um resumo rápido do mês). Os mesmos quadros do
-            computador, em uma coluna: saldos, o que conferir, cartões, o
-            plano, as contas da semana e os avisos. */}
-
-        {/* O "Plano do mês" saiu do Resumo (15/12/2026, pedido do Guilherme): o plano fica no Radar. */}
-
-
-        {/* ── O que pede atenção, uma linha cada ─────────────────────── */}
-        {(avisos.length > 0 || fechou.texto) && (
-          <Cartao>
-            <TituloCartao icone="ti-alert-triangle" rotulo="Avisos">Pede sua atenção</TituloCartao>
-            {fechou.texto && (
-              <Linha primeira icone={<i className="ti ti-calendar-check" style={{ color: COR.azul }} />} cor={COR.azul}
-                titulo={<span style={{ whiteSpace: 'normal' }}>{fechou.texto.titulo}</span>}
-                legenda={fechou.texto.detalhe}
-                direita={<Pilula onClick={fechou.abrir}>Revisar</Pilula>} />
-            )}
-            {avisos.map((a, i) => (
-              <Linha key={a.id} primeira={i === 0 && !fechou.texto} icone={<i className="ti ti-alert-triangle" style={{ color: a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo }} />} cor={a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo}
-                titulo={<span style={{ whiteSpace: 'normal' }}>{a.titulo}</span>}
-                legenda={a.detalhe}
-                direita={<Pilula onClick={acaoDoAviso[a.id].onClick}>{acaoDoAviso[a.id].rotulo}</Pilula>} />
-            ))}
-          </Cartao>
-        )}
-
+      <div style={{ padding: '0 16px 120px', maxWidth: 560, margin: '0 auto', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
+        {/* O cálculo abre no topo, embaixo do "termina com". "Pede sua atenção"
+            saiu do Resumo (15/12/2026, pedido do Guilherme). */}
         <ConviteInstalar />
         <LembreteDiarioCard />
       </div>
@@ -200,12 +153,6 @@ export default function Bussola() {
         <RevisaoPlanoDialog acima={b.lancadoAcima} deps={deps} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
       )}
-      <BarraTerminaCom celular largura={560} mesNome={mesNome} valor={v(b.fechamento)} negativo={b.fechamento < 0}
-        aberto={memoriaAberta} onAbrir={() => {
-          const abrir = !memoriaAberta
-          setMemoriaAberta(abrir)
-          if (abrir) setTimeout(() => document.getElementById('memoria-do-saldo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
-        }} />
       <BottomNav />
     </div>
   )

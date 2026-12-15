@@ -47,7 +47,10 @@ export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHo
   const temCartao = deps.contas.some(c => c.tipo === 'cartao')
   const totalFaturas = faturas.reduce((t, f) => t + f.total, 0)
   const fechadas = faturas.filter(f => f.situacao === 'fechada').length
-  const totalDebitos = debitos.filter(d => !d.entrada && !d.naoSaiu).reduce((t, d) => t + d.valor, 0)
+  // Só o que ainda não foi debitado (15/12/2026, pedido do Guilherme): os
+  // agendados e os vencidos ainda sem a bolinha, a mesma régua do cálculo do
+  // "termina com". Conferido e "não saiu" (que volta às contas) ficam fora.
+  const totalDebitos = debitos.filter(d => !d.entrada && !d.conferido).reduce((t, d) => t + d.valor, 0)
   const aConferir = debitos.filter(d => !d.conferido && !d.agendado).length
   const totalContas = contas.reduce((t, c) => t + c.valor, 0)
   const falta = totalContas - saldoHoje
