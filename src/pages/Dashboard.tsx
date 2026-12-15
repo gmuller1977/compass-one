@@ -239,7 +239,7 @@ export default function Dashboard() {
             <div style={{ display: 'grid', gap: 24, marginTop: 28 }}>
               {ehMesCorrente ? (
                 <div>
-                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} />
                   <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
                     saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
                   {memoria && (
@@ -305,7 +305,7 @@ export default function Dashboard() {
                 <div style={{ marginTop: 22 }}>
               {ehMesCorrente ? (
                 <div>
-                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} rodape={linhaDaMeta} />
+                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} />
                   <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
                     saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
                   {memoria && (

@@ -3,9 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
 import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
-import { STATUS_HERO, statusDoMes } from '../components/inicio/statusHero'
-import { mensagemDaChegada, COR_CHEGADA, COR_MENSAGEM, estadoDoMes, mensagemDoMes, mensagemComComprasDeAntes } from '../utils/mensagemDoMes'
-import { comprasDeAntesNoMes } from '../utils/primeiroPlano'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import BottomNav from '../components/BottomNav'
@@ -22,9 +19,6 @@ import { textoDoSelo } from '../utils/mensagens'
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 
-// Sobre o azul do topo (#0f2878 → #1e40af, medido no extremo claro): branco
-// 8,7; rótulo a 75% 5,1; #fdba74 5,2; #86efac 4,8.
-const ROTULO = 'rgba(255,255,255,.75)'
 
 /**
  * A Início do celular, no desenho dos apps de banco (redesenho de 10/10/2026,
@@ -51,19 +45,12 @@ export default function Bussola() {
   const ano = hoje.getFullYear(), mes = hoje.getMonth()
   const mesNome = MESES[mes]
 
-  const { totalEntradas, totalSaidas, totalPrevS, linhasSaida, deps, temPlano, usaPlanoNoMes, chegada } = useMesDaInicio(ano, mes)
+  const { linhasSaida, deps, usaPlanoNoMes } = useMesDaInicio(ano, mes)
   const b = useMemo(
     () => bussolaDoMes({ deps, linhasSaida, categorias, usaPlanoNoMes }),
     [deps, linhasSaida, categorias, usaPlanoNoMes],
   )
   const fechou = useMesQueFechou(deps)
-  const status = STATUS_HERO[statusDoMes({ totalEntradas, totalSaidas, totalPrevS, temPlano })]
-  // Primeiro mês do plano apertado pelas faturas de antes de chegar: a mesma
-  // explicação da Início do computador (análise da chegada v3, C7).
-  const estadoMes = estadoDoMes(b.memoria.abertura, b.memoria.fechamento)
-  const fraseDeAntes = mensagemComComprasDeAntes(estadoMes, 'corrente', b.memoria.abertura, b.memoria.fechamento,
-    comprasDeAntesNoMes(planos, ano, mes))
-  const deAntes = fraseDeAntes !== mensagemDoMes(estadoMes, 'corrente') ? fraseDeAntes : null
 
   const [memoriaAberta, setMemoriaAberta] = useState(false)
   const [revisando, setRevisando] = useState(false)
@@ -90,10 +77,7 @@ export default function Bussola() {
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {nome ? `Olá, ${nome}` : 'Olá'} <span aria-hidden>👋</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, color: ROTULO, marginTop: 4 }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: chegada ? COR_CHEGADA : deAntes ? COR_MENSAGEM[estadoMes] : status.cor, flexShrink: 0 }} />
-                {chegada ? mensagemDaChegada(MESES[chegada.mes].toLowerCase(), 'corrente') : deAntes ?? status.frase(mesNome, false)}
-              </div>
+              {/* A frase de status saiu do Resumo (15/12/2026, pedido do Guilherme). */}
             </div>
             <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
             {/* Mensagens (18/11/2026, pedido do Guilherme): o envelope com o
