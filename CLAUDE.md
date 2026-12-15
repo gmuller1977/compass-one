@@ -3321,6 +3321,17 @@ seguem brancos. No computador o aberto ocupa a linha inteira, no começo da
 linha em que estava.
 `prova144` (10).
 
+**"Radar 3", painel de instrumentos** (15/12/2026, Guilherme: "me surpreenda,
+faça algo novo"; "Pode" para publicar). Outro item separado no menu, `/radar3`
+(`RadarFinanceiro painel`, `RadarPainel.tsx`): cada grupo é um MOSTRADOR
+(meio velocímetro, escala até 125%, faixas verde/laranja/vermelha da
+`faixaRadar`, ponteiro e traço nos 100%), com "N% do plano", o terceiro valor
+do Radar 2 e "R$ X de R$ Y"; sem plano, "· sem plano" e sem julgar. Aberto, o
+grupo fica azul na linha inteira e as categorias viram RÉGUAS (plano = trilho,
+realizado = preenchimento, traço nos 100%). Nenhuma conta nova: lê
+`tresValoresDoGrupo`/`DaCategoria` de `radarSimples.ts`. Menu "Radar 3"
+(`ti-gauge`) no computador e no "Mais" do celular.
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
