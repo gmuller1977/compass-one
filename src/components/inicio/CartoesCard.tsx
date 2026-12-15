@@ -14,8 +14,8 @@ const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','ag
  * Cartão (utils/faturasDoResumo). Tocar abre a fatura.
  */
 export default function CartoesCard({ oculto, onAbrir }: { oculto: boolean; onAbrir: () => void }) {
-  const { contas, faturaData } = useApp()
-  const faturas = useMemo(() => faturasDoResumo(contas, faturaData), [contas, faturaData])
+  const { contas, faturaData, extratoData } = useApp()
+  const faturas = useMemo(() => faturasDoResumo(contas, faturaData, new Date(), extratoData), [contas, faturaData, extratoData])
   if (!contas.some(c => c.tipo === 'cartao')) return null
   const total = faturas.reduce((t, f) => t + f.total, 0)
 
