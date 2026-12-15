@@ -13,8 +13,10 @@ import LembreteDiarioCard from '../components/LembreteDiario'
 import ConviteInstalar from '../components/ConviteInstalar'
 import ConferirSaldosCard from '../components/inicio/ConferirSaldosCard'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import PlanoDoMesCard from '../components/inicio/PlanoDoMesCard'
-import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, ResumoDoMes, RotuloTopo, SeletorCenario, TituloCartao } from '../components/mobile/ui'
+import CartoesCard from '../components/inicio/CartoesCard'
+import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
+import ContasAVencerCard from '../components/ContasAVencerCard'
+import { Cartao, Linha, OlhoIcone, OndasTopo, Pilula, RotuloTopo, SeletorCenario, TituloCartao } from '../components/mobile/ui'
 import { FONTE_SITE, FONTE_TITULO, M, numeroQueCabe, mostrar, pilulaTopo, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
 import type { Aviso } from '../utils/avisosDoMes'
@@ -75,6 +77,9 @@ export default function Bussola() {
 
   const nome = perfil.apelido || perfil.nome.split(' ')[0] || user?.email?.split('@')[0] || ''
   const metaDoMes = planos[ano]?.objetivos?.[mes] ?? 0
+  const investido = aplicadoNoMes(contas, extratoData, ano, mes, isoDe(ano, mes, hoje.getDate()))
+  // As contas da semana têm quadro próprio no Resumo: o aviso delas não se repete.
+  const avisos = b.avisos.filter(a => a.id !== 'contas')
 
   // As contas da semana moram no Lançar, embaixo das categorias (pedido do
   // Guilherme em 10/10/2026): pagar e lançar são o mesmo gesto do dia.
@@ -100,7 +105,7 @@ export default function Bussola() {
         <div style={{ maxWidth: 560, margin: '0 auto', position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-compass">Início · {mesNome}</RotuloTopo>
+              <RotuloTopo icone="ti-layout-dashboard">Resumo · {mesNome}</RotuloTopo>
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {nome ? `Olá, ${nome}` : 'Olá'} <span aria-hidden>👋</span>
               </div>
@@ -151,7 +156,7 @@ export default function Bussola() {
 
           <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', marginTop: 18, gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 14, color: ROTULO }}>Saldo final previsto</span>
+              <span style={{ fontSize: 14, color: ROTULO }}>{mesNome} termina com</span>
               <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                 {v(b.fechamento)}
               </span>
@@ -180,21 +185,34 @@ export default function Bussola() {
           </div>
         )}
 
-        {/* Logo abaixo do saldo (pedido do Guilherme, 18/10/2026). */}
+        {/* O Resumo (15/12/2026, pedido do Guilherme: o celular abre no Lançar,
+            e a Início virou um resumo rápido do mês). Os mesmos quadros do
+            computador, em uma coluna: saldos, o que conferir, cartões, o
+            plano, as contas da semana e os avisos. */}
         <ConferirSaldosCard deps={deps} oculto={oculto} />
         <DebitosAutomaticosCard deps={deps} oculto={oculto} />
+        <CartoesCard oculto={oculto} onAbrir={() => navigate('/novo-lancamento')} />
 
-        {/* ── Resumo do mês: saldos, receitas, despesas e a meta ────── */}
-        {/* O mesmo do computador (pedido do Guilherme, 23/10/2026). */}
-        <ResumoDoMes mesNome={mesNome} oculto={oculto} meta={metaDoMes}
-          investido={aplicadoNoMes(contas, extratoData, hoje.getFullYear(), mes, isoDe(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()))}
-          onDefinirMeta={usaPlanoNoMes ? () => navigate('/planejamento') : undefined}
-          previsto={{ inicial: b.memoria.abertura, receitas: usaPlanoNoMes ? totalPrevE : null,
-            despesas: usaPlanoNoMes ? totalPrevS : null, final: b.fechamento }}
-          realizado={{ inicial: b.memoria.abertura, receitas: totalEntradas, despesas: totalSaidas, final: b.saldoHoje }} />
+        {usaPlanoNoMes ? (
+          <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
+            despesas={{ prev: totalPrevS, real: totalSaidas }} receitas={{ prev: totalPrevE, real: totalEntradas }}
+            meta={metaDoMes} guardou={b.saldoHoje - b.memoria.abertura + investido}
+            onRadar={() => navigate('/radar')} onPlano={() => navigate('/planejamento')} />
+        ) : (
+          <Cartao>
+            <TituloCartao icone="ti-target-arrow" rotulo="Planejado × realizado">Plano do mês</TituloCartao>
+            <div style={{ fontSize: M.corpo, color: COR.textoSuave, lineHeight: 1.45 }}>
+              Com um plano, o Resumo mostra o planejado e o disponível do mês.
+            </div>
+            <div style={{ marginTop: 14 }}><Pilula forte onClick={() => navigate('/planejamento')}>Montar meu plano</Pilula></div>
+          </Cartao>
+        )}
+
+        <ContasAVencerCard contas={b.contas} categorias={categorias} oculto={oculto} titulo="Contas da semana"
+          saldoHoje={b.saldoHoje} podePagar onAbrir={() => navigate('/novo-lancamento')} />
 
         {/* ── O que pede atenção, uma linha cada ─────────────────────── */}
-        {(b.avisos.length > 0 || fechou.texto) && (
+        {(avisos.length > 0 || fechou.texto) && (
           <Cartao>
             <TituloCartao icone="ti-alert-triangle" rotulo="Avisos">Pede sua atenção</TituloCartao>
             {fechou.texto && (
@@ -203,25 +221,12 @@ export default function Bussola() {
                 legenda={fechou.texto.detalhe}
                 direita={<Pilula onClick={fechou.abrir}>Revisar</Pilula>} />
             )}
-            {b.avisos.map((a, i) => (
+            {avisos.map((a, i) => (
               <Linha key={a.id} primeira={i === 0 && !fechou.texto} icone={<i className="ti ti-alert-triangle" style={{ color: a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo }} />} cor={a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo}
                 titulo={<span style={{ whiteSpace: 'normal' }}>{a.titulo}</span>}
+                legenda={a.detalhe}
                 direita={<Pilula onClick={acaoDoAviso[a.id].onClick}>{acaoDoAviso[a.id].rotulo}</Pilula>} />
             ))}
-          </Cartao>
-        )}
-
-        {/* ── Onde o gasto passou do plano ───────────────────────────── */}
-        {/* "Plano do mês": passou × abaixo do plano, por grupo (23/10/2026). */}
-        {usaPlanoNoMes ? (
-          <PlanoDoMesCard linhas={linhasSaida} categorias={categorias} oculto={oculto} onRadar={() => navigate('/radar')} />
-        ) : (
-          <Cartao>
-            <TituloCartao icone="ti-target-arrow" rotulo="Despesas por grupo">Plano do mês</TituloCartao>
-            <div style={{ fontSize: M.corpo, color: COR.textoSuave, lineHeight: 1.45 }}>
-              Com um plano, a Bússola diz quanto ainda dá para gastar.
-            </div>
-            <div style={{ marginTop: 14 }}><Pilula forte onClick={() => navigate('/planejamento')}>Montar meu plano</Pilula></div>
           </Cartao>
         )}
 

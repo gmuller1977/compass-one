@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { saldoBancosEDinheiro, memoriaDoRadar } from '../utils/saldoConta'
 import { serieBaseDoPlano, piorMesDaSerie, fimDoPlanejamento } from '../utils/simulacaoCompra'
-import { evolucaoDoSaldo } from '../utils/evolucaoSaldo'
 import { contasAVencer, contasDoMes, contasParaPagar } from '../utils/contasAVencer'
 import { previsaoDoMes } from '../utils/previsaoDoMes'
 import { avisosDoMes, type Aviso } from '../utils/avisosDoMes'
@@ -17,8 +16,8 @@ import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import ContasAVencerCard from '../components/ContasAVencerCard'
 import ConferirSaldosCard from '../components/inicio/ConferirSaldosCard'
 import DebitosAutomaticosCard from '../components/inicio/DebitosAutomaticosCard'
-import PlanoDoMesCard from '../components/inicio/PlanoDoMesCard'
-import EvolucaoSaldoGrafico from '../components/EvolucaoSaldoGrafico'
+import CartoesCard from '../components/inicio/CartoesCard'
+import PlanoResumidoCard from '../components/inicio/PlanoResumidoCard'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
 import AjudaTela from '../components/AjudaTela'
@@ -112,13 +111,6 @@ export default function Dashboard() {
     return { primeiroNegativo: marco(a.primeiroNegativo), pior: marco(a.pior) }
   }, [serie])
 
-  // Passado real + mês corrente previsto + futuro previsto, numa linha só. Vai
-  // até o fim do plano — não para em 12 meses —, senão um mês negativo além
-  // disso não teria onde ser marcado.
-  const evolucao = useMemo(
-    () => (olhaAFrente ? evolucaoDoSaldo(deps, serie, undefined, { futuros: serie?.base.length ?? 0 }) : []),
-    [olhaAFrente, deps, serie],
-  )
 
   // Contas dos próximos 7 dias: as linhas de fixa e fatura da memória de
   // cálculo, filtradas pelo vencimento. Ver utils/contasAVencer.
@@ -250,7 +242,7 @@ export default function Dashboard() {
           {isMobile ? (<>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-compass">Início · {mesNome} {viewAno}</RotuloTopo>
+              <RotuloTopo icone="ti-layout-dashboard">Resumo · {mesNome} {viewAno}</RotuloTopo>
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 Olá, {nome} <span aria-hidden>👋</span>
               </div>
@@ -295,7 +287,7 @@ export default function Dashboard() {
                 ) : ehMesCorrente && memoria ? (
                   <>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 15, color: ROTULO_TOPO }}>Saldo final previsto</span>
+                      <span style={{ fontSize: 15, color: ROTULO_TOPO }}>{mesNome} termina com</span>
                       <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                         {v(memoria.fechamento)}
                       </span>
@@ -320,7 +312,7 @@ export default function Dashboard() {
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', columnGap: 24, alignItems: 'start' }}>
             <div style={{ minWidth: 0 }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-compass">Início · {mesNome} {viewAno}</RotuloTopo>
+              <RotuloTopo icone="ti-layout-dashboard">Resumo · {mesNome} {viewAno}</RotuloTopo>
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 Olá, {nome} <span aria-hidden>👋</span>
               </div>
@@ -369,7 +361,7 @@ export default function Dashboard() {
                 ) : ehMesCorrente && memoria ? (
                   <>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 10px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 15, color: ROTULO_TOPO }}>Saldo final previsto</span>
+                      <span style={{ fontSize: 15, color: ROTULO_TOPO }}>{mesNome} termina com</span>
                       <span style={{ fontFamily: FONTE_TITULO, fontSize: 28, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                         {v(memoria.fechamento)}
                       </span>
@@ -412,14 +404,46 @@ export default function Dashboard() {
         {/* Logo abaixo do saldo (pedido do Guilherme, 18/10/2026). */}
         {/* Ao lado, os débitos automáticos para conferir (pedido dele, mesmo dia). */}
         {/* Embaixo dos saldos, as contas da semana com o "Pagar" (pedido dele, mesmo dia). */}
+        {/* O Resumo do mês corrente (15/12/2026, pedido do Guilherme: o
+            celular abre no Lançar e a Início virou um resumo rápido). Os
+            mesmos quadros do celular, em duas colunas: à esquerda saldos,
+            cartões e contas da semana; à direita o que conferir, o plano e
+            os avisos. */}
         {ehMesCorrente && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'start' }}>
-            <div style={{ display: 'grid', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 20, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
               <ConferirSaldosCard deps={deps} oculto={oculto} />
+              <CartoesCard oculto={oculto} onAbrir={() => navigate('/novo-lancamento')} />
               <ContasAVencerCard contas={aVencer} categorias={categorias} oculto={oculto} titulo="Contas da semana"
-                saldoHoje={saldoDisponivel} podePagar={!isMobile} onAbrir={() => navigate('/novo-lancamento')} />
+                saldoHoje={saldoDisponivel} podePagar onAbrir={() => navigate('/novo-lancamento')} />
             </div>
-            <DebitosAutomaticosCard deps={deps} oculto={oculto} />
+            <div style={{ display: 'grid', gap: 20, minWidth: 0 }}>
+              <DebitosAutomaticosCard deps={deps} oculto={oculto} />
+              {usaPlanoNoMes && memoria && (
+                <PlanoResumidoCard oculto={oculto} linhas={linhasSaida} categorias={categorias}
+                  despesas={{ prev: totalPrevS, real: totalSaidas }} receitas={{ prev: totalPrevE, real: totalEntradas }}
+                  meta={metaDoMes}
+                  guardou={saldoDisponivel - memoria.abertura + aplicadoNoMes(contas, extratoData, viewAno, viewMes, isoDe(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()))}
+                  onRadar={() => navigate('/radar')} onPlano={() => navigate('/planejamento')} />
+              )}
+              {(outrosAvisos.length > 0 || fechouTexto) && (
+              <Cartao>
+                <TituloCartao icone="ti-alert-triangle" rotulo="Avisos">Pede sua atenção</TituloCartao>
+                {fechouTexto && (
+                  <Linha primeira icone={<i className="ti ti-calendar-check" style={{ color: COR.azul }} />} cor={COR.azul}
+                    titulo={<span style={{ whiteSpace: 'normal' }}>{fechouTexto.titulo}</span>}
+                    legenda={fechouTexto.detalhe}
+                    direita={<Pilula onClick={fechou.abrir}>Revisar</Pilula>} />
+                )}
+                {outrosAvisos.map((a, i) => (
+                  <Linha key={a.id} primeira={i === 0 && !fechouTexto} icone={<i className="ti ti-alert-triangle" style={{ color: a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo }} />} cor={a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo}
+                    titulo={<span style={{ whiteSpace: 'normal' }}>{a.titulo}</span>}
+                    legenda={a.detalhe}
+                    direita={<Pilula onClick={acaoDoAviso[a.id].onClick}>{acaoDoAviso[a.id].rotulo}</Pilula>} />
+                ))}
+              </Cartao>
+              )}
+            </div>
           </div>
         )}
 
@@ -434,7 +458,7 @@ export default function Dashboard() {
         {temBanco && temCategorias && !temPlano && (
           <Cartao style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <IconeRedondo icone={<i className="ti ti-clipboard-list" style={{ color: COR.amarelo }} />} cor={COR.amarelo} />
-            <span style={{ flex: 1, fontSize: M.corpo, color: COR.texto }}>Com um plano, a Início diz quanto ainda dá para gastar e com quanto o mês termina.</span>
+            <span style={{ flex: 1, fontSize: M.corpo, color: COR.texto }}>Com um plano, o Resumo mostra o planejado, o disponível e com quanto o mês termina.</span>
             <Pilula forte onClick={() => navigate('/planejamento', { state: { openQuiz: true } })}>Montar meu plano</Pilula>
           </Cartao>
         )}
@@ -452,6 +476,7 @@ export default function Dashboard() {
           </Cartao>
         )}
 
+        {!ehMesCorrente && (
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 20, alignItems: isMobile ? 'start' : 'stretch' }}>
           {/* "Resumo do mês" e "Plano do mês" lado a lado (24/10/2026, pedido do
               Guilherme); o que pede atenção vem depois, na mesma grade. */}
@@ -462,52 +487,12 @@ export default function Dashboard() {
                 {...resumo} />
             )}
 
-            {/* "Plano do mês": passou × abaixo do plano, por grupo (23/10/2026). */}
-            {ehMesCorrente && usaPlanoNoMes && (
-              <PlanoDoMesCard linhas={linhasSaida} categorias={categorias} oculto={oculto} onRadar={() => navigate('/radar')} />
-            )}
-
-            {ehMesCorrente && (outrosAvisos.length > 0 || fechouTexto) && (
-              <Cartao>
-                <TituloCartao icone="ti-alert-triangle" rotulo="Avisos">Pede sua atenção</TituloCartao>
-                {fechouTexto && (
-                  <Linha primeira icone={<i className="ti ti-calendar-check" style={{ color: COR.azul }} />} cor={COR.azul}
-                    titulo={<span style={{ whiteSpace: 'normal' }}>{fechouTexto.titulo}</span>}
-                    legenda={fechouTexto.detalhe}
-                    direita={<Pilula onClick={fechou.abrir}>Revisar</Pilula>} />
-                )}
-                {outrosAvisos.map((a, i) => (
-                  <Linha key={a.id} primeira={i === 0 && !fechouTexto} icone={<i className="ti ti-alert-triangle" style={{ color: a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo }} />} cor={a.tom === 'vermelho' ? COR.erroTexto : COR.amarelo}
-                    titulo={<span style={{ whiteSpace: 'normal' }}>{a.titulo}</span>}
-                    legenda={a.detalhe}
-                    direita={<Pilula onClick={acaoDoAviso[a.id].onClick}>{acaoDoAviso[a.id].rotulo}</Pilula>} />
-                ))}
-              </Cartao>
-            )}
-
             {ehFuturo && contasFuturo.length > 0 && (
               <ContasAVencerCard contas={contasFuturo} categorias={categorias} oculto={oculto}
                 titulo={`Contas de ${mesNome.toLowerCase()}`} onAbrir={() => navigate('/novo-lancamento')} />
             )}
         </div>
 
-        {/* ── Um gráfico só: a evolução do saldo mês a mês ── */}
-        {evolucao.length >= 2 && (
-          <Cartao style={{ padding: isMobile ? '16px 12px 10px' : '20px 22px 14px' }}>
-            <TituloCartao icone="ti-chart-line" rotulo="Mês a mês">Evolução do saldo mensal</TituloCartao>
-            <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: -6, marginBottom: 10 }}>
-              Bancos e dinheiro · linha cheia é o que aconteceu, tracejada é a previsão
-              {serie && fimPlano ? ` até ${MESES_FULL[fimPlano.mes].toLowerCase()} de ${fimPlano.ano}` : ''}
-            </div>
-            <EvolucaoSaldoGrafico pontos={evolucao} altura={isMobile ? 190 : 240}
-              destaque={ehFuturo ? { ano: viewAno, mes: viewMes } : undefined}
-              alerta={alertaFuturo} />
-            {!serie && (
-              <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 6 }}>
-                Com um planejamento, a previsão segue pelos próximos meses.
-              </div>
-            )}
-          </Cartao>
         )}
       </div>
 

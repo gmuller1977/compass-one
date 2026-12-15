@@ -17,6 +17,7 @@ import { NUMERO_NO_AZUL, totaisJulgados } from '../components/acompanhamento/rad
 import { nomesDeCartao, gruposDoRadar, totaisDoMes, buildAllCats } from '../components/acompanhamento/evolucaoCalcs'
 import AcMobileView from '../components/acompanhamento/AcMobileView'
 import EvolucaoGrupo, { CategoriasDoGrupo } from '../components/acompanhamento/EvolucaoGrupo'
+import { GradeSimples, type CartaoDoRadar } from '../components/acompanhamento/RadarSimples'
 import RadarDetalheContas from '../components/acompanhamento/RadarDetalheContas'
 import RevisaoPlanoFaixa from '../components/acompanhamento/RevisaoPlanoFaixa'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
@@ -35,7 +36,7 @@ function useIsMobile() {
   return useLarguraMenorQue(640)
 }
 
-export default function RadarFinanceiro() {
+export default function RadarFinanceiro({ simples = false }: { simples?: boolean } = {}) {
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
   useValoresOcultos()
   const hoje    = new Date()
@@ -247,6 +248,16 @@ export default function RadarFinanceiro() {
     })
   }
 
+  // Radar 2 (15/12/2026): os mesmos grupos, receitas e depois despesas, no card simples.
+  const secoesSimples = !simples || !dadosAno ? null : ([
+    { titulo: 'Receitas', cartoes: (dadosAno.entradas ?? []).length === 0 ? [] : (gruposEntrada.includes('__sem_grupo__') ? gruposEntrada : [...gruposEntrada, '__sem_grupo__'])
+      .map(grupo => ({ tipo: 'entrada', grupo, planCats: dadosAno.entradas ?? [], realMap: entradasMap }) as CartaoDoRadar) },
+    { titulo: 'Despesas', cartoes: (dadosAno.saidas ?? []).length === 0 ? [] : gruposSaida
+      .map(grupo => ({ tipo: 'saida', grupo, planCats: dadosAno.saidas ?? [], realMap: saidasMap }) as CartaoDoRadar) },
+  ]).map(s => (
+    <GradeSimples key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} />
+  ))
+
   // ── Mobile: early return ───────────────────────────────────────────────
   // Fixas marcadas "Não vai ocorrer neste mês" em Lançamentos: a linha diz
   // "não gastou" com o plano à vista (05/11/2026, foraDoMesContexto).
@@ -292,6 +303,7 @@ export default function RadarFinanceiro() {
         onCenario={setCenarioPrevisao}
         lancadoAcima={lancadoAcima}
         onRevisar={() => setRevisando(true)}
+        simples={secoesSimples}
       />
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={depsSaldo} planos={planos} setPlanos={setPlanos}
@@ -325,7 +337,7 @@ export default function RadarFinanceiro() {
           icon="ti-radar-2"
           rotulo="Acompanhamento do mês"
           ajuda="radar"
-          title="Radar financeiro"
+          title={simples ? 'Radar 2' : 'Radar financeiro'}
           mb={0}
           rightContent={
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -457,6 +469,7 @@ export default function RadarFinanceiro() {
             {/* stretch: na mesma linha os cartões têm a mesma altura, mesmo o
                 grupo sem lançamentos, que não tem Fixas/Variáveis (05/11/2026,
                 pedido do Guilherme). */}
+            {secoesSimples ? <div style={{ display: 'grid', gap: 20, flexShrink: 0 }}>{secoesSimples}</div> : (
             <div ref={setGrade} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16,
               alignItems: 'stretch', flexShrink: 0 }}>
             {(() => {
@@ -505,6 +518,7 @@ export default function RadarFinanceiro() {
               })
             })()}
             </div>
+            )}
           </AjustePlanoContexto.Provider>
       </ForaDoMesContexto.Provider>
         )}

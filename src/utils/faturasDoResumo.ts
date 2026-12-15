@@ -1,0 +1,59 @@
+import type { Conta } from '../context/AppContext'
+import { faturaAbertaNaTela, type MesRef } from './lancarPorMes'
+import { ehFixaProgramada } from './fixaNoCartao'
+
+/**
+ * As faturas de cada cartão no Resumo (15/12/2026, pedido do Guilherme: "saldo
+ * do cartão"). Nenhuma regra nova: a fatura EM ABERTO é a mesma que
+ * Lançamentos > Cartão abre (`faturaAbertaNaTela`, o mês do vencimento), e o
+ * total é o "Lançado no Compass" de lá: compras − estornos, sem a fixa
+ * programada ainda não conferida (`ehFixaProgramada`, ela não soma até a
+ * bolinha). Entre o fechamento e o vencimento, a fatura FECHADA também
+ * aparece, porque é a que vai ser paga primeiro.
+ */
+export type FaturaNoResumo = {
+  cartao: Conta
+  /** Mês do vencimento. */
+  venc: MesRef
+  dia: number
+  total: number
+  situacao: 'aberta' | 'fechada'
+}
+
+type MesFatura = { lancamentos?: Record<number, { id: string; tipo: string; valor: number; fixaId?: string }[] | undefined>; conferidos?: Record<string, boolean> }
+
+const anterior = ({ ano, mes }: MesRef): MesRef => (mes === 0 ? { ano: ano - 1, mes: 11 } : { ano, mes: mes - 1 })
+
+/** Total lançado na fatura que vence em `venc`. */
+export function totalDaFatura(cartao: Conta, venc: MesRef, faturas: Record<string, unknown>): number {
+  // A chave é o mês da fatura: um antes do vencimento quando ele cai no mês
+  // seguinte ao fechamento (a regra de `totalFatura` em saldoConta).
+  const f = (cartao.diaVencimento ?? 1) < (cartao.diaFechamento ?? 1) ? anterior(venc) : venc
+  const dm = faturas[`${cartao.id}-${f.ano}-${String(f.mes + 1).padStart(2, '0')}`] as MesFatura | undefined
+  let total = 0
+  for (const lista of Object.values(dm?.lancamentos ?? {}))
+    for (const l of lista ?? []) {
+      if (ehFixaProgramada(l, dm?.conferidos)) continue
+      total += l.tipo === 'entrada' ? l.valor : -l.valor
+    }
+  return Math.round(total * 100) / 100
+}
+
+export function faturasDoResumo(contas: Conta[], faturas: Record<string, unknown>, hoje = new Date()): FaturaNoResumo[] {
+  const hoje0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+  const out: FaturaNoResumo[] = []
+  for (const c of contas) {
+    if (c.tipo !== 'cartao') continue
+    const dia = c.diaVencimento ?? 1
+    const aberta = faturaAbertaNaTela(c, hoje, faturas)
+    // A anterior já fechou; enquanto não vence, é a próxima a pagar.
+    const fechada = anterior(aberta)
+    const venceFechada = new Date(fechada.ano, fechada.mes, Math.min(dia, new Date(fechada.ano, fechada.mes + 1, 0).getDate()))
+    if (venceFechada >= hoje0) {
+      const total = totalDaFatura(c, fechada, faturas)
+      if (total > 0) out.push({ cartao: c, venc: fechada, dia, total, situacao: 'fechada' })
+    }
+    out.push({ cartao: c, venc: aberta, dia, total: totalDaFatura(c, aberta, faturas), situacao: 'aberta' })
+  }
+  return out
+}

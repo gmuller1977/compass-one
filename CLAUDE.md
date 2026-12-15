@@ -3288,6 +3288,35 @@ a mesma passagem da planilha do Exportar, que já traz esse comparativo por
 ano). Regras em [`historicoPorCategoria.ts`](src/utils/historicoPorCategoria.ts);
 `prova142` (56).
 
+**A Início virou o RESUMO do mês** (15/12/2026, Guilherme: "no mobile como
+abre no lançamento rápido, a tela início não faz sentido"). Menu e barra de
+baixo dizem "Resumo" (`ti-layout-dashboard`); a rota segue "/" e
+`/dashboard`. No mês corrente, celular e computador mostram os mesmos
+quadros: topo com o saldo de hoje e "[Mês] termina com" (sem "previsto"),
+Confira seus saldos, Débito automático, **Cartões** (`CartoesCard`,
+[`faturasDoResumo.ts`](src/utils/faturasDoResumo.ts): a fatura em aberto e,
+até vencer, a fechada; total sem a fixa programada), **Plano do mês**
+compacto (`PlanoResumidoCard`: Planejado · Realizado · Disponível/Passou do
+plano, Planejado · Recebido · A receber, "N grupos passaram do plano" e a
+meta; régua do Radar), Contas da semana com o "Pagar" (de volta ao celular)
+e Pede sua atenção. Saíram do mês corrente o cartão grande "Resumo do mês",
+o "Plano do mês" por grupos e o gráfico de evolução; no computador, meses
+passados e futuros seguem como antes. As notas acima sobre a Início são
+histórico onde divergem.
+
+**"Radar 2", para comparar** (15/12/2026, pedido do Guilherme: "algo mais
+simples e fácil de entender"; ele quis um item SEPARADO no menu, sem mexer no
+Radar). `/radar2` é o `RadarFinanceiro simples`: mesmo topo, e cada grupo um
+card com o nome no cabeçalho e Planejado · Realizado · Disponível ("Passou do
+plano R$ X" quando passa; receita: Recebido · A receber). Tocar abre as
+categorias em cards iguais, em Fixas e Variáveis (fixa: "A pagar" / "✓ pago").
+Borda verde dentro do plano, laranja `#c2410c` de 90% a 100% (o corte de
+`faixaRadar`), vermelha com triângulo de atenção desenhado quando passou;
+neutra sem plano, a pagar e a receber. Nenhuma conta nova: `radarSimples.ts`
+lê `destaqueDoGrupo` e `terceiraColuna`. Sem lançamentos nem "ajustar plano"
+na categoria. Menu "Radar 2" no computador e no "Mais" do celular.
+`prova144` (10).
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
@@ -3299,6 +3328,14 @@ Planejado. No .xlsx, %, saldo e totais são FÓRMULAS com o resultado gravado
 ([`planilhaXlsx.ts`](src/utils/planilhaXlsx.ts)), sem biblioteca. Google
 Planilhas (só de ida, recriando a planilha apagada) fica para depois.
 `prova139` (100).
+O **Planejamento anual** entrou no Exportar (14/12/2026, pedido do Guilherme):
+uma aba com receitas e despesas por grupo (Fixa/Variável), os 12 meses e o
+total do ano, totais de grupo, "Despesas fixas" (SOMASE na coluna Tipo) e
+"variáveis", e o resumo de cada mês (saldo inicial, resultado, saldo final,
+"Quanto quero guardar", "Falta para a meta"), tudo em fórmula. Os números são
+os da tela do Planejamento (`dadosPrevistoDoAno` + `previstoDoAno`); linha
+zerada no ano fica fora. [`exportarPlanejamento.ts`](src/utils/exportarPlanejamento.ts);
+`prova145` (131).
 
 ---
 
@@ -4244,6 +4281,12 @@ anotados do login. Só texto, nenhum valor. Renomear para um par que já existe
 é recusado, porque juntaria duas categorias sem volta. Renomear a mãe não leva
 as variantes com cadastro próprio. `prova72` (18 invariantes).
 
+**"Nova receita" só oferece grupo de receita** (15/12/2026, relatado pelo
+Guilherme: a receita "Férias" vinha em "Outros", com a lista de despesa).
+`gruposDisponiveis(categorias, tipo)`: grupo é do tipo quando tem categoria
+ativa daquele tipo; sem nenhuma, é de despesa, menos "Renda". Receita não
+reconhecida nasce em "Renda" (`grupoNeutro`). `prova143` (12).
+
 **A fatura do cartão nunca vira categoria** (18/10/2026, Guilherme: "a
 categoria de cartão de crédito não pode existir"). Nome que É a fatura
 ("Cartão de crédito", "Fatura Nubank", o nome do próprio cartão) é recusado
@@ -4439,6 +4482,12 @@ Enquanto as duas existirem, `public/_headers` e o `vercel.json` têm os mesmos
 cabeçalhos: mudar um é mudar o outro. Lá é um Worker só de arquivos
 estáticos (`wrangler.jsonc`, sem código de servidor), o build é o mesmo
 (`npm run provas && npm run build`) e só o `main` publica.
+
+**Build da Cloudflare que falha sozinho** (15/12/2026: o 083a335 deu
+"Workers Builds: failure" e o mesmo build passou limpo aqui). Conferir com
+`gh api repos/gmuller1977/compass-one/commits/<sha>/check-runs`; daqui não
+se vê o registro nem se pede "Retry build". Se o build local passa, um novo
+envio ao main com uma mudança real publica de novo.
 
 **Ramos `claude/*` não geram deploy na Vercel** (`git.deploymentEnabled` no
 `vercel.json`): o plano gratuito tem limite diário, e só o `main` publica.
