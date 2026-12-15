@@ -3315,6 +3315,10 @@ Borda verde dentro do plano, laranja `#c2410c` de 90% a 100% (o corte de
 neutra sem plano, a pagar e a receber. Nenhuma conta nova: `radarSimples.ts`
 lê `destaqueDoGrupo` e `terceiraColuna`. Sem lançamentos nem "ajustar plano"
 na categoria. Menu "Radar 2" no computador e no "Mais" do celular.
+No mesmo dia (pedidos dele): aberto, o grupo fica AZUL (`var(--cx-azul)`, números
+brancos) e as categorias entram DENTRO do card, numa faixa clara; fechados
+seguem brancos. No computador o aberto ocupa a linha inteira, no começo da
+linha em que estava.
 `prova144` (10).
 
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
