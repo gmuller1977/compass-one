@@ -25,7 +25,7 @@ function useIsMobile() {
  * "Mais" volta no lugar do Plano, e o Planejamento vai para dentro dele.
  */
 const NAV = [
-  { icon: 'ti-home', label: 'Início',   path: '/' },
+  { icon: 'ti-layout-dashboard', label: 'Resumo',   path: '/' },
   { icon: 'ti-list-details', label: 'Lançamentos', path: '/novo-lancamento' },
   null, // botão + flutuante
   { icon: 'ti-radar-2', label: 'Radar',    path: '/radar' },

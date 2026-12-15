@@ -33,7 +33,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Todo dia',
     items: [
-      { icon: 'ti-home', label: 'Início',      path: '/dashboard',       exact: true  },
+      { icon: 'ti-layout-dashboard', label: 'Resumo',      path: '/dashboard',       exact: true  },
       { icon: 'ti-list-details', label: 'Lançamentos', path: '/novo-lancamento', exact: false },
       { icon: 'ti-radar-2', label: 'Radar financeiro', path: '/radar',         exact: false },
     ],
