@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useApp } from '../../context/AppContext'
 import { COR } from '../../utils/cores'
-import { faturasDoResumo } from '../../utils/faturasDoResumo'
+import { faturasDoMes } from '../../utils/faturasDoResumo'
+import type { MesRef } from '../../utils/lancarPorMes'
 import { nomeDaConta } from '../../utils/nomeDaConta'
 import { Cartao, Etiqueta, Linha, TituloCartao, Valor } from '../mobile/ui'
 import { M, mostrar } from '../mobile/estilo'
@@ -16,14 +17,21 @@ const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','ag
  * quadro saiu da lista e abre pelo total das faturas no topo (FaturasTopo),
  * sem o título, que o topo já mostra.
  */
-export default function CartoesCard({ oculto, onAbrir, embutido }: { oculto: boolean; onAbrir: () => void; embutido?: boolean }) {
+export default function CartoesCard({ oculto, onAbrir, embutido, mes }: { oculto: boolean; onAbrir: () => void; embutido?: boolean; mes?: MesRef }) {
   const { contas, faturaData, extratoData } = useApp()
-  const faturas = useMemo(() => faturasDoResumo(contas, faturaData, new Date(), extratoData), [contas, faturaData, extratoData])
+  // Desde 15/12/2026 (pedido do Guilherme), as faturas que VENCEM no mês do
+  // Resumo, sem as pagas; a vencida não paga fica no mês dela.
+  const h = new Date()
+  const alvo = mes ?? { ano: h.getFullYear(), mes: h.getMonth() }
+  const faturas = useMemo(() => faturasDoMes(contas, faturaData, alvo, new Date(), extratoData),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [contas, faturaData, extratoData, alvo.ano, alvo.mes])
   if (!contas.some(c => c.tipo === 'cartao')) return null
   const total = faturas.reduce((t, f) => t + f.total, 0)
 
   return (
     <Cartao>
+      {faturas.length === 0 && <div style={{ fontSize: 15, color: COR.textoSuave }}>Nenhuma fatura a pagar neste mês.</div>}
       {!embutido && <TituloCartao icone="ti-credit-card" rotulo="Faturas" direita={<Valor>{mostrar(total, oculto)}</Valor>}>Cartões</TituloCartao>}
       {faturas.map((f, i) => (
         <Linha key={`${f.cartao.id}-${f.situacao}`} primeira={i === 0} onClick={onAbrir}
@@ -35,9 +43,11 @@ export default function CartoesCard({ oculto, onAbrir, embutido }: { oculto: boo
               <span style={{ fontSize: M.corpo, fontWeight: 700, color: COR.texto, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
                 {mostrar(f.total, oculto)}
               </span>
-              {f.situacao === 'fechada'
-                ? <Etiqueta cor={COR.erroTexto} fundo={COR.erroFundo}>Fechada</Etiqueta>
-                : <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>Aberta</Etiqueta>}
+              {f.situacao === 'vencida'
+                ? <Etiqueta cor={COR.erroTexto} fundo={COR.erroFundo}>Vencida</Etiqueta>
+                : f.situacao === 'fechada'
+                  ? <Etiqueta cor={COR.erroTexto} fundo={COR.erroFundo}>Fechada</Etiqueta>
+                  : <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>Aberta</Etiqueta>}
             </div>
           } />
       ))}

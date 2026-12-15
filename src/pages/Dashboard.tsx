@@ -13,9 +13,7 @@ import { comprasDeAntesNoMes } from '../utils/primeiroPlano'
 import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
 import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import ContasAVencerCard from '../components/ContasAVencerCard'
-import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
-import TerminaComTopo from '../components/inicio/TerminaComTopo'
-import ContasDoTopo from '../components/inicio/ContasDoTopo'
+import ResumoTresPartes from '../components/inicio/ResumoTresPartes'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import AppHeader from '../components/AppHeader'
 import AjudaTela from '../components/AjudaTela'
@@ -72,6 +70,8 @@ export default function Dashboard() {
   const ehMesCorrente = viewAno === hoje.getFullYear() && viewMes === hoje.getMonth()
   const ymHoje = hoje.getFullYear() * 12 + hoje.getMonth()
   const ehFuturo = viewAno * 12 + viewMes > ymHoje
+  // Mês corrente e meses à frente usam o Resumo em três partes (15/12/2026).
+  const novo = ehMesCorrente || ehFuturo
   const fimPlano = useMemo(() => fimDoPlanejamento(planos), [planos])
 
   // Mês futuro: inicial, entradas, saídas e final previstos, e a memória só
@@ -195,7 +195,7 @@ export default function Dashboard() {
   return (
     // No mês corrente o fundo é todo azul (15/12/2026, pedido do Guilherme:
     // "Deixa o fundo todo azul"), sem as ondas; os outros meses seguem como antes.
-    <div style={{ minHeight: '100vh', background: ehMesCorrente ? 'var(--cx-azul)' : M.fundo, backgroundAttachment: ehMesCorrente ? 'fixed' : undefined, fontFamily: FONTE_SITE }}>
+    <div style={{ minHeight: '100vh', background: novo ? 'var(--cx-azul)' : M.fundo, backgroundAttachment: novo ? 'fixed' : undefined, fontFamily: FONTE_SITE }}>
       <AppHeader currentPath="/dashboard" />
 
       {/* ── Topo azul: a resposta do mês ─────────────────────────────── */}
@@ -205,9 +205,9 @@ export default function Dashboard() {
           borda esquerda alinha com a seta do mês. */}
       {/* Topo no estilo da página do Educador (19/11/2026): rótulo âmbar, saldo em
           Barlow Condensed e as duas ondas no pé, no lugar dos cantos redondos. */}
-      <header style={{ position: 'relative', overflow: 'hidden', background: ehMesCorrente ? 'none' : TOPO_AZUL, color: '#fff',
-        padding: ehMesCorrente ? (isMobile ? '18px 16px 24px' : '28px 32px 32px') : (isMobile ? '18px 16px 84px' : '28px 32px 112px') }}>
-        {!ehMesCorrente && <OndasTopo />}
+      <header style={{ position: 'relative', overflow: 'hidden', background: novo ? 'none' : TOPO_AZUL, color: '#fff',
+        padding: novo ? (isMobile ? '18px 16px 24px' : '28px 32px 32px') : (isMobile ? '18px 16px 84px' : '28px 32px 112px') }}>
+        {!novo && <OndasTopo />}
         <div style={{ maxWidth: LARGURA - 64, margin: '0 auto', position: 'relative' }}>
           {isMobile ? (<>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
@@ -237,18 +237,12 @@ export default function Dashboard() {
           </div>
           {grande && (
             <div style={{ display: 'grid', gap: 24, marginTop: 28 }}>
-              {ehMesCorrente ? (
-                <div>
-                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} />
-                  <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
-                    saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
-                  {memoria && (
-                    <TerminaComTopo mesNome={mesNome} valor={v(memoria.fechamento)} negativo={memoria.fechamento < 0}
-                      tamanho={isMobile ? 26 : 30} aberto={memoriaAberta} onAbrir={() => setMemoriaAberta(a => !a)}
-                      calculo={<MemoriaSaldo m={memoria} positivo={memoria.fechamento >= 0}
-                        cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />} />
-                  )}
-                </div>
+              {novo ? (
+                <ResumoTresPartes deps={deps} oculto={oculto} categorias={categorias} mesNome={mesNome}
+                  futuro={ehFuturo ? { ano: viewAno, mes: viewMes } : undefined} saldoHoje={saldoDisponivel} contas={aVencer}
+                  memoria={memoria} cenario={cenarioPrevisao} onCenario={setCenarioPrevisao}
+                  tamanhoSaldo={isMobile ? 50 : 64} tamanhoTermina={isMobile ? 26 : 30}
+                  onLancamentos={() => navigate('/novo-lancamento')} />
               ) : (
               <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
@@ -258,7 +252,7 @@ export default function Dashboard() {
               </div>
               )}
 
-              {!ehMesCorrente && <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', gap: 10 }}>
+              {!novo && <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', gap: 10 }}>
                 {ehFuturo && previsao ? (
                   <>
                     {([['Abre com', previsao.inicial], ['Entram', previsao.entradas], ['Saem', previsao.saidas]] as const).map(([rot, n]) => (
@@ -303,18 +297,12 @@ export default function Dashboard() {
             </div>
               {grande && (
                 <div style={{ marginTop: 22 }}>
-              {ehMesCorrente ? (
-                <div>
-                  <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(grande.valor)} tamanho={isMobile ? 50 : 64} />
-                  <ContasDoTopo deps={deps} oculto={oculto} contas={aVencer} categorias={categorias}
-                    saldoHoje={saldoDisponivel} onLancamentos={() => navigate('/novo-lancamento')} />
-                  {memoria && (
-                    <TerminaComTopo mesNome={mesNome} valor={v(memoria.fechamento)} negativo={memoria.fechamento < 0}
-                      tamanho={isMobile ? 26 : 30} aberto={memoriaAberta} onAbrir={() => setMemoriaAberta(a => !a)}
-                      calculo={<MemoriaSaldo m={memoria} positivo={memoria.fechamento >= 0}
-                        cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />} />
-                  )}
-                </div>
+              {novo ? (
+                <ResumoTresPartes deps={deps} oculto={oculto} categorias={categorias} mesNome={mesNome}
+                  futuro={ehFuturo ? { ano: viewAno, mes: viewMes } : undefined} saldoHoje={saldoDisponivel} contas={aVencer}
+                  memoria={memoria} cenario={cenarioPrevisao} onCenario={setCenarioPrevisao}
+                  tamanhoSaldo={isMobile ? 50 : 64} tamanhoTermina={isMobile ? 26 : 30}
+                  onLancamentos={() => navigate('/novo-lancamento')} />
               ) : (
               <div style={{ containerType: 'inline-size' }}>
                 <div style={{ fontSize: 16, color: ROTULO_TOPO }}>{grande.rotulo}</div>
@@ -345,7 +333,7 @@ export default function Dashboard() {
               </button>
               <AjudaTela tela="inicio" />
             </div>
-              {grande && !ehMesCorrente && (
+              {grande && !novo && (
               <div style={{ ...pilulaTopo, alignItems: 'stretch', cursor: 'default', gap: 10 }}>
                 {ehFuturo && previsao ? (
                   <>
@@ -385,8 +373,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div style={{ maxWidth: LARGURA, margin: ehMesCorrente ? '0 auto' : '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 120px' : '0 32px 48px', display: 'grid', gap: 20 }}>
-        {memoriaAberta && !ehMesCorrente && (
+      <div style={{ maxWidth: LARGURA, margin: novo ? '0 auto' : '-72px auto 0', position: 'relative', padding: isMobile ? '0 14px 120px' : '0 32px 48px', display: 'grid', gap: 20 }}>
+        {memoriaAberta && !novo && (
           <div id="memoria-do-saldo" style={{ scrollMarginTop: 12 }}>
             {ehFuturo && previsao ? (
               <MemoriaSaldo m={previsao.memoria} positivo={previsao.final >= 0}
@@ -425,20 +413,8 @@ export default function Dashboard() {
           </Cartao>
         )}
 
-        {/* Mês futuro: nada aqui aconteceu ainda. */}
-        {ehFuturo && (
-          <Cartao style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <IconeRedondo icone={<i className="ti ti-telescope" style={{ color: COR.azul }} />} />
-            <div style={{ flex: 1, minWidth: 240, fontSize: M.corpo, color: COR.texto, lineHeight: 1.5 }}>
-              <b>Nada aqui aconteceu ainda.</b>{' '}
-              <span style={{ color: COR.textoSuave }}>São as contas do plano, as faturas já lançadas e o que o plano espera
-              gastar e receber, no cenário {cenarioPrevisao}.</span>
-            </div>
-            <Pilula onClick={() => { setViewMes(hoje.getMonth()); setViewAno(hoje.getFullYear()) }}>Voltar para hoje</Pilula>
-          </Cartao>
-        )}
 
-        {!ehMesCorrente && (
+        {!novo && (
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 20, alignItems: isMobile ? 'start' : 'stretch' }}>
           {/* "Resumo do mês" e "Plano do mês" lado a lado (24/10/2026, pedido do
               Guilherme); o que pede atenção vem depois, na mesma grade. */}

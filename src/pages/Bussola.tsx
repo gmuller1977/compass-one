@@ -1,18 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
 import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
-import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
 import BottomNav from '../components/BottomNav'
 import LembreteDiarioCard from '../components/LembreteDiario'
 import ConviteInstalar from '../components/ConviteInstalar'
-import SaldoAtualTopo from '../components/inicio/SaldoAtualTopo'
-import TerminaComTopo from '../components/inicio/TerminaComTopo'
-import ContasDoTopo from '../components/inicio/ContasDoTopo'
+import ResumoTresPartes from '../components/inicio/ResumoTresPartes'
+import { fimDoPlanejamento } from '../utils/simulacaoCompra'
 import { OlhoIcone, RotuloTopo } from '../components/mobile/ui'
-import { FONTE_SITE, mostrar, useValoresOcultos } from '../components/mobile/estilo'
+import { FONTE_SITE, FONTE_TITULO, useValoresOcultos } from '../components/mobile/estilo'
 import { bussolaDoMes } from '../utils/bussolaDoMes'
 import { useMensagensNaoLidas } from '../components/mensagens/useMensagensNaoLidas'
 import { textoDoSelo } from '../utils/mensagens'
@@ -43,7 +41,13 @@ export default function Bussola() {
   const { categorias, perfil, user, planos, setPlanos, cenarioPrevisao, setCenarioPrevisao } = useApp()
   const hoje = new Date()
   const ano = hoje.getFullYear(), mes = hoje.getMonth()
-  const mesNome = MESES[mes]
+  // Seletor de mês (15/12/2026, pedido do Guilherme: "ver os próximos
+  // meses"): do mês de hoje até o fim do plano.
+  const [adiante, setAdiante] = useState(0)
+  const fimPlano = useMemo(() => fimDoPlanejamento(planos), [planos])
+  const maxAdiante = fimPlano ? Math.max(0, fimPlano.ano * 12 + fimPlano.mes - (ano * 12 + mes)) : 0
+  const alvo = { ano: ano + Math.floor((mes + adiante) / 12), mes: (mes + adiante) % 12 }
+  const mesNome = MESES[alvo.mes]
 
   const { linhasSaida, deps, usaPlanoNoMes } = useMesDaInicio(ano, mes)
   const b = useMemo(
@@ -52,10 +56,8 @@ export default function Bussola() {
   )
   const fechou = useMesQueFechou(deps)
 
-  const [memoriaAberta, setMemoriaAberta] = useState(false)
   const [revisando, setRevisando] = useState(false)
   const [oculto, alternarOculto] = useValoresOcultos()
-  const v = (n: number) => mostrar(n, oculto)
 
   const nome = perfil.apelido || perfil.nome.split(' ')[0] || user?.email?.split('@')[0] || ''
   return (
@@ -73,7 +75,7 @@ export default function Bussola() {
         <div style={{ maxWidth: 560, margin: '0 auto', position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-layout-dashboard">Resumo · {mesNome}</RotuloTopo>
+              <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
               <div style={{ fontSize: 20, fontWeight: 600, marginTop: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {nome ? `Olá, ${nome}` : 'Olá'} <span aria-hidden>👋</span>
               </div>
@@ -110,17 +112,33 @@ export default function Bussola() {
             </div>
           </div>
 
+          {/* O mês, com as setas (15/12/2026): só para a frente, até o fim do plano. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 16 }}>
+            <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
+              <i aria-hidden className="ti ti-chevron-left" />
+            </button>
+            <span style={{ minWidth: 150, textAlign: 'center', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700 }}>
+              {mesNome} {alvo.ano}
+            </span>
+            <button type="button" aria-label="Próximo mês" disabled={adiante >= maxAdiante} onClick={() => setAdiante(a => a + 1)} style={setaMes(adiante >= maxAdiante)}>
+              <i aria-hidden className="ti ti-chevron-right" />
+            </button>
+            {adiante > 0 && (
+              <button type="button" onClick={() => setAdiante(0)} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#fff',
+                fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44 }}>
+                Voltar para hoje
+              </button>
+            )}
+          </div>
+
           {/* ── O resumo do mês (pedido do Guilherme em 10/10/2026): primeiro
               o que tenho hoje, depois com quanto o mês termina, com o
               cenário ali mesmo. O "passou do plano em" do topo saiu. ── */}
           <div style={{ marginTop: 24 }}>
-            <SaldoAtualTopo deps={deps} oculto={oculto} valor={v(b.saldoHoje)} tamanho={52} />
-            <ContasDoTopo deps={deps} oculto={oculto} contas={b.contas} categorias={categorias}
-              saldoHoje={b.saldoHoje} onLancamentos={() => navigate('/novo-lancamento')} />
-            <TerminaComTopo mesNome={mesNome} valor={v(b.fechamento)} negativo={b.fechamento < 0} tamanho={26}
-              aberto={memoriaAberta} onAbrir={() => setMemoriaAberta(a => !a)}
-              calculo={<MemoriaSaldo m={b.memoria} positivo={b.fechamento >= 0}
-                cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />} />
+            <ResumoTresPartes deps={deps} oculto={oculto} categorias={categorias} mesNome={mesNome}
+              futuro={adiante > 0 ? alvo : undefined} saldoHoje={b.saldoHoje} contas={b.contas} memoria={b.memoria}
+              cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} tamanhoSaldo={52} tamanhoTermina={26}
+              onLancamentos={() => navigate('/novo-lancamento')} />
           </div>
         </div>
       </header>
@@ -148,3 +166,11 @@ export default function Bussola() {
 
 
 
+
+function setaMes(desligado: boolean): CSSProperties {
+  return {
+    width: 40, height: 40, borderRadius: '50%', border: 'none', flexShrink: 0, fontSize: 20,
+    background: 'rgba(255,255,255,.14)', color: '#fff', cursor: desligado ? 'default' : 'pointer', opacity: desligado ? 0.35 : 1,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  }
+}

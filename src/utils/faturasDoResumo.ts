@@ -73,3 +73,32 @@ export function faturasDoResumo(contas: Conta[], faturas: Record<string, unknown
   }
   return out
 }
+
+/**
+ * As faturas que VENCEM no mês `venc`, ainda não pagas (15/12/2026,
+ * Guilherme: "Cartão de crédito não pago fica no mês de vencimento", junto
+ * com o seletor de mês do Resumo). Uma por cartão, com o total lançado de
+ * lá; zerada fica fora. A situação diz se já fechou e, no mês corrente, se
+ * o vencimento passou sem a marca de paga.
+ */
+export type FaturaDoMes = Omit<FaturaNoResumo, 'situacao'> & { situacao: 'aberta' | 'fechada' | 'vencida' }
+
+export function faturasDoMes(contas: Conta[], faturas: Record<string, unknown>, venc: MesRef,
+  hoje = new Date(), extratos: Record<string, unknown> = {}): FaturaDoMes[] {
+  const hoje0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+  const out: FaturaDoMes[] = []
+  for (const c of contas) {
+    if (c.tipo !== 'cartao' || faturaPaga(c, venc, extratos)) continue
+    const total = totalDaFatura(c, venc, faturas)
+    if (total <= 0.004) continue
+    const dia = c.diaVencimento ?? 1
+    const fech = c.diaFechamento ?? 1
+    const mesFech = dia < fech ? anterior(venc) : venc
+    const ultimo = (r: MesRef) => new Date(r.ano, r.mes + 1, 0).getDate()
+    const fechaEm = new Date(mesFech.ano, mesFech.mes, Math.min(fech, ultimo(mesFech)))
+    const venceEm = new Date(venc.ano, venc.mes, Math.min(dia, ultimo(venc)))
+    const situacao = venceEm < hoje0 ? 'vencida' : fechaEm <= hoje0 ? 'fechada' : 'aberta'
+    out.push({ cartao: c, venc, dia, total, situacao })
+  }
+  return out
+}

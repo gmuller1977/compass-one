@@ -1,8 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useApp, type Categoria } from '../../context/AppContext'
-import { faturasDoResumo } from '../../utils/faturasDoResumo'
+import { faturasDoMes } from '../../utils/faturasDoResumo'
+import type { MesRef } from '../../utils/lancarPorMes'
 import { debitosDoMes } from '../../utils/debitoAutomatico'
-import type { ContaAVencer } from '../../utils/contasAVencer'
+import { contasDoMes, contasParaPagar, type ContaAVencer } from '../../utils/contasAVencer'
 import { detalharPrevisto, type Deps } from '../../utils/saldoConta'
 import { COR } from '../../utils/cores'
 import { iconeCategoria } from '../../utils/categoriaIcone'
@@ -30,29 +31,43 @@ type Item = 'receber' | 'faturas' | 'debitos' | 'contas'
  *   (detalharPrevisto: fixas de entrada e receitas variáveis do plano).
  * Etiqueta amarela #fde047 com tinta #0b2545 (13,6:1), a do saldo atual.
  */
-export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHoje, onLancamentos }: {
+export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHoje, onLancamentos, futuro, mesNome }: {
   deps: Deps; oculto: boolean; contas: ContaAVencer[]; categorias: Categoria[]; saldoHoje: number; onLancamentos: () => void
+  /** Mês à frente no seletor do Resumo (15/12/2026): tudo é do mês inteiro, nada a conferir nem pagar ainda. */
+  futuro?: MesRef; mesNome?: string
 }) {
   const { faturaData, extratoData } = useApp()
   const [aberto, setAberto] = useState<Item | null>(null)
-  const faturas = useMemo(() => faturasDoResumo(deps.contas, faturaData, new Date(), extratoData), [deps.contas, faturaData, extratoData])
-  const debitos = useMemo(() => debitosDoMes(deps), [deps])
+  const h0 = new Date()
+  const alvo: MesRef = futuro ?? { ano: h0.getFullYear(), mes: h0.getMonth() }
+  const faturas = useMemo(() => faturasDoMes(deps.contas, faturaData, alvo, new Date(), extratoData),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deps.contas, faturaData, extratoData, alvo.ano, alvo.mes])
+  const debitos = useMemo(() => (futuro ? [] : debitosDoMes(deps)), [deps, futuro])
+  // Mês à frente: as contas do mês inteiro (a fatura tem linha própria), e o
+  // débito automático é o que o contasParaPagar deixa de fora.
+  const doMes = useMemo(() => (futuro ? contasDoMes(futuro.ano, futuro.mes, deps).filter(c => !c.fatura) : []), [futuro, deps])
+  const contasFut = useMemo(() => contasParaPagar(doMes, categorias, deps.contas, deps.extratoData), [doMes, categorias, deps])
+  const debitosFut = useMemo(() => doMes.filter(c => !contasFut.includes(c)), [doMes, contasFut])
   const aReceber = useMemo(() => {
     const h = new Date()
-    const p = detalharPrevisto(h.getFullYear(), h.getMonth(), deps, { comoAbertura: true, hoje: h })
-    return [...p.fixasEntrada, ...p.variaveisEntrada].filter(i => i.valor > 0.004)
-  }, [deps])
+    const a = futuro ?? { ano: h.getFullYear(), mes: h.getMonth() }
+    const p = detalharPrevisto(a.ano, a.mes, deps, { comoAbertura: true, hoje: h })
+    return [...p.fixasEntrada, ...p.variaveisEntrada].filter(i => i.valor > 0.004 && i.ano === a.ano && i.mes === a.mes)
+  }, [deps, futuro])
   const totalReceber = aReceber.reduce((t, i) => t + i.valor, 0)
 
   const temCartao = deps.contas.some(c => c.tipo === 'cartao')
   const totalFaturas = faturas.reduce((t, f) => t + f.total, 0)
-  const fechadas = faturas.filter(f => f.situacao === 'fechada').length
+  const fechadas = faturas.filter(f => f.situacao !== 'aberta').length
+  const vencidas = faturas.filter(f => f.situacao === 'vencida').length
   // Só o que ainda não foi debitado (15/12/2026, pedido do Guilherme): os
   // agendados e os vencidos ainda sem a bolinha, a mesma régua do cálculo do
   // "termina com". Conferido e "não saiu" (que volta às contas) ficam fora.
-  const totalDebitos = debitos.filter(d => !d.entrada && !d.conferido).reduce((t, d) => t + d.valor, 0)
+  const totalDebitos = futuro ? debitosFut.reduce((t, d) => t + d.valor, 0)
+    : debitos.filter(d => !d.entrada && !d.conferido).reduce((t, d) => t + d.valor, 0)
   const aConferir = debitos.filter(d => !d.conferido && !d.agendado).length
-  const totalContas = contas.reduce((t, c) => t + c.valor, 0)
+  const totalContas = (futuro ? contasFut : contas).reduce((t, c) => t + c.valor, 0)
   const falta = totalContas - saldoHoje
 
   const alternar = (i: Item) => setAberto(aberto === i ? null : i)
@@ -98,12 +113,19 @@ export default function ContasDoTopo({ deps, oculto, contas, categorias, saldoHo
           })}
         </Cartao>)}
       {temCartao && linha('faturas', 'Faturas dos cartões', totalFaturas,
-        fechadas === 0 ? null : fechadas === 1 ? '1 fechada a pagar' : `${fechadas} fechadas a pagar`,
-        <CartoesCard oculto={oculto} onAbrir={onLancamentos} embutido />)}
-      {linha('debitos', 'Débito automático', totalDebitos,
+        vencidas > 0 ? (vencidas === 1 ? '1 vencida' : `${vencidas} vencidas`)
+          : fechadas === 0 ? null : fechadas === 1 ? '1 fechada a pagar' : `${fechadas} fechadas a pagar`,
+        <CartoesCard oculto={oculto} onAbrir={onLancamentos} embutido mes={alvo} />)}
+      {futuro ? linha('debitos', 'Débito automático', totalDebitos, null,
+        <ContasAVencerCard contas={debitosFut} categorias={categorias} oculto={oculto} titulo="Débito automático"
+          onAbrir={onLancamentos} embutido />)
+      : linha('debitos', 'Débito automático', totalDebitos,
         aConferir === 0 ? null : aConferir === 1 ? '1 a conferir' : `${aConferir} a conferir`,
         <DebitosAutomaticosCard deps={deps} oculto={oculto} embutido />)}
-      {linha('contas', 'Contas da semana', totalContas,
+      {futuro ? linha('contas', `Contas de ${(mesNome ?? '').toLowerCase()}`, totalContas, null,
+        <ContasAVencerCard contas={contasFut} categorias={categorias} oculto={oculto} titulo="Contas do mês"
+          onAbrir={onLancamentos} embutido />)
+      : linha('contas', 'Contas da semana', totalContas,
         contas.length > 0 && falta > 0 ? `faltam ${mostrar(falta, oculto)}` : null,
         <ContasAVencerCard contas={contas} categorias={categorias} oculto={oculto} titulo="Contas da semana"
           saldoHoje={saldoHoje} podePagar onAbrir={onLancamentos} embutido />)}
