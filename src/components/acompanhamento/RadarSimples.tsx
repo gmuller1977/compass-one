@@ -133,7 +133,7 @@ export function GradeSimples({ titulo, cartoes, categorias, cartaoNomes, mes }: 
           return (
             <div key={c.grupo} style={{ order: estaAberto ? inicioDaLinha * 2 - 1 : i * 2, minWidth: 0,
               gridColumn: estaAberto ? '1 / -1' : undefined }}>
-              <CartaoSimples grande azul titulo={nome} tv={tv} aberto={estaAberto}
+              <CartaoSimples grande azul={estaAberto} titulo={nome} tv={tv} aberto={estaAberto}
                 onClick={() => setAberto(v => v === c.grupo ? null : c.grupo)}>
                 {estaAberto && (
                   <div style={{ background: '#eaf1fd', margin: '0 10px 10px', borderRadius: 14, padding: '10px 10px 12px' }}>
