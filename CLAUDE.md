@@ -3332,6 +3332,14 @@ Planejado. No .xlsx, %, saldo e totais são FÓRMULAS com o resultado gravado
 ([`planilhaXlsx.ts`](src/utils/planilhaXlsx.ts)), sem biblioteca. Google
 Planilhas (só de ida, recriando a planilha apagada) fica para depois.
 `prova139` (100).
+O **Planejamento anual** entrou no Exportar (14/12/2026, pedido do Guilherme):
+uma aba com receitas e despesas por grupo (Fixa/Variável), os 12 meses e o
+total do ano, totais de grupo, "Despesas fixas" (SOMASE na coluna Tipo) e
+"variáveis", e o resumo de cada mês (saldo inicial, resultado, saldo final,
+"Quanto quero guardar", "Falta para a meta"), tudo em fórmula. Os números são
+os da tela do Planejamento (`dadosPrevistoDoAno` + `previstoDoAno`); linha
+zerada no ano fica fora. [`exportarPlanejamento.ts`](src/utils/exportarPlanejamento.ts);
+`prova145` (131).
 
 ---
 

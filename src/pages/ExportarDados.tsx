@@ -12,15 +12,21 @@ import { baixarXlsx, nomeDeArquivo } from '../utils/planilhaXlsx'
 import { baixarCsv } from '../utils/planilhaCsv'
 import { abaDosLancamentos, csvDosLancamentos, linhasDoMes } from '../utils/exportarLancamentos'
 import { csvPlanoRealizado, mesesDoRelatorio, relatorioPlanoRealizado } from '../utils/relatorioPlanoRealizado'
+import { abaDoPlanejamento, csvDoPlanejamento } from '../utils/exportarPlanejamento'
+import { dadosBaseDoPlano, dadosPrevistoDoAno, previstoDoAno, saldoInicialJanDoAno, type CtxPlano } from '../components/planejamento/previstoDoAno'
+import type { AnoData } from '../components/planejamento/types'
+import type { Deps } from '../utils/saldoConta'
 
 /**
  * "Exportar dados" (02/12/2026, pedido do Guilherme): no menu, em Minha
  * conta, e não um botão em cada tela, porque não é usado com frequência.
- * Duas exportações, em Excel ou CSV:
+ * Três exportações, em Excel ou CSV:
  *   - Lançamentos de um mês: uma conta, um cartão, o dinheiro, ou tudo
  *     (utils/exportarLancamentos);
  *   - Planejado × Realizado do ano, por categoria e mês a mês, a mesma régua
- *     do Radar (utils/relatorioPlanoRealizado).
+ *     do Radar (utils/relatorioPlanoRealizado);
+ *   - o Planejamento do ano, categorias × 12 meses com totais e saldos
+ *     (utils/exportarPlanejamento, 14/12/2026).
  * O arquivo nasce no aparelho; nada é enviado a ninguém.
  */
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -30,14 +36,15 @@ type Formato = 'xlsx' | 'csv'
 export default function ExportarDados() {
   const { pathname } = useLocation()
   const isMobile = useIsMobile()
-  const { contas, categorias, planos, extratoData, faturaData } = useApp()
+  const { contas, categorias, planos, extratoData, faturaData, saldoInicialDinheiro } = useApp()
   const hoje = new Date()
   const [formato, setFormato] = useState<Formato>('xlsx')
   const [mes, setMes] = useState(hoje.getMonth())
   const [ano, setAno] = useState(hoje.getFullYear())
   const [conta, setConta] = useState('todas')
   const [anoPlano, setAnoPlano] = useState(hoje.getFullYear())
-  const [aviso, setAviso] = useState<{ qual: 'lanc' | 'plano'; texto: string } | null>(null)
+  const [anoPlanejado, setAnoPlanejado] = useState(hoje.getFullYear())
+  const [aviso, setAviso] = useState<{ qual: 'lanc' | 'plano' | 'planejamento'; texto: string } | null>(null)
 
   const anosComDados = (() => {
     const s = new Set<number>([hoje.getFullYear()])
@@ -47,6 +54,7 @@ export default function ExportarDados() {
     for (const a of Object.keys(planos)) s.add(Number(a))
     return [...s].sort((a, b) => b - a)
   })()
+  const anosComPlano = [...new Set([hoje.getFullYear(), ...Object.keys(planos).map(Number)])].sort((a, b) => b - a)
   const bancos = contas.filter(c => c.tipo !== 'cartao')
   const cartoes = contas.filter(c => c.tipo === 'cartao')
   const nomeBanco = (c: typeof contas[number]) => `${c.banco || c.nome}${c.apelido ? ` · ${c.apelido}` : ''}`
@@ -78,6 +86,25 @@ export default function ExportarDados() {
     else baixarCsv(nome.replace(/\.xlsx$/, '.csv'), csvPlanoRealizado(meses, categorias))
   }
 
+  function baixarPlanejamento() {
+    const temPlano = (planos[anoPlanejado]?.entradas ?? []).concat(planos[anoPlanejado]?.saidas ?? []).some(c => c.v?.some(x => Math.abs(x) > 0.004))
+    if (!temPlano) { setAviso({ qual: 'planejamento', texto: `Ainda não há planejamento em ${anoPlanejado}.` }); return }
+    setAviso(null)
+    // A mesma passagem da tela do Planejamento (usePlanejamento / previstoDoAno).
+    const depsSaldo: Deps = { extratoData, faturaData: faturaData as Deps['faturaData'], contas, categorias, planos: planos as Deps['planos'], saldoInicialDinheiro }
+    const ctx: CtxPlano = {
+      anoCorrente: hoje.getFullYear(), mesAtual: hoje.getMonth(), categorias, contas, faturaData, planos, depsSaldo,
+      saldoInicialFixo: contas.filter(c => c.tipo === 'corrente' && c.incluirNoSaldoInicial !== false).reduce((s, c) => s + c.saldoInicial, 0),
+    }
+    const jan = saldoInicialJanDoAno(anoPlanejado, ctx)
+    const dadosAno = dadosPrevistoDoAno(planos[anoPlanejado] as AnoData | undefined, dadosBaseDoPlano(categorias, jan), jan, categorias)
+    const saldos = previstoDoAno(anoPlanejado, ctx)
+    const metas = Array.from({ length: 12 }, (_, i) => planos[anoPlanejado]?.objetivos?.[i] ?? 0)
+    const nome = nomeDeArquivo('compass-one', 'planejamento', String(anoPlanejado))
+    if (formato === 'xlsx') baixarXlsx(nome, [abaDoPlanejamento(anoPlanejado, dadosAno, categorias, { saldos, metas })])
+    else baixarCsv(nome.replace(/\.xlsx$/, '.csv'), csvDoPlanejamento(dadosAno, categorias))
+  }
+
   const cartao = { background: COR.branco, border: `1px solid ${BORDA_CLARA}`, borderRadius: 20, boxShadow: '0 10px 28px rgba(11,37,69,.08)', padding: isMobile ? 18 : 24 } as const
   const rotulo = { display: 'block', fontSize: 13, fontWeight: 600, color: COR.textoSuave, marginBottom: 6 } as const
   const campo = {
@@ -93,7 +120,7 @@ export default function ExportarDados() {
     flex: 1, minHeight: 44, borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
     border: `1.5px solid ${TINTA}`, background: ativa ? TINTA : COR.branco, color: ativa ? COR.branco : TINTA,
   } as const)
-  const avisoDe = (qual: 'lanc' | 'plano') => aviso?.qual === qual && (
+  const avisoDe = (qual: 'lanc' | 'plano' | 'planejamento') => aviso?.qual === qual && (
     <div role="status" style={{ marginTop: 12, fontSize: 14, lineHeight: 1.5, borderRadius: 10, padding: '10px 12px',
       color: COR.avisoTexto, background: COR.avisoFundo }}>{aviso.texto}</div>
   )
@@ -102,10 +129,10 @@ export default function ExportarDados() {
     <div style={{ minHeight: '100vh', background: COR.fundo, fontFamily: FONTE_SITE }}>
       <AppHeader currentPath={pathname} />
       <PageHeader site fundo={COR.fundo} mb={4} icon="ti-file-export" rotulo="Minha conta" title="Exportar dados"
-        subtitle="Baixe seus lançamentos e o planejado × realizado para abrir no Excel ou no Google Planilhas" />
+        subtitle="Baixe seus lançamentos, o seu planejamento e o planejado × realizado para abrir no Excel ou no Google Planilhas" />
       <div style={{ maxWidth: 720, margin: '0 auto', padding: isMobile ? '4px 14px 90px' : '8px 28px 40px', display: 'grid', gap: 16 }}>
         <div style={cartao}>
-          <CabecalhoCartao icone="ti-file-spreadsheet" rotulo="Vale para os dois arquivos">Formato</CabecalhoCartao>
+          <CabecalhoCartao icone="ti-file-spreadsheet" rotulo="Vale para todos os arquivos">Formato</CabecalhoCartao>
           <div role="radiogroup" aria-label="Formato" style={{ display: 'flex', gap: 8 }}>
             <button role="radio" aria-checked={formato === 'xlsx'} onClick={() => setFormato('xlsx')} style={pilula(formato === 'xlsx')}>Excel (.xlsx)</button>
             <button role="radio" aria-checked={formato === 'csv'} onClick={() => setFormato('csv')} style={pilula(formato === 'csv')}>CSV</button>
@@ -162,6 +189,21 @@ export default function ExportarDados() {
           </p>
           <button onClick={baixarPlano} style={botao}><i aria-hidden className="ti ti-download" style={{ fontSize: 18 }} />Baixar planejado × realizado</button>
           {avisoDe('plano')}
+        </div>
+
+        <div style={cartao}>
+          <CabecalhoCartao icone="ti-calendar-stats" rotulo="O seu plano do ano">Planejamento anual</CabecalhoCartao>
+          <label style={{ display: 'block', maxWidth: isMobile ? undefined : 200 }}><span style={rotulo}>Ano</span>
+            <select value={anoPlanejado} onChange={e => setAnoPlanejado(Number(e.target.value))} style={campo}>
+              {anosComPlano.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </label>
+          <p style={{ fontSize: 13, color: COR.textoSuave, margin: '10px 0 0', lineHeight: 1.5 }}>
+            Receitas e despesas de cada categoria nos 12 meses, com o total de cada grupo, das despesas fixas e
+            variáveis, e o total do ano. Embaixo, mês a mês: saldo inicial, resultado, saldo final e quanto quer guardar.
+          </p>
+          <button onClick={baixarPlanejamento} style={botao}><i aria-hidden className="ti ti-download" style={{ fontSize: 18 }} />Baixar planejamento</button>
+          {avisoDe('planejamento')}
         </div>
       </div>
     </div>
