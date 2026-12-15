@@ -66,7 +66,7 @@ export default function NleMobileSubheader({
         }
         return (
           <div style={{background:'var(--cx-azul-continua)',position:'relative',overflow:'hidden',
-            padding:'12px 16px 64px',flexShrink:0,marginBottom:4}}>
+            padding:'12px 16px 22px',flexShrink:0,marginBottom:4}}>
             <OndasTopo />
             {tabPrincipal === 'extrato' && contasExtrato.length > 1 && (
               <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none' as never,marginBottom:12}}>

@@ -93,7 +93,7 @@ export default function NleHeader({
     // Sem banner (Resumo mensal), as ondas ficam aqui.
     const tipo = isConsolidado ? 'Resumo' : isCartao ? 'Cartão' : isDinheiro ? 'Dinheiro' : 'Banco'
     return (
-      <div style={{ background: '#070c18', color: '#fff', padding: isConsolidado ? '16px 28px 66px' : '16px 28px 4px',
+      <div style={{ background: 'var(--cx-azul-inicio)', color: '#fff', padding: isConsolidado ? '16px 28px 26px' : '16px 28px 4px',
         flexShrink: 0, position: 'relative', overflow: isConsolidado ? 'hidden' : undefined }}>
         {isConsolidado && <OndasTopo />}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, position: 'relative' }}>

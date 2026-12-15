@@ -56,15 +56,11 @@ export function CabecalhoCartao({ icone, rotulo, children, direita }: {
 
 /** As duas ondas no pé do topo escuro, como na página do Educador. A da frente
  *  tem a cor do fundo da tela. O topo precisa de `position: relative`. */
-export function OndasTopo({ fundo = M.fundo }: { fundo?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 1440 90" preserveAspectRatio="none" style={{
-      position: 'absolute', left: 0, right: 0, bottom: -1, width: '100%', height: 70, pointerEvents: 'none',
-    }}>
-      <path d="M0 60 C 120 30, 220 70, 340 48 S 560 20, 700 50 S 940 80, 1080 46 S 1320 26, 1440 52 L1440 90 L0 90 Z" fill="#a9cbef" opacity=".55" />
-      <path d="M0 74 C 160 54, 300 88, 460 66 S 760 46, 920 70 S 1240 86, 1440 64 L1440 90 L0 90 Z" fill={fundo} />
-    </svg>
-  )
+// As ondas do pé do topo saíram em 15/12/2026 (Guilherme: "as ondas estão
+// enjoando"): o topo agora é sólido e termina reto. O componente fica para
+// não mexer nas telas que o chamam.
+export function OndasTopo(_: { fundo?: string }) {
+  return null
 }
 
 /** O rótulo âmbar do topo escuro ("INÍCIO · OUTUBRO 2026"). */

@@ -83,9 +83,9 @@ export default function PageHeader({ icon, breadcrumb, title, subtitle, rightCon
 
   if (site) return (
     <div style={{
-      background: 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)',
+      background: 'var(--cx-topo)',
       position: 'relative', overflow: 'hidden', color: '#fff',
-      padding: isMobile ? '14px 16px 62px' : '18px 28px 66px',
+      padding: isMobile ? '14px 16px 22px' : '18px 28px 26px',
       marginBottom: mb,
     }}>
       <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>

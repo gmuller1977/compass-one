@@ -41,7 +41,7 @@ import type { Categoria } from '../../context/AppContext'
  * gravação é o mesmo `onSave`.
  */
 
-const AZUL_TOPO = 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)'
+const AZUL_TOPO = 'var(--cx-topo)'
 // As cores do cartão e do gráfico do computador (PlanAnoVisao), no branco.
 
 interface Props {
@@ -97,7 +97,7 @@ export default function PlanMobile(p: Props) {
     <div style={{ minHeight: '100vh', background: M.fundo, fontFamily: FONTE_SITE, paddingBottom: 110 }}>
       {/* ── Topo: o do computador (título, ano, "?" e a resposta do ano), no
           estilo da página do Educador (19/11/2026) ── */}
-      <div style={{ background: AZUL_TOPO, color: '#fff', position: 'relative', overflow: 'hidden', padding: '18px 16px 66px' }}>
+      <div style={{ background: AZUL_TOPO, color: '#fff', position: 'relative', overflow: 'hidden', padding: '18px 16px 24px' }}>
         <OndasTopo />
         <div style={{ position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

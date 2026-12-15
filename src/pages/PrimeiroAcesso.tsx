@@ -13,7 +13,7 @@ import { TOPO_AZUL, FONTE_SITE, FONTE_TITULO, NOITE, TINTA, AMBAR, BORDA_CLARA }
 import { OndasTopo, RotuloTopo } from '../components/mobile/ui'
 
 /** O topo escuro da página do Educador (19/11/2026), o mesmo do `PageHeader site`. */
-const TOPO_SITE = 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)'
+const TOPO_SITE = 'var(--cx-topo)'
 import { LogoCompass, NomeCompass } from '../components/LogoCompass'
 import {
   CONTAS_DO_MES, DIA_A_DIA, financiamentosComFim, aplicarRespostas, resumoDasRespostas, faturasInformadas,
@@ -664,7 +664,7 @@ export default function PrimeiroAcesso() {
         @media (prefers-reduced-motion: reduce) { .pa-abre, .pa-slide, .pa-pop { animation: none } }
       `}</style>
       <div ref={topoRef} className="pa-tel" style={{ width: '100%', maxWidth: 480, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
-        <div style={{ background: TOPO_SITE, color: '#fff', padding: '22px 22px 74px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
+        <div style={{ background: TOPO_SITE, color: '#fff', padding: '22px 22px 30px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,.85)' }}>
             {voltar && (
               <button type="button" onClick={voltar} aria-label="Voltar" style={{ background: 'rgba(255,255,255,.14)', border: 'none', color: '#fff',

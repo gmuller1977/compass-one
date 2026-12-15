@@ -195,7 +195,7 @@ export default function FcMobileView({
       {/* TOPO AZUL — continua o cabeçalho de Lançamentos: cartões em
           pílulas, o mês da fatura e o total dela em destaque. */}
       <div style={{background:'var(--cx-azul-continua)',position:'relative',overflow:'hidden',fontFamily:FONTE_SITE,
-        padding:'12px 16px 64px',flexShrink:0}}>
+        padding:'12px 16px 22px',flexShrink:0}}>
         <OndasTopo />
         {contasCartao.length > 1 && (
           <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none' as const,marginBottom:12}}>

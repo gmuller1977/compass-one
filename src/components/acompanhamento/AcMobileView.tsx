@@ -419,8 +419,8 @@ export default function AcMobileView({
       {/* Topo azul, no desenho da Bússola (redesenho de 10/10/2026): o mês
           com setas, o saldo de hoje grande, e as duas barras do mês com
           letra legível. A faixa branca "Quanto tenho" e a marca saíram. */}
-      <div style={{ background:'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)', position:'relative', overflow:'hidden',
-        padding:'calc(16px + env(safe-area-inset-top)) 20px 66px', flexShrink:0 }}>
+      <div style={{ background:'var(--cx-topo)', position:'relative', overflow:'hidden',
+        padding:'calc(16px + env(safe-area-inset-top)) 20px 24px', flexShrink:0 }}>
         <OndasTopo />
         <div style={{ position:'relative' }}>
         {/* Título e o mês com setas ao lado, como Lançamentos e o ano no

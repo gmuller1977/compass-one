@@ -33,7 +33,7 @@ export default function FcBanner({
   const linha = (cor: string): React.CSSProperties => ({ fontSize: 12, marginTop: 4, textAlign: 'right', color: cor })
 
   return (
-    <div style={{ background: 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)', position: 'relative', overflow: 'hidden', padding: '10px 28px 58px', display: 'flex', alignItems: 'flex-start', flexShrink: 0, gap: 8 }}>
+    <div style={{ background: 'var(--cx-topo)', position: 'relative', overflow: 'hidden', padding: '10px 28px 24px', display: 'flex', alignItems: 'flex-start', flexShrink: 0, gap: 8 }}>
       <OndasTopo />
 
       {/* Left: 4 stat boxes + card pills */}

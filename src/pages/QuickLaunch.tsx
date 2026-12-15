@@ -420,9 +420,9 @@ export default function QuickLaunch() {
       {/* Header: título e o gasto de hoje, somando bancos, dinheiro e cartões. */}
       {/* O topo escuro da página do Educador, com as duas ondas (19/11/2026). */}
       <div style={{
-        background: 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)',
+        background: 'var(--cx-topo)',
         position: 'relative', overflow: 'hidden',
-        padding: 'calc(16px + env(safe-area-inset-top)) 20px 64px', flexShrink: 0,
+        padding: 'calc(16px + env(safe-area-inset-top)) 20px 24px', flexShrink: 0,
       }}>
         <div style={{ position: 'relative' }}>
           <RotuloTopo icone="ti-bolt">Lançamento rápido</RotuloTopo>

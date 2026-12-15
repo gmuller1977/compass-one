@@ -27,13 +27,17 @@ input, button, select, textarea { font-family: inherit; }
      (19/11/2026, pedido do Guilherme), sem neon (só na logo). O extremo
      claro é o próprio #1e40af: a regra do contraste segue. */
   --cx-borda: #0b2545;
-  --cx-azul: linear-gradient(180deg, #070c18 0%, #111c3f 40%, #1e40af 100%);
+  /* Fundo SÓLIDO, sem degradê nem ondas (15/12/2026, Guilherme: "as ondas
+     estão enjoando"). Uma cor só para topo, menu e barra de baixo. */
+  --cx-solido: #111c3f;
+  --cx-topo: var(--cx-solido);
+  --cx-azul: var(--cx-solido);
   /* Bloco azul em duas partes (Lançamentos no celular: cabeçalho + saldo ou
      fatura): a de cima é sólida na cor do início, a de baixo desce dela na
      vertical. Com o gradiente diagonal nas duas, ele recomeçava embaixo das
      abas e o azul ficava cortado (28/10/2026, relatado pelo Guilherme). */
-  --cx-azul-inicio: #070c18;
-  --cx-azul-continua: linear-gradient(180deg, #070c18 0%, #111c3f 40%, #1e40af 100%);
+  --cx-azul-inicio: var(--cx-solido);
+  --cx-azul-continua: var(--cx-solido);
   --cx-neon: rgba(255,255,255,.12);
   --cx-brilho: 0 8px 30px rgba(11,19,34,.35);
   --cx-brilho-topo: 0 10px 30px rgba(11,19,34,.28);

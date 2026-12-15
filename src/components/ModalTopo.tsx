@@ -56,7 +56,7 @@ export default function ModalTopo({ icone, rotulo, titulo, id, subtitulo, onFech
 
   return (
     // O topo escuro da página do Educador (19/11/2026): rótulo âmbar e título em Barlow Condensed.
-    <div style={{ background: 'linear-gradient(180deg, #070c18 0%, #111c3f 45%, #1e40af 100%)', padding: '16px 20px', flexShrink: 0,
+    <div style={{ background: 'var(--cx-topo)', padding: '16px 20px', flexShrink: 0,
       borderRadius: raio ? `${raio}px ${raio}px 0 0` : undefined }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         {voltar && (
