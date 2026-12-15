@@ -31,6 +31,9 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
   const [desfazendo, setDesfazendo] = useState<string | null>(null)
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
+  // Acordeão (15/12/2026, pedido do Guilherme): fechado mostra só o saldo de
+  // bancos e dinheiro; tocar nele abre as contas.
+  const [aberto, setAberto] = useState(false)
 
   if (bancos.length === 0) return null
 
@@ -63,13 +66,27 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
   const verLancamentos = (contaId: string) =>
     navigate(contaId === CARTEIRA.id ? '/novo-lancamento?tipo=dinheiro' : `/novo-lancamento?tipo=banco&conta=${contaId}`)
 
+  const total = bancos.reduce((t, b) => t + b.calculado, 0)
+
   return (
     <Cartao>
       <TituloCartao icone="ti-building-bank" rotulo="Conferência do dia" direita={pendentes === 0
         ? <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>✓ conferido</Etiqueta>
-        : undefined}>
+        : <Etiqueta cor={COR.avisoTexto} fundo={COR.avisoFundo}>{pendentes === 1 ? '1 para conferir' : `${pendentes} para conferir`}</Etiqueta>}>
         Confira seus saldos
       </TituloCartao>
+      <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)} style={cabecalho}>
+        <span style={{ minWidth: 0, textAlign: 'left' }}>
+          <span style={{ display: 'block', fontSize: M.legenda, color: COR.textoSuave }}>
+            Saldo nos bancos e no dinheiro · {bancos.length === 1 ? '1 conta' : `${bancos.length} contas`}
+          </span>
+          <b style={{ fontSize: 20, color: total < 0 ? COR.erroTexto : COR.texto, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+            {mostrar(total, oculto)}
+          </b>
+        </span>
+        <i className={`ti ${aberto ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden style={{ fontSize: 22, color: COR.texto, flexShrink: 0 }} />
+      </button>
+      {aberto && <div style={{ marginTop: 8 }}>
       {pendentes > 0 && (
         <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: -4, marginBottom: 6, lineHeight: 1.45 }}>
           Abra o app do banco, conte o dinheiro e veja se o saldo de hoje é o mesmo daqui.
@@ -78,7 +95,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
 
       {bancos.map((s, i) => {
         const nome = nomeDe(s)
-        const aberto = editando === s.conta.id
+        const editandoEsta = editando === s.conta.id
         const explicar = explicando === s.conta.id
         const temDif = s.informado !== null && Math.abs(s.diferenca) >= 0.005
         const pede = s.pendente || s.aviso
@@ -91,7 +108,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
               legenda={temDif && !pede
                 ? <>No banco: <b style={{ color: COR.texto, fontSize: M.corpo, whiteSpace: 'nowrap' }}>{mostrar(s.informado!, oculto)}</b><br />No app: <span style={{ fontSize: M.corpo, whiteSpace: 'nowrap' }}>{mostrar(s.calculado, oculto)}</span></>
                 : <>No app: <b style={{ color: s.calculado < 0 ? COR.erroTexto : COR.texto, fontSize: M.corpo, whiteSpace: 'nowrap' }}>{mostrar(s.calculado, oculto)}</b></>}
-              direita={!pede && !aberto && !temDif && (s.conferidaHoje
+              direita={!pede && !editandoEsta && !temDif && (s.conferidaHoje
                 // Conferida hoje: tocar no selo oferece desfazer (05/11/2026, toque por engano).
                 ? <button type="button" aria-label={`Desfazer a conferência de ${nome}`} title="Tocou por engano? Desfazer"
                     onClick={() => setDesfazendo(desfazendo === s.conta.id ? null : s.conta.id)} style={seloBotao}>
@@ -99,7 +116,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
                   </button>
                 : <Etiqueta cor={COR.sucessoTexto} fundo={COR.sucessoFundo}>✓ confere</Etiqueta>)} />
 
-            {desfazendo === s.conta.id && !pede && !aberto && !temDif && s.conferidaHoje && (
+            {desfazendo === s.conta.id && !pede && !editandoEsta && !temDif && s.conferidaHoje && (
               <div style={{ ...botoes, alignItems: 'center' }}>
                 <span style={{ fontSize: M.legenda, color: COR.textoSuave }}>Tocou por engano?</span>
                 <Pilula forte onClick={() => desfazer(s.conta.id)}>Desfazer</Pilula>
@@ -107,7 +124,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
               </div>
             )}
 
-            {s.aviso && !aberto && !explicar && (
+            {s.aviso && !editandoEsta && !explicar && (
               <div style={{ padding: '0 0 8px 56px' }}>
                 <div style={{ fontSize: M.legenda, fontWeight: 600, color: COR.avisoTexto, background: COR.avisoFundo,
                   borderRadius: 10, padding: '6px 10px', lineHeight: 1.45 }}>
@@ -116,7 +133,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
               </div>
             )}
 
-            {pede && !aberto && !explicar && (
+            {pede && !editandoEsta && !explicar && (
               <div style={botoes}>
                 <Pilula forte onClick={() => confere(s.conta.id)}>Confere</Pilula>
                 <Pilula onClick={() => (s.naoMarcadas.length ? setExplicando(s.conta.id) : abrirCampo(s.conta.id))}>Está diferente</Pilula>
@@ -147,7 +164,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
               </div>
             )}
 
-            {!pede && !aberto && temDif && (
+            {!pede && !editandoEsta && temDif && (
               <div style={{ ...botoes, alignItems: 'center' }}>
                 <Etiqueta cor={COR.avisoTexto} fundo={COR.avisoFundo}>
                   {s.diferenca < 0 ? 'faltam' : 'sobram'} {oculto ? '••••' : fmt(Math.abs(s.diferenca))}
@@ -158,7 +175,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
               </div>
             )}
 
-            {aberto && (
+            {editandoEsta && (
               <div style={{ padding: '0 0 12px 56px' }}>
                 <label style={{ display: 'block', fontSize: M.legenda, color: COR.textoSuave, marginBottom: 6 }}>
                   {s.conta.id === CARTEIRA.id ? 'Quanto tem em dinheiro hoje?' : `Quanto tem no ${nome} hoje?`}
@@ -181,6 +198,7 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
           </div>
         )
       })}
+      </div>}
     </Cartao>
   )
 }
@@ -189,6 +207,12 @@ export default function ConferirSaldosCard({ deps, oculto }: { deps: Deps; ocult
 const seloBotao: CSSProperties = {
   border: 'none', background: 'none', padding: 0, minHeight: 44, display: 'inline-flex', alignItems: 'center',
   cursor: 'pointer', fontFamily: 'inherit',
+}
+
+const cabecalho: CSSProperties = {
+  width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+  border: `1px solid ${COR.borda}`, borderRadius: 12, background: '#f8fafc', padding: '10px 14px',
+  minHeight: 56, cursor: 'pointer', fontFamily: 'inherit',
 }
 
 const botoes: CSSProperties = { display: 'flex', gap: 8, padding: '0 0 12px 56px', flexWrap: 'wrap' }
