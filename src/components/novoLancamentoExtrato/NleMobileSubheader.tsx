@@ -3,7 +3,6 @@ import { COR, fmt, type DadosMes } from './NleShared'
 import { iconeDesenhado } from '../../utils/iconeDesenhado'
 import { textoConferido } from '../../utils/conferirSaldos'
 import { mascaraCentavos } from '../../utils/moeda'
-import { OndasTopo } from '../mobile/ui'
 import { FONTE_TITULO, numeroQueCabe } from '../mobile/estilo'
 
 type TabPrincipal = 'extrato' | 'cartao' | 'dinheiro' | 'consolidado'
@@ -65,9 +64,8 @@ export default function NleMobileSubheader({
           else setModalSaldo({contaId:contaIdEfetivo, banco:contaInfo?.banco??'', icone:contaInfo?.icone??'', cor:contaInfo?.cor??COR.azul, key:chaveAtual})
         }
         return (
-          <div style={{background:'var(--cx-azul-continua)',position:'relative',overflow:'hidden',
-            padding:'12px 16px 64px',flexShrink:0,marginBottom:4}}>
-            <OndasTopo />
+          <div style={{position:'relative',
+            padding:'12px 16px 16px',flexShrink:0,marginBottom:4}}>
             {tabPrincipal === 'extrato' && contasExtrato.length > 1 && (
               <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none' as never,marginBottom:12}}>
                 {contasExtrato.map(c => {

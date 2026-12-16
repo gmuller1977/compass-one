@@ -93,7 +93,7 @@ export default function NleHeader({
     // Sem banner (Resumo mensal), as ondas ficam aqui.
     const tipo = isConsolidado ? 'Resumo' : isCartao ? 'Cartão' : isDinheiro ? 'Dinheiro' : 'Banco'
     return (
-      <div style={{ background: '#070c18', color: '#fff', padding: isConsolidado ? '16px 28px 66px' : '16px 28px 4px',
+      <div style={{ background: isConsolidado ? '#070c18' : 'transparent', color: '#fff', padding: isConsolidado ? '16px 28px 66px' : '16px 28px 4px',
         flexShrink: 0, position: 'relative', overflow: isConsolidado ? 'hidden' : undefined }}>
         {isConsolidado && <OndasTopo />}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, position: 'relative' }}>
@@ -119,7 +119,7 @@ export default function NleHeader({
   // cima dele: o brilho do subcabeçalho também sobe e clareava a faixa das
   // abas, desenhando a emenda.
   return (
-    <div style={{background:'var(--cx-azul-inicio)',position:'relative',zIndex:1,
+    <div style={{position:'relative',zIndex:1,
       padding:'calc(14px + env(safe-area-inset-top)) 16px 4px',flexShrink:0}}>
       {/* Título e o mês com setas ao lado, como o ano no Planejamento (pedido
           do Guilherme em 13/10/2026: o mês ocupava uma linha inteira no meio

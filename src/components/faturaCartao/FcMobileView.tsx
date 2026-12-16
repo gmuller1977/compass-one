@@ -15,7 +15,6 @@ import { CalendarioMes } from '../CalendarioMes'
 import { lancLabelComGrupo } from './fcRotulo'
 import { IconeRedondo } from '../mobile/ui'
 import { M, FONTE_TITULO, FONTE_SITE } from '../mobile/estilo'
-import { OndasTopo } from '../mobile/ui'
 import { IconeCat } from '../IconeCat'
 import { BolinhaConferido, DesmarcarConferidas } from './FcConferir'
 import { BotaoMais } from '../novoLancamentoExtrato/NleExtratoMobile'
@@ -190,13 +189,12 @@ export default function FcMobileView({
     background: ativo ? '#fff' : 'rgba(255,255,255,.14)', color: ativo ? '#1e3a8a' : '#fff' })
 
   return (
-    <div style={{flex:'none',display:'flex',flexDirection:'column',background:M.fundo}}>
+    <div style={{flex:'none',display:'flex',flexDirection:'column'}}>
 
       {/* TOPO AZUL — continua o cabeçalho de Lançamentos: cartões em
           pílulas, o mês da fatura e o total dela em destaque. */}
-      <div style={{background:'var(--cx-azul-continua)',position:'relative',overflow:'hidden',fontFamily:FONTE_SITE,
-        padding:'12px 16px 64px',flexShrink:0}}>
-        <OndasTopo />
+      <div style={{position:'relative',fontFamily:FONTE_SITE,
+        padding:'12px 16px 16px',flexShrink:0}}>
         {contasCartao.length > 1 && (
           <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none' as const,marginBottom:12}}>
             {contasCartao.map(c => (
@@ -707,19 +705,19 @@ export default function FcMobileView({
               return (
               <section key={`${g.ac}-${g.mc}-${g.dc}`}>
                 <div style={{display:'flex',alignItems:'center',gap:8,padding:'0 4px 8px'}}>
-                  <span style={{fontFamily:FONTE_TITULO,fontSize:21,fontWeight:700,color:COR.texto,fontVariantNumeric:'tabular-nums'}}>
+                  <span style={{fontFamily:FONTE_TITULO,fontSize:21,fontWeight:700,color:'#fff',fontVariantNumeric:'tabular-nums'}}>
                     {String(g.dc).padStart(2,'0')}/{String(g.mc+1).padStart(2,'0')}{g.ac !== purchaseAno ? `/${g.ac}` : ''}
                   </span>
                   {/* Quebra a linha em vez de cortar ("domingo · 6 c…"), 28/11/2026. */}
-                  <span style={{fontSize:M.corpo,fontWeight:500,color:COR.textoSuave,flex:1,minWidth:0,lineHeight:1.25}}>
+                  <span style={{fontSize:M.corpo,fontWeight:500,color:'rgba(255,255,255,.8)',flex:1,minWidth:0,lineHeight:1.25}}>
                     {diaSemanaLongo(g.dc, g.mc, g.ac)}{g.itens.length > 0 ? ` · ${textoQtdCompras(g.itens.length)}` : ''}
                   </span>
                   {ehHoje && (
-                    <span style={{fontSize:12,fontWeight:800,padding:'2px 9px',borderRadius:999,background:COR.azul,color:'#fff'}}>Hoje</span>
+                    <span style={{fontSize:12,fontWeight:800,padding:'2px 9px',borderRadius:999,background:'#fff',color:'#0b2545'}}>Hoje</span>
                   )}
                   {g.itens.length > 0 && (
-                  <span style={{fontSize:M.legenda,color:COR.textoSuave,whiteSpace:'nowrap' as const,fontVariantNumeric:'tabular-nums'}}>
-                    total <b style={{color:COR.texto}}>{fmt(totalDia)}</b>
+                  <span style={{fontSize:M.legenda,color:'rgba(255,255,255,.8)',whiteSpace:'nowrap' as const,fontVariantNumeric:'tabular-nums'}}>
+                    total <b style={{color:'#fff'}}>{fmt(totalDia)}</b>
                   </span>
                   )}
                   <BotaoMais rotulo={`Lançar compra em ${g.dc}/${g.mc+1}`} onClick={() => novaNoDia(g.dc, g.mc, g.ac)} />

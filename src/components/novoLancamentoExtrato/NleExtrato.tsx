@@ -7,7 +7,6 @@ import {
 } from './NleShared'
 import NleExtratoMobile from './NleExtratoMobile'
 import type { DestinoTransferencia } from '../../utils/transferencia'
-import { M } from '../mobile/estilo'
 
 export type Props = {
   isMobile: boolean
@@ -261,8 +260,8 @@ export default function NleExtrato(props: Props) {
           const sf=saldosDia[totalDias]??saldoMes
           const positivo=sf>=0
           return(
-            <div style={{padding:'10px 16px 14px',flexShrink:0,background:M.fundo}}>
-              <div style={{borderRadius:18,boxShadow:'0 2px 14px rgba(15,40,120,.12)',
+            <div style={{padding:'10px 16px 14px',flexShrink:0}}>
+              <div style={{borderRadius:18,boxShadow:'0 2px 14px rgba(15,40,120,.12)',border:'1px solid rgba(255,255,255,.22)',
                 background:positivo?'var(--cx-azul)':'linear-gradient(135deg,#7f1d1d,#991b1b)'}}>
                 <div role="button" tabIndex={0} aria-expanded={memoriaAberta}
                   onClick={()=>setMemoriaAberta(v=>!v)}

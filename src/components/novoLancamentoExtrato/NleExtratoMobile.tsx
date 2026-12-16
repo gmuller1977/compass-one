@@ -148,17 +148,17 @@ export default function NleExtratoMobile({
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px 8px' }}>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                 {/* dd/mm: com a página rolando, o mês do topo sai da vista. */}
-                <span style={{ fontFamily: FONTE_TITULO, fontSize: 21, fontWeight: 700, color: COR.texto, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontFamily: FONTE_TITULO, fontSize: 21, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
                   {String(dia).padStart(2, '0')}/{String(mes + 1).padStart(2, '0')}
                 </span>
-                <span style={{ fontSize: M.corpo, fontWeight: 500, color: COR.textoSuave }}>{semana}</span>
+                <span style={{ fontSize: M.corpo, fontWeight: 500, color: 'rgba(255,255,255,.8)' }}>{semana}</span>
                 {ehHoje && (
-                  <span style={{ fontSize: 12, fontWeight: 800, padding: '2px 9px', borderRadius: 999, background: COR.azul, color: '#fff' }}>Hoje</span>
+                  <span style={{ fontSize: 12, fontWeight: 800, padding: '2px 9px', borderRadius: 999, background: '#fff', color: '#0b2545' }}>Hoje</span>
                 )}
               </div>
-              <span style={{ fontSize: M.legenda, color: COR.textoSuave, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: M.legenda, color: 'rgba(255,255,255,.8)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                 {diaFuturo ? 'previsto ' : 'saldo '}
-                <b style={{ color: saldoDia < 0 ? VERMELHO : COR.texto, fontWeight: 700 }}>{fmt(saldoDia)}</b>
+                <b style={{ color: '#fff', fontWeight: 700 }}>{fmt(saldoDia)}</b>
               </span>
               <BotaoMais rotulo={`Lançar no dia ${dia}`} onClick={() => novoNoDia(dia)} />
             </div>
@@ -320,7 +320,7 @@ export default function NleExtratoMobile({
 
       {/* O mês termina com — a mesma barra e a mesma memória de antes. No
           computador ela fica presa no pé da tela (NleExtrato). */}
-      {!desktop && <div style={{ borderRadius: M.raio, overflow: 'hidden', boxShadow: M.sombra,
+      {!desktop && <div style={{ borderRadius: M.raio, overflow: 'hidden', boxShadow: M.sombra, border: '1px solid rgba(255,255,255,.22)',
         background: sf < 0 ? 'linear-gradient(135deg,#7f1d1d,#991b1b)' : 'var(--cx-azul)' }}>
         <button onClick={() => setMemoriaAberta(v => !v)} aria-expanded={memoriaAberta} style={{
           width: '100%', padding: '18px', display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between',

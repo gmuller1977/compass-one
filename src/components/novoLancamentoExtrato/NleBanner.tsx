@@ -1,7 +1,6 @@
 import type { Conta } from '../../context/AppContext'
 import { fmt, NOMES_MESES } from './NleShared'
 import KpiCard from '../KpiCard'
-import { OndasTopo } from '../mobile/ui'
 import { iconeDesenhado } from '../../utils/iconeDesenhado'
 import { textoConferido } from '../../utils/conferirSaldos'
 import { valorNaMascara } from '../../utils/moeda'
@@ -71,8 +70,7 @@ export default function NleBanner({
   }
 
   return (
-    <div style={{ background: 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)', position: 'relative', overflow: 'hidden', padding: '10px 28px 58px', display: 'flex', alignItems: 'flex-start', flexShrink: 0, gap: 8 }}>
-      <OndasTopo />
+    <div style={{ position: 'relative', padding: '10px 28px 18px', display: 'flex', alignItems: 'flex-start', flexShrink: 0, gap: 8 }}>
 
       {/* Left: 4 stat boxes + bank selectors */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, position: 'relative' }}>

@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast'
 import { lancamentoAntesDoSaldo } from '../utils/saldoDesde'
 import type { DadosMes as ExtratoDadosMes } from '../context/AppContext'
 import {
-  COR, DADOS_MES_VAZIO,
+  DADOS_MES_VAZIO,
   diasNoMes, mesKey, fmt, parseBRL, parseDateFatura, dataCompraPadrao,
   type TipoLanc, type FormaPag, type Lancamento, type DadosMes,
 } from '../components/faturaCartao/FcShared'
@@ -776,7 +776,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
 
   // ── Desktop ─────────────────────────────────────────────────────────
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: COR.fundo }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <FcBanner
         contasCartao={contasCartao}
         contaId={contaId}

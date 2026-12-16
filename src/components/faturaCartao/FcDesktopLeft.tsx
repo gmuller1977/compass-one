@@ -79,7 +79,7 @@ export default function FcDesktopLeft({
           if (itens.length === 0) {
             if (programadas.length > 0) return null
             return (
-              <div style={{ textAlign: 'center', color: COR.textoSuave, padding: 40, fontSize: 13 }}>
+              <div style={{ textAlign: 'center', color: 'rgba(255,255,255,.8)', padding: 40, fontSize: 14 }}>
                 Nenhum lançamento nesta fatura.
               </div>
             )
@@ -103,14 +103,14 @@ export default function FcDesktopLeft({
             return (
             <section key={`${g.ac}-${g.mc}-${g.dc}`} style={{ marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px 8px' }}>
-                <span style={{ fontFamily: FONTE_TITULO, fontSize: 21, fontWeight: 700, color: COR.texto, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontFamily: FONTE_TITULO, fontSize: 21, fontWeight: 700, color: '#fff', fontVariantNumeric: 'tabular-nums' }}>
                   {String(g.dc).padStart(2, '0')}/{String(g.mc + 1).padStart(2, '0')}{g.ac !== purchaseAno ? `/${g.ac}` : ''}
                 </span>
-                <span style={{ fontSize: 15, fontWeight: 500, color: COR.textoSuave, flex: 1 }}>
+                <span style={{ fontSize: 15, fontWeight: 500, color: 'rgba(255,255,255,.8)', flex: 1 }}>
                   {diaSemanaLongo(g.dc, g.mc, g.ac)} · {textoQtdCompras(g.itens.length)}
                 </span>
-                <span style={{ fontSize: 13, color: COR.textoSuave, fontVariantNumeric: 'tabular-nums' }}>
-                  total <b style={{ color: COR.texto }}>{fmt(totalDia)}</b>
+                <span style={{ fontSize: 13, color: 'rgba(255,255,255,.8)', fontVariantNumeric: 'tabular-nums' }}>
+                  total <b style={{ color: '#fff' }}>{fmt(totalDia)}</b>
                 </span>
                 <BotaoMais rotulo={`Lançar compra em ${String(g.dc).padStart(2, '0')}/${String(g.mc + 1).padStart(2, '0')}`}
                   onClick={() => novaNoDia(g.dc, g.mc, g.ac)} />
