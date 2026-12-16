@@ -50,5 +50,5 @@ export function useMesQueFechou(deps: Deps) {
     ? <MesQueFechouDialog f={pendente} onFechar={() => setAberto(false)}
       onLembrarDepois={() => { lembrarDepois(); setAberto(false) }} onResolver={resolver} />
     : null
-  return { texto, aberto, abrir: () => setAberto(true), dialog }
+  return { texto, abrir: () => setAberto(true), dialog }
 }

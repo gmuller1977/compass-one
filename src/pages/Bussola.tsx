@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
+import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
 import BottomNav from '../components/BottomNav'
 import LembreteDiarioCard from '../components/LembreteDiario'
@@ -53,6 +54,7 @@ export default function Bussola() {
     () => bussolaDoMes({ deps, linhasSaida, categorias, usaPlanoNoMes }),
     [deps, linhasSaida, categorias, usaPlanoNoMes],
   )
+  const fechou = useMesQueFechou(deps)
 
   const [revisando, setRevisando] = useState(false)
   const [oculto, alternarOculto] = useValoresOcultos()
@@ -150,6 +152,7 @@ export default function Bussola() {
         <LembreteDiarioCard />
       </div>
 
+      {fechou.dialog}
       {revisando && (
         <RevisaoPlanoDialog acima={b.lancadoAcima} deps={deps} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />

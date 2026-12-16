@@ -11,6 +11,7 @@ import { STATUS_HERO, statusDoMes, type CompassStatus } from '../components/inic
 import { estadoDoMes, mensagemComComprasDeAntes, mensagemDaChegada, COR_MENSAGEM, COR_CHEGADA } from '../utils/mensagemDoMes'
 import { comprasDeAntesNoMes } from '../utils/primeiroPlano'
 import { useMesDaInicio } from '../components/inicio/useMesDaInicio'
+import { useMesQueFechou } from '../components/inicio/useMesQueFechou'
 import ContasAVencerCard from '../components/ContasAVencerCard'
 import ResumoTresPartes from '../components/inicio/ResumoTresPartes'
 import { MemoriaSaldo } from '../components/novoLancamentoExtrato/NleExtrato'
@@ -117,6 +118,8 @@ export default function Dashboard() {
     [totalEntradas, totalSaidas, temPlano, totalPrevS],
   )
 
+  // "Outubro fechou": o que vai se repetir entra no plano (utils/mesQueFechou).
+  const fechou = useMesQueFechou(deps)
 
   const [oculto, alternarOculto] = useValoresOcultos()
   const v = (n: number) => mostrar(n, oculto)
@@ -431,6 +434,7 @@ export default function Dashboard() {
         )}
       </div>
 
+      {fechou.dialog}
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={deps} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
