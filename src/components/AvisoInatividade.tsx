@@ -70,9 +70,9 @@ export default function AvisoInatividade({ bloquear = false }: { bloquear?: bool
     bloqueadoRef.current = false
     setBloqueado(false)
     // Destravar é abrir o app de novo (só existe no celular): saldo
-    // escondido e o Lançar na frente, como na abertura (19/11/2026).
+    // escondido e o Resumo na frente, como na abertura (15/12/2026; antes o Lançar).
     ocultarValores()
-    navigate('/lancar', { replace: true })
+    navigate('/', { replace: true })
   }
 
   useEffect(() => {
