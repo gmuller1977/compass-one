@@ -18,7 +18,7 @@ import { useAbrirAjuste } from './ajustePlanoContexto'
 import { MemoriaSaldo, ChipCenario } from '../novoLancamentoExtrato/NleExtrato'
 import type { CenarioPrevisao } from '../../utils/saldoConta'
 import { IconeCat } from '../IconeCat'
-import { BotaoOlho, OndasTopo, RotuloTopo } from '../mobile/ui'
+import { BotaoOlho, RotuloTopo } from '../mobile/ui'
 import { FONTE_SITE, FONTE_TITULO } from '../mobile/estilo'
 import { corDoIcone } from '../../utils/iconeDesenhado'
 
@@ -53,8 +53,6 @@ interface AcMobileViewProps {
   saldoPlanejado: number | null
   /** Com quanto o mês abriu (o Saldo inicial do computador). */
   saldoInicial: number
-  /** A frase "você está economizando" do computador; null sem plano. */
-  fraseEconomia: React.ReactNode
   /** A frase embaixo do realizado, a mesma do computador. */
   subRealizado: string
   resumo: ResumoRadar | null
@@ -79,7 +77,7 @@ export default function AcMobileView({
   totalPrevE, totalPrevS, totalRealE, totalRealS, percJulgadoE, percJulgadoS,
   categorias, cartaoNomes,
   abertos, toggleAberto, navigate,
-  saldoAtual, saldoPrevisto, saldoPlanejado, subRealizado, saldoInicial, fraseEconomia,
+  saldoAtual, saldoPrevisto, saldoPlanejado, subRealizado, saldoInicial,
   memoria, cenario, onCenario, lancadoAcima, onRevisar, simples, titulo,
 }: AcMobileViewProps) {
   const abrirAjuste = useAbrirAjuste()
@@ -414,14 +412,13 @@ export default function AcMobileView({
     // conteúdo num filho flex:1 rolável — sem minHeight:0 o filho crescia do
     // tamanho do conteúdo, a caixa cortava e nada rolava (relatado pelo
     // Guilherme em 10/10/2026).
-    <div style={{ minHeight:'100vh', background:'#f2f5fc', fontFamily:FONTE_SITE }}>
+    <div style={{ minHeight:'100vh', background:'var(--cx-azul)', backgroundAttachment:'fixed', fontFamily:FONTE_SITE }}>
 
       {/* Topo azul, no desenho da Bússola (redesenho de 10/10/2026): o mês
           com setas, o saldo de hoje grande, e as duas barras do mês com
           letra legível. A faixa branca "Quanto tenho" e a marca saíram. */}
-      <div style={{ background:'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)', position:'relative', overflow:'hidden',
-        padding:'calc(16px + env(safe-area-inset-top)) 20px 66px', flexShrink:0 }}>
-        <OndasTopo />
+      <div style={{ position:'relative',
+        padding:'calc(16px + env(safe-area-inset-top)) 20px 8px', flexShrink:0 }}>
         <div style={{ position:'relative' }}>
         {/* Título e o mês com setas ao lado, como Lançamentos e o ano no
             Planejamento (pedido do Guilherme em 13/10/2026). */}
@@ -450,23 +447,14 @@ export default function AcMobileView({
             os três saldos numa caixa, a frase do quanto está economizando no
             plano, e "Ver detalhes" com o "Mês termina com" e receitas e
             despesas. Cabe −R$ 999.999,99 em 375px (a letra encolhe, cqi). */}
-        {fraseEconomia && (
-          <div style={{ marginTop:18, fontSize:15, color:'#fff', display:'flex', alignItems:'center', gap:8, lineHeight:1.35 }}>
-            <i className="ti ti-pig-money" aria-hidden style={{ fontSize:20, flexShrink:0 }} />{fraseEconomia}
-          </div>
-        )}
         <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
           style={{ marginTop:12, background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
             fontFamily:'inherit', fontSize:14, fontWeight:600, padding:'8px 16px', display:'inline-flex', alignItems:'center', gap:6, minHeight:40 }}>
           {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
           <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
         </button>
-        {/* O passado por categoria mora no Histórico (09/12/2026), como no computador. */}
-        <button type="button" onClick={() => navigate('/historico')}
-          style={{ marginTop:12, marginLeft:8, background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
-            fontFamily:'inherit', fontSize:14, fontWeight:600, padding:'8px 16px', display:'inline-flex', alignItems:'center', gap:6, minHeight:40 }}>
-          <i className="ti ti-history" aria-hidden />Ver meses anteriores
-        </button>
+        {/* A frase "No total, você está economizando" e o "Ver meses
+            anteriores" saíram (16/12/2026, pedido do Guilherme). */}
         {detalhes && (<>
         {/* Os três saldos moram dentro do "Ver detalhes" (21/11/2026,
             Guilherme: "no celular, os 3 cards podem ficar dentro do ver
@@ -565,7 +553,7 @@ export default function AcMobileView({
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
                 padding:'6px 4px 0' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-                  <span style={{ fontSize:19, fontWeight:800, color:COR.texto }}>Receitas</span>
+                  <span style={{ fontSize:19, fontWeight:800, color:'#fff' }}>Receitas</span>
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:2 }}>
                   <span style={{ fontSize:13, fontWeight:700, padding:'4px 10px', borderRadius:999,
@@ -586,7 +574,7 @@ export default function AcMobileView({
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
                 padding:'6px 4px 0' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-                  <span style={{ fontSize:19, fontWeight:800, color:COR.texto }}>Despesas</span>
+                  <span style={{ fontSize:19, fontWeight:800, color:'#fff' }}>Despesas</span>
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:2 }}>
                   <span style={{ fontSize:13, fontWeight:700, padding:'4px 10px', borderRadius:999,

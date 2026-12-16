@@ -139,7 +139,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
 
   return (
     <section style={{ display: 'grid', gap: 10 }}>
-      <h2 style={{ margin: '4px 4px 0', fontSize: 19, fontWeight: 800, color: '#0b2545' }}>{titulo}</h2>
+      <h2 style={{ margin: '4px 4px 0', fontSize: 19, fontWeight: 800, color: '#fff' }}>{titulo}</h2>
       <div ref={setGrade} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN}px, 1fr))`, gap: 12 }}>
         {lista.map((c, i) => {
           const isEntrada = c.tipo === 'entrada'
@@ -156,7 +156,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
           const suave = est ? 'rgba(255,255,255,0.78)' : '#475569'
           return (
             <div key={c.grupo} style={{ order: est ? inicioDaLinha * 2 - 1 : i * 2, gridColumn: est ? '1 / -1' : undefined, minWidth: 0,
-              background: est ? 'var(--cx-azul)' : '#fff', borderRadius: 18, border: BORDA[tv.estado], overflow: 'hidden',
+              background: est ? 'var(--cx-azul)' : '#fff', borderRadius: 18, border: est ? '1px solid rgba(255,255,255,.35)' : BORDA[tv.estado], overflow: 'hidden',
               boxShadow: est ? '0 4px 18px rgba(15,40,120,.22)' : '0 2px 14px rgba(15,40,120,.08)' }}>
               <button type="button" onClick={() => setAberto(v => v === c.grupo ? null : c.grupo)} aria-expanded={est}
                 style={{ all: 'unset', boxSizing: 'border-box', display: 'block', width: '100%', padding: '12px 12px 14px', cursor: 'pointer' }}>

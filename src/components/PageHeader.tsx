@@ -76,16 +76,18 @@ type Props = {
   fundo?: string
   /** Link de volta acima do rótulo, no modo `site` ("‹ Configurações"). */
   voltar?: { texto: string; onClick: () => void }
+  /** No modo `site`, sem fundo nem ondas: a página já é toda azul (Radar, 16/12/2026). */
+  semFundo?: boolean
 }
 
-export default function PageHeader({ icon, breadcrumb, title, subtitle, rightContent, mb = 20, ajuda, children, site, rotulo, fundo, voltar }: Props) {
+export default function PageHeader({ icon, breadcrumb, title, subtitle, rightContent, mb = 20, ajuda, children, site, rotulo, fundo, voltar, semFundo }: Props) {
   const isMobile = useIsMobile()
 
   if (site) return (
     <div style={{
-      background: 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)',
+      background: semFundo ? 'transparent' : 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)',
       position: 'relative', overflow: 'hidden', color: '#fff',
-      padding: isMobile ? '14px 16px 62px' : '18px 28px 66px',
+      padding: isMobile ? `14px 16px ${semFundo ? 16 : 62}px` : `18px 28px ${semFundo ? 18 : 66}px`,
       marginBottom: mb,
     }}>
       <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
@@ -108,7 +110,7 @@ export default function PageHeader({ icon, breadcrumb, title, subtitle, rightCon
         )}
       </div>
       <div style={{ position: 'relative' }}>{children}</div>
-      <OndasTopo fundo={fundo} />
+      {!semFundo && <OndasTopo fundo={fundo} />}
     </div>
   )
 

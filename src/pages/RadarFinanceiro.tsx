@@ -6,7 +6,7 @@ import type { DadosMes } from '../context/AppContext'
 import AppHeader from '../components/AppHeader'
 import { BotaoOlho } from '../components/mobile/ui'
 import PageHeader from '../components/PageHeader'
-import { M, ROTULO_TOPO, FONTE_SITE, FONTE_TITULO } from '../components/mobile/estilo'
+import { ROTULO_TOPO, FONTE_SITE, FONTE_TITULO } from '../components/mobile/estilo'
 import SeletorMesAno from '../components/SeletorMesAno'
 import { construirRealizadoMes } from '../utils/realizadoMes'
 import { saldoBancosEDinheiro, detalharMes, memoriaDoRadar } from '../utils/saldoConta'
@@ -30,7 +30,6 @@ import { ForaDoMesContexto } from '../components/acompanhamento/foraDoMesContext
 import { idsQueNaoOcorrem } from '../utils/fixasDoMes'
 import AjustePlanoRadar, { type AjusteAberto } from '../components/acompanhamento/AjustePlanoRadar'
 import { useLarguraMenorQue } from '../utils/larguraTela'
-import { balancoDoPlano } from '../utils/balancoDoPlano'
 import { previstoDoAno } from '../components/planejamento/previstoDoAno'
 
 function useIsMobile() {
@@ -201,15 +200,6 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
   const subRealizado = saldoPlanejado !== null && mesFechado ? diferencaDoPlano(saldoAtual, saldoPlanejado)
     : !ritmo && resumo ? `${resumo.titulo}${resumo.detalhe ? ` · ${resumo.detalhe}` : ''}` : 'o que já aconteceu'
 
-  // A frase do "Plano do mês" da Início, sobre as mesmas linhas
-  // (balancoDoPlano): quanto os grupos ainda estão abaixo do plano menos o
-  // quanto passaram. Sem plano de despesa no mês, nada (o Radar não julga).
-  const balanco = useMemo(() => (dadosAno ? balancoDoPlano(linhasSaida, categorias) : null), [dadosAno, linhasSaida, categorias])
-  const fraseEconomia = !balanco ? null
-    : balanco.diferenca > 0.005 ? <span>No total, você {mesFechado ? 'economizou' : 'está economizando'} <b>{fmt(balanco.diferenca)}</b> no plano</span>
-    : balanco.diferenca < -0.005 ? <span>No total, você {mesFechado ? 'gastou' : 'está gastando'} <b>{fmt(-balanco.diferenca)}</b> a mais do que o plano</span>
-    : <span>No total, está exatamente no plano</span>
-
   const perc = (real: number, prev: number) => (prev > 0 ? real / prev : null)
   const percE = perc(julgE.real, julgE.prev)
   const percS = perc(julgS.real, julgS.prev)
@@ -300,7 +290,6 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
         saldoPlanejado={saldoPlanejado}
         subRealizado={subRealizado}
         saldoInicial={saldoInicial}
-        fraseEconomia={fraseEconomia}
         resumo={resumo}
         memoria={memoria}
         cenario={cenarioPrevisao}
@@ -324,8 +313,9 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
   }
 
   return (
-    <div style={{height:'100vh',display:'flex',flexDirection:'column',overflow:'hidden',background:M.fundo,
-      fontFamily:FONTE_SITE}}>
+    <div style={{height:'100vh',display:'flex',flexDirection:'column',overflow:'hidden',
+      // Fundo todo azul, como o Resumo e Lançamentos (16/12/2026, pedido do Guilherme).
+      background:'var(--cx-azul)',backgroundAttachment:'fixed',fontFamily:FONTE_SITE}}>
       <AppHeader currentPath={pathname} />
 
       {/* CONTEÚDO */}
@@ -339,10 +329,11 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
       <div style={{ flexShrink: 0, margin: '-16px -24px 0' }}>
         <PageHeader
           site
+          semFundo
           icon="ti-radar-2"
           rotulo="Acompanhamento do mês"
           ajuda="radar"
-          title={simples ? 'Radar 2' : 'Radar financeiro'}
+          title={painel ? 'Radar' : simples ? 'Radar 2' : 'Radar financeiro'}
           mb={0}
           rightContent={
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -385,16 +376,9 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
             ))}
           </div>
           <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 16, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
-              {fraseEconomia && <><i className="ti ti-pig-money" aria-hidden style={{ fontSize: 20 }} />{fraseEconomia}</>}
-            </div>
+            {/* A frase "No total, você está economizando" e o "Ver meses
+                anteriores" saíram (16/12/2026, pedido do Guilherme). */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {/* O passado por categoria mora no Histórico (09/12/2026). */}
-              <button type="button" onClick={() => navigate('/historico')}
-                style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
-                  fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <i className="ti ti-history" aria-hidden />Ver meses anteriores
-              </button>
               <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
                 style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
                   fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
