@@ -13,8 +13,7 @@ import { cadastroDaLinha, type LinhaDoMes } from '../components/acompanhamento/e
  * Categoria SEM plano NÃO entra: sem plano não há o que estourar, e o Radar
  * só mostra o realizado dela (C2, decisão do Guilherme em 19/10/2026). Antes
  * entrava marcada "sem plano", e o mês da chegada, ainda sem plano de dia a
- * dia, virava uma lista de estouros e de pedidos de motivo. O que se repete
- * vira plano no "fechou" da Início (mesQueFechou).
+ * dia, virava uma lista de estouros e de pedidos de motivo.
  *
  * Ordem: pelo excesso em reais, do maior para o menor. É o que pesa no
  * saldo; o percentual vai ao lado.

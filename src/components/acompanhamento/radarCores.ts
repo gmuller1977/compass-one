@@ -166,8 +166,7 @@ export function destaqueRadar(prev: number, real: number, isEntrada: boolean,
   // Sem plano não há o que julgar: mostra só o realizado, sem "passou" nem
   // vermelho. Decisão do Guilherme em 19/10/2026 (análise da chegada v3, C2):
   // "ele não deve julgar porque não tem plano, somente mostrar o total
-  // realizado". No fim do mês, o "fechou" da Início (mesQueFechou) oferece
-  // esse total como plano do mês seguinte.
+  // realizado".
   // Despesa sem plano e com gasto diz "Passou do plano" (05/11/2026, pedido
   // do Guilherme), com o gasto embaixo; sem planejamento nenhum, "Sem
   // planejamento" (era "Sem lançamentos"). A cor segue neutra.
