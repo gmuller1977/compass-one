@@ -6,7 +6,7 @@ import EmptyState from '../EmptyState'
 import BottomNav from '../BottomNav'
 import { COR, MESES_FULL, fmt, type Lanc, type CatReal } from './AcShared'
 import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
-import RevisaoPlanoFaixa from './RevisaoPlanoFaixa'
+import { BotaoRevisarPlano } from './RevisaoPlanoFaixa'
 import type { ResumoRadar } from '../../utils/resumoRadar'
 import type { LancadoAcima } from '../../utils/lancadoAcimaDoPlano'
 import { AnelGrupo } from './EvolucaoGrupo'
@@ -449,12 +449,15 @@ export default function AcMobileView({
           <SaldosEmBotoes key={`${ano}-${mes}`} mes={mes} ano={ano} saldoInicial={saldoInicial} saldoPlanejado={saldoPlanejado}
             saldoAtual={saldoReal} saldoPrevisto={saldoPrev} memoria={memoria} cenario={cenario} onCenario={onCenario} tamanho={34} />
         </div>
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginTop:12 }}>
         <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
-          style={{ marginTop:12, background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
+          style={{ background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
             fontFamily:'inherit', fontSize:14, fontWeight:600, padding:'8px 16px', display:'inline-flex', alignItems:'center', gap:6, minHeight:40 }}>
           Receitas e despesas
           <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
         </button>
+        {dadosAno && <BotaoRevisarPlano acima={lancadoAcima} onRevisar={onRevisar} />}
+        </div>
         {detalhes && (<>
         <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:18 }}>
           {([
@@ -499,7 +502,6 @@ export default function AcMobileView({
           />
         ) : (<>
           {/* A frase "Ainda dá para gastar" saiu (06/11/2026, pedido do Guilherme), como no computador. */}
-          <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={onRevisar} />
           {simples ? simples : <>
           {(dadosAno.entradas ?? []).length > 0 && (
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>

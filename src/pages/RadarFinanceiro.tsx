@@ -20,7 +20,7 @@ import EvolucaoGrupo, { CategoriasDoGrupo } from '../components/acompanhamento/E
 import { GradeSimples, type CartaoDoRadar } from '../components/acompanhamento/RadarSimples'
 import { GradePainel } from '../components/acompanhamento/RadarPainel'
 import RadarDetalheContas from '../components/acompanhamento/RadarDetalheContas'
-import RevisaoPlanoFaixa from '../components/acompanhamento/RevisaoPlanoFaixa'
+import { BotaoRevisarPlano } from '../components/acompanhamento/RevisaoPlanoFaixa'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
 import { lancadoAcimaDoPlano } from '../utils/lancadoAcimaDoPlano'
 import { resumoDoMes } from '../utils/resumoRadar'
@@ -362,6 +362,7 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
               Receitas e despesas
               <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
             </button>
+            {dadosAno && <BotaoRevisarPlano acima={lancadoAcima} onRevisar={() => setRevisando(true)} />}
           </div>
           {detalhes && (
             <div style={{ marginTop: 12, display: 'grid', gap: 12 }}>
@@ -405,7 +406,6 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
         ) : (
           <ForaDoMesContexto.Provider value={foraDoMes}>
           <AjustePlanoContexto.Provider value={setAjuste}>
-            <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={() => setRevisando(true)} />
             {/* O cardápio: um cartão por grupo, receitas e depois despesas, numa
                 grade, na ordem de sempre: abrir não move cartão nenhum. */}
             {/* stretch: na mesma linha os cartões têm a mesma altura, mesmo o
