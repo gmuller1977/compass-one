@@ -10,9 +10,9 @@ import { ROTULO_TOPO, FONTE_SITE, FONTE_TITULO } from '../components/mobile/esti
 import SeletorMesAno from '../components/SeletorMesAno'
 import { construirRealizadoMes } from '../utils/realizadoMes'
 import { saldoBancosEDinheiro, detalharMes, memoriaDoRadar } from '../utils/saldoConta'
-import { MemoriaSaldo, ChipCenario } from '../components/novoLancamentoExtrato/NleExtrato'
+import SaldosEmBotoes from '../components/acompanhamento/SaldosEmBotoes'
 import EmptyState from '../components/EmptyState'
-import { fmt, MESES_FULL, diasNoMes } from '../components/acompanhamento/AcShared'
+import { fmt, diasNoMes } from '../components/acompanhamento/AcShared'
 import { NUMERO_NO_AZUL, totaisJulgados } from '../components/acompanhamento/radarCores'
 import { nomesDeCartao, gruposDoRadar, totaisDoMes, buildAllCats } from '../components/acompanhamento/evolucaoCalcs'
 import AcMobileView from '../components/acompanhamento/AcMobileView'
@@ -64,7 +64,6 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
     return () => ro.disconnect()
   }, [grade])
   const [detalhes, setDetalhes] = useState(false)
-  const [memoriaAberta, setMemoriaAberta] = useState(false)
 
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -351,41 +350,18 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
               da Início). Receitas, despesas, o "Mês termina com" com o
               cálculo e o saldo por conta ficam em "Ver detalhes". Cada número
               cabe −R$ 999.999,99 (a letra encolhe pela largura, cqi). */}
-          <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
-            {([
-              { ic: 'ti-flag', rot: 'Saldo inicial', sub: `${MESES_FULL[mes]} começou com`, v: saldoInicial as number | null, pe: 'em bancos e dinheiro' },
-              { ic: 'ti-calendar-stats', rot: 'Saldo final planejado', sub: `${MESES_FULL[mes]} termina com`, v: saldoPlanejado, pe: 'se o plano se cumprir' },
-              { ic: 'ti-wallet', rot: 'Saldo realizado', sub: ehMesCorrente ? 'Hoje no banco e no dinheiro' : `No fim de ${MESES_FULL[mes].toLowerCase()}`, v: saldoAtual as number | null, pe: subRealizado },
-            ]).map(k => (
-              <button key={k.rot} type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
-                style={{ background: 'rgba(255,255,255,.12)', borderRadius: 14, border: '1px solid rgba(255,255,255,.16)',
-                  padding: '14px 18px', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', minWidth: 0,
-                  color: '#fff', containerType: 'inline-size' }}>
-                <div style={{ fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <i className={`ti ${k.ic}`} aria-hidden style={{ fontSize: 17 }} />{k.rot}
-                </div>
-                <div style={{ fontSize: 13, color: ROTULO_TOPO }}>{k.sub}</div>
-                {k.v === null ? (
-                  <div style={{ fontSize: 18, fontWeight: 600, margin: '8px 0 4px' }}>Sem plano neste mês</div>
-                ) : (
-                  <div style={{ fontFamily: FONTE_TITULO, fontSize: 'min(40px, calc(100cqi / 9.5))', fontWeight: 700, lineHeight: 1.15,
-                    color: NUMERO_NO_AZUL, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{fmt(k.v)}</div>
-                )}
-                <div style={{ fontSize: 13, color: ROTULO_TOPO, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.pe}</div>
-              </button>
-            ))}
+          <div style={{ marginTop: 16, maxWidth: 620 }}>
+            <SaldosEmBotoes key={`${ano}-${mes}`} mes={mes} ano={ano} saldoInicial={saldoInicial} saldoPlanejado={saldoPlanejado}
+              saldoAtual={saldoAtual} saldoPrevisto={saldoPrevisto} memoria={memoria}
+              cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />
           </div>
-          <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            {/* A frase "No total, você está economizando" e o "Ver meses
-                anteriores" saíram (16/12/2026, pedido do Guilherme). */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
-                style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
-                  fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
-                <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
-              </button>
-            </div>
+          <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
+              style={{ background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
+                fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
+              Receitas e despesas
+              <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
+            </button>
           </div>
           {detalhes && (
             <div style={{ marginTop: 12, display: 'grid', gap: 12 }}>
@@ -406,29 +382,6 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
                     </div>
                   </div>
                 ))}
-              </div>
-              {/* "Mês termina com": o que já aconteceu + o que falta do plano,
-                  com a memória de cálculo. A barra do pé da tela saiu. */}
-              <div style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid rgba(255,255,255,.16)',
-                background: saldoPrevisto >= 0 ? 'rgba(255,255,255,.12)' : 'linear-gradient(135deg,#7f1d1d,#991b1b)' }}>
-                <button type="button" aria-expanded={memoriaAberta} onClick={() => setMemoriaAberta(v => !v)}
-                  style={{ width: '100%', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    gap: 12, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: '#fff', background: 'none', border: 'none' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 700 }}>Mês termina com</div>
-                    <div style={{ fontSize: 13, color: 'rgba(255,255,255,.85)', display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, flexWrap: 'wrap' }}>
-                      <span>o que já aconteceu + o que ainda falta do plano</span>
-                      <span style={{ textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 600 }}>{memoriaAberta ? 'ocultar cálculo' : 'ver cálculo'}</span>
-                      <ChipCenario cenario={cenarioPrevisao} />
-                    </div>
-                  </div>
-                  <span style={{ fontFamily: FONTE_TITULO, fontSize: 30, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
-                    color: NUMERO_NO_AZUL }}>{fmt(saldoPrevisto)}</span>
-                </button>
-                {memoriaAberta && (
-                  <MemoriaSaldo m={memoria} positivo={saldoPrevisto >= 0}
-                    cenario={cenarioPrevisao} onCenario={setCenarioPrevisao} />
-                )}
               </div>
             </div>
           )}

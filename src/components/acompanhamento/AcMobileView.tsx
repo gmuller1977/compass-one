@@ -15,7 +15,8 @@ import TabelaPlano from './TabelaPlano'
 import { colunasBase, partesDoDestaque } from './radarCores'
 import { useForaDoMes } from './foraDoMesContexto'
 import { useAbrirAjuste } from './ajustePlanoContexto'
-import { MemoriaSaldo, ChipCenario } from '../novoLancamentoExtrato/NleExtrato'
+import SaldosEmBotoes from './SaldosEmBotoes'
+import type { Memoria } from '../novoLancamentoExtrato/NleShared'
 import type { CenarioPrevisao } from '../../utils/saldoConta'
 import { IconeCat } from '../IconeCat'
 import { BotaoOlho, RotuloTopo } from '../mobile/ui'
@@ -57,7 +58,7 @@ interface AcMobileViewProps {
   subRealizado: string
   resumo: ResumoRadar | null
   /** A memória de cálculo do saldo final previsto — a mesma do rodapé do Radar. */
-  memoria: React.ComponentProps<typeof MemoriaSaldo>['m']
+  memoria: Memoria
   cenario: CenarioPrevisao
   onCenario: (c: CenarioPrevisao) => void
   /** Já lançado acima do plano dos próximos meses, e o botão da revisão. */
@@ -71,21 +72,18 @@ interface AcMobileViewProps {
 
 export default function AcMobileView({
   mes, ano, setMes, setAno,
-  totalDias, dadosAno,
+  dadosAno,
   gruposEntrada, gruposSaida,
   entradasMap, saidasMap,
   totalPrevE, totalPrevS, totalRealE, totalRealS, percJulgadoE, percJulgadoS,
   categorias, cartaoNomes,
   abertos, toggleAberto, navigate,
-  saldoAtual, saldoPrevisto, saldoPlanejado, subRealizado, saldoInicial,
+  saldoAtual, saldoPrevisto, saldoPlanejado, saldoInicial,
   memoria, cenario, onCenario, lancadoAcima, onRevisar, simples, titulo,
 }: AcMobileViewProps) {
   const abrirAjuste = useAbrirAjuste()
   const foraDoMesIds = useForaDoMes()
-  const [memoriaAberta, setMemoriaAberta] = useState(false)
   const [detalhes, setDetalhes] = useState(false)
-  const diaHoje   = new Date().getDate()
-  const ehMesAtual = ano === new Date().getFullYear() && mes === new Date().getMonth()
   // "Quanto tenho" é o saldo das contas (bancos + dinheiro) e o previsto é o
   // fechamento da memória de cálculo — os números do Radar no computador.
   // Antes eram receitas − despesas do mês, realizadas e planejadas, que não
@@ -447,62 +445,17 @@ export default function AcMobileView({
             os três saldos numa caixa, a frase do quanto está economizando no
             plano, e "Ver detalhes" com o "Mês termina com" e receitas e
             despesas. Cabe −R$ 999.999,99 em 375px (a letra encolhe, cqi). */}
+        <div style={{ marginTop:16 }}>
+          <SaldosEmBotoes key={`${ano}-${mes}`} mes={mes} ano={ano} saldoInicial={saldoInicial} saldoPlanejado={saldoPlanejado}
+            saldoAtual={saldoReal} saldoPrevisto={saldoPrev} memoria={memoria} cenario={cenario} onCenario={onCenario} tamanho={34} />
+        </div>
         <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
           style={{ marginTop:12, background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
             fontFamily:'inherit', fontSize:14, fontWeight:600, padding:'8px 16px', display:'inline-flex', alignItems:'center', gap:6, minHeight:40 }}>
-          {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
+          Receitas e despesas
           <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
         </button>
-        {/* A frase "No total, você está economizando" e o "Ver meses
-            anteriores" saíram (16/12/2026, pedido do Guilherme). */}
         {detalhes && (<>
-        {/* Os três saldos moram dentro do "Ver detalhes" (21/11/2026,
-            Guilherme: "no celular, os 3 cards podem ficar dentro do ver
-            detalhes"). O computador segue com eles à vista. */}
-        <div style={{ ...CAIXA_TOPO, padding:'4px 14px', marginTop:12 }}>
-          {([
-            ['ti-flag', 'Saldo inicial', `${MESES_FULL[mes]} começou com`, saldoInicial],
-            ['ti-calendar-stats', 'Saldo final planejado', 'se o plano se cumprir', saldoPlanejado],
-            ['ti-wallet', 'Saldo realizado', ehMesAtual ? `Hoje · dia ${diaHoje} de ${totalDias}` : subRealizado, saldoReal],
-          ] as [string, string, string, number | null][]).map(([ic, rot, sub, v], i) => (
-            <div key={rot} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 0', containerType:'inline-size',
-              borderTop: i ? '1px solid rgba(255,255,255,.16)' : 'none' }}>
-              <div style={{ minWidth:0, flex:1 }}>
-                <div style={{ fontSize:14, fontWeight:700, color:'#fff', display:'flex', alignItems:'center', gap:5, whiteSpace:'nowrap', overflow:'hidden' }}>
-                  <i className={`ti ${ic}`} aria-hidden style={{ fontSize:16, flexShrink:0 }} /><span style={{ overflow:'hidden', textOverflow:'ellipsis' }}>{rot}</span>
-                </div>
-                <div style={{ fontSize:12, color:'rgba(255,255,255,.75)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{sub}</div>
-              </div>
-              {v === null
-                ? <div style={{ fontSize:14, fontWeight:600, color:'#fff', textAlign:'right' }}>Sem plano neste mês</div>
-                : <div style={{ fontFamily:FONTE_TITULO, fontSize:'min(28px, calc(100cqi / 17))', fontWeight:700, fontVariantNumeric:'tabular-nums',
-                    whiteSpace:'nowrap', color:'#fff', flexShrink:0 }}>{fmt(v)}</div>}
-            </div>
-          ))}
-        </div>
-        <button onClick={() => setMemoriaAberta(v => !v)} aria-expanded={memoriaAberta} style={{
-          ...CAIXA_TOPO, width:'100%', marginTop: 12, cursor:'pointer', fontFamily:'inherit', textAlign:'left',
-          display:'flex', alignItems:'center', justifyContent:'space-between', gap:10,
-          ...(saldoPrev < 0 ? { background:'linear-gradient(135deg,#7f1d1d,#991b1b)', borderColor:'rgba(255,255,255,.3)' } : {}),
-        }}>
-          <div style={{ minWidth:0 }}>
-            <div style={{ fontSize:14, color:'#fff', fontWeight:700 }}>Mês termina com</div>
-            <div style={{ fontSize:12, color:'rgba(255,255,255,.85)', marginTop:2, lineHeight:1.3 }}>o que já aconteceu + o que ainda falta do plano</div>
-            <div style={{ fontSize:12, color:'rgba(255,255,255,.85)', display:'flex', alignItems:'center', gap:6, flexWrap:'wrap', marginTop:4 }}>
-              <span style={{ textDecoration:'underline', textUnderlineOffset:3, fontWeight:600 }}>{memoriaAberta ? 'ocultar cálculo' : 'ver cálculo'}</span>
-              <ChipCenario cenario={cenario} />
-            </div>
-          </div>
-          <div style={{ fontSize:22, fontWeight:800, letterSpacing:'-.02em', fontVariantNumeric:'tabular-nums', whiteSpace:'nowrap', color:'#fff' }}>
-            {fmt(saldoPrev)}
-          </div>
-        </button>
-        {memoriaAberta && (
-          <div style={{ marginTop:10, borderRadius:16, overflow:'hidden' }}>
-            <MemoriaSaldo m={memoria} positivo={saldoPrev >= 0} cenario={cenario} onCenario={onCenario} />
-          </div>
-        )}
-
         <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:18 }}>
           {([
             // Receitas e Despesas, nas cores do "Resumo do mês" da Início: verde
@@ -597,10 +550,6 @@ export default function AcMobileView({
     </div>
   )
 }
-
-/** Caixas do topo, no modelo da caixa do saldo final previsto da Início. */
-const CAIXA_TOPO = { background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.16)', borderRadius:16,
-  padding:'12px 14px', minWidth:0, color:'#fff' } as const
 
 /** Como o BTN_ANO do Planejamento do celular. */
 const SETA = { width:40, height:40, borderRadius:'50%', border:'none', background:'rgba(255,255,255,.15)',
