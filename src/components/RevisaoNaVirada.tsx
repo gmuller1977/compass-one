@@ -8,6 +8,7 @@ import { jaViu, marcarVisto } from '../utils/vistoNaConta'
 import { COR } from '../utils/cores'
 import ModalTopo from './ModalTopo'
 import RevisaoPlanoDialog from './acompanhamento/RevisaoPlanoDialog'
+import { useMesQueFechou } from './inicio/useMesQueFechou'
 
 /**
  * Na virada do mês, a revisão do plano abre sozinha (16/12/2026, pedido do
@@ -18,6 +19,10 @@ import RevisaoPlanoDialog from './acompanhamento/RevisaoPlanoDialog'
  * o que revisar (lancadoAcimaDoPlano, a mesma lista do botão do Radar), e só
  * para o administrador, que é quem grava plano.
  */
+// "[Mês] fechou" abre uma vez por abertura do app (fechar no ✕ não grava nada;
+// "Lembrar depois" e o resolvido seguem as regras de useMesQueFechou).
+let fechouJaAbriu = false
+
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const chaveMes = () => { const d = new Date(); return `revisao-virada:${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 const chaveAdiado = (uid: string) => `compass:revisao-virada-adiada:${uid}`
@@ -35,6 +40,16 @@ export default function RevisaoNaVirada() {
     extratoData: extratoData as Record<string, DadosMes>, faturaData: faturaData as Deps['faturaData'],
     contas, categorias, planos, saldoInicialDinheiro, cenarioPrevisao,
   }), [extratoData, faturaData, contas, categorias, planos, saldoInicialDinheiro, cenarioPrevisao])
+
+  // Primeiro o "[Mês] fechou" (o que vai se repetir entra no plano), que antes
+  // ficava no "Pede sua atenção" do Resumo (saiu em 15/12/2026); a revisão vem
+  // depois dele. Pedido do Guilherme, 16/12/2026.
+  const fechou = useMesQueFechou(deps)
+  const [, setFechouVersao] = useState(0)
+  useEffect(() => {
+    if (pronto && fechou.texto && !fechouJaAbriu) { fechouJaAbriu = true; fechou.abrir(); setFechouVersao(v => v + 1) }
+  }, [pronto, fechou])
+  const esperandoFechou = fechou.aberto
 
   const pendente = useMemo(() => {
     void versao
@@ -62,11 +77,12 @@ export default function RevisaoNaVirada() {
     setRevisando(true)
   }
 
+  if (fechou.dialog) return fechou.dialog
   if (revisando) {
     return <RevisaoPlanoDialog acima={acima} deps={deps} planos={planos} setPlanos={setPlanos}
       categorias={categorias} onFechar={() => { setRevisando(false); setVersao(v => v + 1) }} />
   }
-  if (!pendente || !texto) return null
+  if (!pendente || !texto || esperandoFechou) return null
   const mes = MESES[new Date().getMonth()]
   return (
     <div onClick={e => { if (e.target === e.currentTarget) lembrarDepois() }} style={{
