@@ -11,6 +11,7 @@ import { FONTE_TITULO, ROTULO_TOPO, mostrar, numeroQueCabe } from '../mobile/est
 import SaldoAtualTopo from './SaldoAtualTopo'
 import ContasDoTopo from './ContasDoTopo'
 import TerminaComTopo from './TerminaComTopo'
+import ComparacaoComPlano from './ComparacaoComPlano'
 import type { CenarioPrevisao } from '../../utils/saldoConta'
 
 /**
@@ -28,6 +29,7 @@ export default function ResumoTresPartes({ deps, oculto, categorias, mesNome, fu
   tamanhoSaldo: number; tamanhoTermina: number; onLancamentos: () => void
 }) {
   const [aberto, setAberto] = useState(false)
+  const [comparando, setComparando] = useState(false)
   const v = (n: number) => mostrar(n, oculto)
   const previsao = useMemo(() => (futuro ? previsaoDoMes(futuro.ano, futuro.mes, deps) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,8 +53,17 @@ export default function ResumoTresPartes({ deps, oculto, categorias, mesNome, fu
       {m && (
         <TerminaComTopo mesNome={mesNome} valor={v(m.fechamento)} negativo={m.fechamento < 0} tamanho={tamanhoTermina}
           aberto={aberto} onAbrir={() => setAberto(a => !a)}
-          calculo={<MemoriaSaldo m={m} positivo={m.fechamento >= 0} cenario={cenario} onCenario={onCenario}
-            rotuloAbertura={previsao ? ['Saldo inicial previsto', 'Com quanto o mês deve abrir'] : undefined} />} />
+          calculo={<>
+            <MemoriaSaldo m={m} positivo={m.fechamento >= 0} cenario={cenario} onCenario={onCenario}
+              rotuloAbertura={previsao ? ['Saldo inicial previsto', 'Com quanto o mês deve abrir'] : undefined} />
+            {/* Resumo × Planejamento, mês a mês (15/12/2026, pedido do Guilherme). */}
+            <button type="button" onClick={() => setComparando(c => !c)} aria-expanded={comparando} style={{
+              display: 'block', margin: '12px auto', background: 'none', border: 'none', color: '#fff', fontSize: 15,
+              textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44,
+            }}>{comparando ? 'Fechar a comparação' : 'Comparar com o Planejamento'}</button>
+            {comparando && <ComparacaoComPlano deps={deps} oculto={oculto}
+              ate={futuro ?? { ano: new Date().getFullYear(), mes: new Date().getMonth() }} />}
+          </>} />
       )}
     </div>
   )
