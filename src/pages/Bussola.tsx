@@ -70,13 +70,14 @@ export default function Bussola() {
         padding: 'calc(18px + env(safe-area-inset-top)) 20px 24px',
       }}>
         <div style={{ maxWidth: 560, margin: '0 auto', position: 'relative' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
+          {/* Seletor, mensagens e olho numa linha só (16/12/2026, pedido do Guilherme). */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
               {/* O mês no lugar do cumprimento (16/12/2026, pedido do Guilherme:
                   "retire o cumprimento e coloque o seletor de mês no lugar").
                   Só para a frente, até o fim do plano. */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
                   <i aria-hidden className="ti ti-chevron-left" />
                 </button>
