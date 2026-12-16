@@ -1,6 +1,6 @@
 import { fmt, MESES_FULL } from './types'
 import { atencaoDoMes, guardaDoMes, situacaoDaMeta, type MesDoAno } from './anoDoPlano'
-import { AnelGrupo } from '../acompanhamento/EvolucaoGrupo'
+import { AnelGrupo } from '../acompanhamento/AnelGrupo'
 
 /**
  * O cartão do mês no Planejamento, no padrão dos grupos do Radar (pedido do

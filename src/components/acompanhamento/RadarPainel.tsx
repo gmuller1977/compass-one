@@ -4,7 +4,7 @@ import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasPar
 import { useForaDoMes } from './foraDoMesContexto'
 import { destaqueDoGrupo } from './radarCores'
 import { tresValoresDoGrupo, tresValoresDaCategoria, type TresValores, type EstadoSimples } from './radarSimples'
-import type { CartaoDoRadar } from './RadarSimples'
+import type { CatReal } from './AcShared'
 
 /**
  * O "Radar 3: painel de instrumentos" (15/12/2026, Guilherme: "me surpreenda,
@@ -16,6 +16,13 @@ import type { CartaoDoRadar } from './RadarSimples'
  * realizado por cima). Nenhuma conta nova: os números são os de
  * tresValoresDoGrupo / tresValoresDaCategoria (radarSimples.ts).
  */
+
+export type CartaoDoRadar = {
+  tipo: 'entrada' | 'saida'
+  grupo: string
+  planCats: PlanCat[]
+  realMap: Record<string, CatReal>
+}
 
 const MAX = 1.25 // a escala vai até 125% do plano
 const COR: Record<EstadoSimples, string> = { ok: '#15803d', perto: '#c2410c', passou: '#b91c1c', neutro: '#64748b' }

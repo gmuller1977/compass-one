@@ -12,7 +12,7 @@ import type { DadosMes } from '../context/AppContext'
 import { COR } from '../utils/cores'
 import { FONTE_SITE, FONTE_TITULO, NOITE, TINTA, AMBAR as AMBAR_SITE, BORDA_CLARA } from '../components/mobile/estilo'
 import { CabecalhoCartao } from '../components/mobile/ui'
-import { AnelGrupo } from '../components/acompanhamento/EvolucaoGrupo'
+import { AnelGrupo } from '../components/acompanhamento/AnelGrupo'
 import {
   DIAS_PARA_LEMBRAR, aplicadoNoMes, caminhoDoObjetivo, diasSemAtualizar, isoDe, movimentosDoMes, rendeuPercentual, resumoDosInvestimentos,
   type HistoricoInvestimento, type MovimentoInvestimento, type Objetivo, type ParteDoObjetivo, type PontoDaSerie,

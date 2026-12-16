@@ -1,5 +1,5 @@
 import { useValoresOcultos } from '../components/mobile/estilo'
-import { useState, useMemo, useEffect, Fragment } from 'react'
+import { useState, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import type { DadosMes } from '../context/AppContext'
@@ -14,21 +14,17 @@ import SaldosEmBotoes from '../components/acompanhamento/SaldosEmBotoes'
 import EmptyState from '../components/EmptyState'
 import { fmt, diasNoMes } from '../components/acompanhamento/AcShared'
 import { NUMERO_NO_AZUL, totaisJulgados } from '../components/acompanhamento/radarCores'
-import { nomesDeCartao, gruposDoRadar, totaisDoMes, buildAllCats } from '../components/acompanhamento/evolucaoCalcs'
+import { nomesDeCartao, gruposDoRadar, totaisDoMes } from '../components/acompanhamento/evolucaoCalcs'
 import AcMobileView from '../components/acompanhamento/AcMobileView'
-import EvolucaoGrupo, { CategoriasDoGrupo } from '../components/acompanhamento/EvolucaoGrupo'
-import { GradeSimples, type CartaoDoRadar } from '../components/acompanhamento/RadarSimples'
-import { GradePainel } from '../components/acompanhamento/RadarPainel'
+import { GradePainel, type CartaoDoRadar } from '../components/acompanhamento/RadarPainel'
 import RadarDetalheContas from '../components/acompanhamento/RadarDetalheContas'
 import { BotaoRevisarPlano } from '../components/acompanhamento/RevisaoPlanoFaixa'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
 import { lancadoAcimaDoPlano } from '../utils/lancadoAcimaDoPlano'
 import { resumoDoMes } from '../utils/resumoRadar'
 import { ritmoDoMes } from '../utils/ritmoDoMes'
-import { AjustePlanoContexto } from '../components/acompanhamento/ajustePlanoContexto'
 import { ForaDoMesContexto } from '../components/acompanhamento/foraDoMesContexto'
 import { idsQueNaoOcorrem } from '../utils/fixasDoMes'
-import AjustePlanoRadar, { type AjusteAberto } from '../components/acompanhamento/AjustePlanoRadar'
 import { useLarguraMenorQue } from '../utils/larguraTela'
 import { previstoDoAno } from '../components/planejamento/previstoDoAno'
 
@@ -36,8 +32,7 @@ function useIsMobile() {
   return useLarguraMenorQue(640)
 }
 
-export default function RadarFinanceiro({ simples: simplesProp = false, painel = false }: { simples?: boolean; painel?: boolean } = {}) {
-  const simples = simplesProp || painel
+export default function RadarFinanceiro() {
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
   useValoresOcultos()
   const hoje    = new Date()
@@ -47,32 +42,12 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
   const isMobile = useIsMobile()
   const [mes, setMes]               = useState(mesHoje)
   const [ano, setAno]               = useState(anoHoje)
-  const [abertos, setAbertos] = useState<Set<string>>(new Set())
-  // Computador: UM grupo aberto por vez, e o cartão fica no lugar (pedido do
-  // Guilherme em 21/10/2026). As categorias entram numa faixa de largura
-  // inteira depois da LINHA do cartão, então é preciso saber quantas colunas
-  // a grade tem: a mesma conta do repeat(auto-fill, minmax(260px, 1fr)).
-  const [grupoAberto, setGrupoAberto] = useState<string | null>(null)
-  const [grade, setGrade] = useState<HTMLDivElement | null>(null)
-  const [colunas, setColunas] = useState(1)
-  useEffect(() => {
-    if (!grade) return
-    const medir = () => setColunas(Math.max(1, Math.floor((grade.clientWidth + 16) / (260 + 16))))
-    medir()
-    const ro = new ResizeObserver(medir)
-    ro.observe(grade)
-    return () => ro.disconnect()
-  }, [grade])
   const [detalhes, setDetalhes] = useState(false)
 
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { contas, categorias, planos, setPlanos, extratoData, faturaData, user, saldoInicialDinheiro, cenarioPrevisao, setCenarioPrevisao } = useApp()
 
-  // Ajustar o plano de uma categoria sem sair do Radar (pedido do Guilherme,
-  // 06/10/2026). Só GRAVA no plano, pelas funções do Planejamento; o Radar
-  // relê o plano e a linha se redesenha. Ver AjustePlanoDialog.
-  const [ajuste, setAjuste] = useState<AjusteAberto | null>(null)
 
 
   const totalDias = diasNoMes(mes, ano)
@@ -221,34 +196,14 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
 
 
 
-  // Grupo é um por vez (21/10/2026, pedido do Guilherme): abrir um fecha o
-  // anterior, como no computador. Categoria segue abrindo à vontade.
-  function toggleAberto(uid: string) {
-    const ehGrupo = uid.startsWith('g-')
-    const abrindo = !abertos.has(uid)
-    setAbertos(prev => {
-      const n = new Set(prev)
-      if (n.has(uid)) { n.delete(uid); return n }
-      if (ehGrupo) for (const k of [...n]) if (k.startsWith('g-')) n.delete(k)
-      n.add(uid)
-      return n
-    })
-    // Fechar o grupo de cima puxa o clicado para cima: leva a tela até ele.
-    if (ehGrupo && abrindo) requestAnimationFrame(() => {
-      document.querySelector(`[data-grupo="${CSS.escape(uid)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    })
-  }
-
-  // Radar 2 (15/12/2026): os mesmos grupos, receitas e depois despesas, no card simples.
-  const secoesSimples = !simples || !dadosAno ? null : ([
+  // O painel (ex-"Radar 3", o Radar desde 15/12/2026): receitas e depois despesas.
+  const secoes = !dadosAno ? null : ([
     { titulo: 'Receitas', cartoes: (dadosAno.entradas ?? []).length === 0 ? [] : (gruposEntrada.includes('__sem_grupo__') ? gruposEntrada : [...gruposEntrada, '__sem_grupo__'])
       .map(grupo => ({ tipo: 'entrada', grupo, planCats: dadosAno.entradas ?? [], realMap: entradasMap }) as CartaoDoRadar) },
     { titulo: 'Despesas', cartoes: (dadosAno.saidas ?? []).length === 0 ? [] : gruposSaida
       .map(grupo => ({ tipo: 'saida', grupo, planCats: dadosAno.saidas ?? [], realMap: saidasMap }) as CartaoDoRadar) },
-  ]).map(s => painel ? (
+  ]).map(s => (
     <GradePainel key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} />
-  ) : (
-    <GradeSimples key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} />
   ))
 
   // ── Mobile: early return ───────────────────────────────────────────────
@@ -256,11 +211,8 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
   // "não gastou" com o plano à vista (05/11/2026, foraDoMesContexto).
 
   if (isMobile) {
-    // O mesmo ajuste do plano e a mesma revisão do computador: a linha da
-    // categoria pede o ajuste pelo contexto, como em EvolucaoLinha.
     return (
       <ForaDoMesContexto.Provider value={foraDoMes}>
-      <AjustePlanoContexto.Provider value={dadosAno ? setAjuste : null}>
       <AcMobileView
         mes={mes}
         ano={ano}
@@ -268,21 +220,13 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
         setAno={setAno}
         totalDias={totalDias}
         dadosAno={dadosAno}
-        gruposEntrada={gruposEntrada}
-        gruposSaida={gruposSaida}
-        entradasMap={entradasMap}
-        saidasMap={saidasMap}
         totalPrevE={totalPrevE}
         totalPrevS={totalPrevS}
         totalRealE={totalRealE}
         totalRealS={totalRealS}
         percJulgadoE={percE}
         percJulgadoS={percS}
-        categorias={categorias}
-        cartaoNomes={cartaoNomes}
         user={user}
-        abertos={abertos}
-        toggleAberto={toggleAberto}
         navigate={navigate}
         saldoAtual={saldoAtual}
         saldoPrevisto={saldoPrevisto}
@@ -295,18 +239,12 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
         onCenario={setCenarioPrevisao}
         lancadoAcima={lancadoAcima}
         onRevisar={() => setRevisando(true)}
-        simples={secoesSimples}
-        titulo={painel ? 'Radar' : undefined}
+        secoes={secoes}
       />
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={depsSaldo} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
       )}
-      {ajuste && (
-        <AjustePlanoRadar ajuste={ajuste} setAjuste={setAjuste} planos={planos} setPlanos={setPlanos}
-          ano={ano} mes={mes} categorias={categorias} deps={depsSaldo} />
-      )}
-      </AjustePlanoContexto.Provider>
       </ForaDoMesContexto.Provider>
     )
   }
@@ -332,7 +270,7 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
           icon="ti-radar-2"
           rotulo="Acompanhamento do mês"
           ajuda="radar"
-          title={painel ? 'Radar' : simples ? 'Radar 2' : 'Radar financeiro'}
+          title="Radar"
           mb={0}
           rightContent={
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -405,74 +343,14 @@ export default function RadarFinanceiro({ simples: simplesProp = false, painel =
           />
         ) : (
           <ForaDoMesContexto.Provider value={foraDoMes}>
-          <AjustePlanoContexto.Provider value={setAjuste}>
-            {/* O cardápio: um cartão por grupo, receitas e depois despesas, numa
-                grade, na ordem de sempre: abrir não move cartão nenhum. */}
-            {/* stretch: na mesma linha os cartões têm a mesma altura, mesmo o
-                grupo sem lançamentos, que não tem Fixas/Variáveis (05/11/2026,
-                pedido do Guilherme). */}
-            {secoesSimples ? <div style={{ display: 'grid', gap: 20, flexShrink: 0 }}>{secoesSimples}</div> : (
-            <div ref={setGrade} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16,
-              alignItems: 'stretch', flexShrink: 0 }}>
-            {(() => {
-              const cartoes = [
-                ...((dadosAno.entradas ?? []).length > 0
-                  ? gruposEntrada.map(grupo => ({ tipo: 'entrada' as const, grupo, planCats: dadosAno.entradas ?? [], realMap: entradasMap }))
-                  : []),
-                ...((dadosAno.saidas ?? []).length > 0
-                  ? gruposSaida.map(grupo => ({ tipo: 'saida' as const, grupo, planCats: dadosAno.saidas ?? [], realMap: saidasMap }))
-                  : []),
-              ].filter(c => buildAllCats(c.tipo, c.grupo, c.planCats, c.realMap, categorias, cartaoNomes).length > 0)
-              const idxAberto = cartoes.findIndex(c => `${c.tipo}-${c.grupo}` === grupoAberto)
-              // Último cartão da linha do aberto: a faixa entra logo depois dele.
-              const fimDaLinha = idxAberto < 0 ? -1
-                : Math.min(cartoes.length, Math.floor(idxAberto / colunas) * colunas + colunas) - 1
-              const aberto = idxAberto >= 0 ? cartoes[idxAberto] : null
-              return cartoes.map((c, i) => {
-                const id = `${c.tipo}-${c.grupo}`
-                return (
-                  <Fragment key={id}>
-                    <EvolucaoGrupo
-                      tipo={c.tipo}
-                      grupo={c.grupo}
-                      planCats={c.planCats}
-                      realMap={c.realMap}
-                      categorias={categorias}
-                      cartaoNomes={cartaoNomes}
-                      mes={mes}
-                      aberto={id === grupoAberto}
-                      onAlternar={() => setGrupoAberto(v => v === id ? null : id)}
-                    />
-                    {i === fimDaLinha && aberto && (
-                      <CategoriasDoGrupo
-                        key={`cats-${id}`}
-                        tipo={aberto.tipo}
-                        grupo={aberto.grupo}
-                        planCats={aberto.planCats}
-                        realMap={aberto.realMap}
-                        categorias={categorias}
-                        cartaoNomes={cartaoNomes}
-                        mes={mes}
-                      />
-                    )}
-                  </Fragment>
-                )
-              })
-            })()}
-            </div>
-            )}
-          </AjustePlanoContexto.Provider>
-      </ForaDoMesContexto.Provider>
+            <div style={{ display: 'grid', gap: 20, flexShrink: 0 }}>{secoes}</div>
+          </ForaDoMesContexto.Provider>
         )}
       </div>
 
       {revisando && (
         <RevisaoPlanoDialog acima={lancadoAcima} deps={depsSaldo} planos={planos} setPlanos={setPlanos}
           categorias={categorias} onFechar={() => setRevisando(false)} />
-      )}
-      {ajuste && (
-        <AjustePlanoRadar ajuste={ajuste} setAjuste={setAjuste} planos={planos} setPlanos={setPlanos}
-          ano={ano} mes={mes} categorias={categorias} deps={depsSaldo} />
       )}
 
     </div>

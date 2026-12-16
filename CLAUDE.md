@@ -3335,6 +3335,14 @@ realizado = preenchimento, traço nos 100%). Nenhuma conta nova: lê
 lugar do Radar atual"). `/radar` abre o `RadarFinanceiro painel` com o título
 "Radar"; `/radar3` leva a `/radar` e o item "Radar 3" saiu do menu. O Radar 2
 segue no menu. O cardápio antigo não tem mais rota (o código fica).
+**Radar 2 e o cardápio antigo SAÍRAM** (16/12/2026, Guilherme: "pode tirar o
+radar 2 e código do antigo e do 2"). `/radar2` leva a `/radar`; saíram do menu
+e do código `RadarSimples.tsx`, `EvolucaoGrupo.tsx`, `EvolucaoLinha.tsx`,
+`TabelaPlano.tsx`, `ResumoRadarFaixa.tsx`, `AcResumoBoxes.tsx`, as linhas
+antigas do `AcMobileView` e o "ajustar plano" do Radar (o painel não o
+oferecia; o Planejamento segue com ele). `AnelGrupo` mudou para o próprio
+arquivo. As contas (`radarSimples.ts`, `radarCores.ts`) ficam: o painel as lê.
+As notas acima sobre o cardápio, o Radar 2 e as linhas do Radar são histórico.
 
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
