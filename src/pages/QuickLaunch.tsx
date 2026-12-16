@@ -7,8 +7,8 @@ import { lancamentoAntesDoSaldo } from '../utils/saldoDesde'
 import BottomNav from '../components/BottomNav'
 import type { Conta, DadosMes } from '../context/AppContext'
 import { COR } from '../utils/cores'
-import { M, FONTE_SITE, FONTE_TITULO, NOITE, TINTA, AMBAR, AMBAR_ESCURO, BORDA_CLARA } from '../components/mobile/estilo'
-import { OndasTopo, RotuloTopo } from '../components/mobile/ui'
+import { M, FONTE_SITE, FONTE_TITULO, NOITE, TINTA, AMBAR, BORDA_CLARA } from '../components/mobile/estilo'
+import { RotuloTopo } from '../components/mobile/ui'
 import { saldoRealizadoConta, saldoBancosEDinheiro, type Deps } from '../utils/saldoConta'
 import { construirRealizadoMes } from '../utils/realizadoMes'
 import { nomesDeCartao, totaisDoMes, catKey } from '../components/acompanhamento/evolucaoCalcs'
@@ -410,7 +410,8 @@ export default function QuickLaunch() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: M.fundo,
+      // Fundo todo azul, como o Resumo (15/12/2026, pedido do Guilherme).
+      minHeight: '100vh', background: 'var(--cx-azul)', backgroundAttachment: 'fixed',
       display: 'flex', flexDirection: 'column',
       fontFamily: FONTE_SITE,
       paddingBottom: 80,
@@ -420,9 +421,8 @@ export default function QuickLaunch() {
       {/* Header: título e o gasto de hoje, somando bancos, dinheiro e cartões. */}
       {/* O topo escuro da página do Educador, com as duas ondas (19/11/2026). */}
       <div style={{
-        background: 'linear-gradient(180deg, #070c18 0%, #111c3f 35%, #1e40af 100%)',
         position: 'relative', overflow: 'hidden',
-        padding: 'calc(16px + env(safe-area-inset-top)) 20px 64px', flexShrink: 0,
+        padding: 'calc(16px + env(safe-area-inset-top)) 20px 8px', flexShrink: 0,
       }}>
         <div style={{ position: 'relative' }}>
           <RotuloTopo icone="ti-bolt">Lançamento rápido</RotuloTopo>
@@ -433,7 +433,6 @@ export default function QuickLaunch() {
               : <>{Maiusc(dataHoje)}</>}
           </div>
         </div>
-        <OndasTopo fundo={M.fundo} />
       </div>
 
       {/* Grid */}
@@ -443,13 +442,13 @@ export default function QuickLaunch() {
           display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10,
         }}>
           <span>
-            <span style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: AMBAR_ESCURO }}>Seus atalhos</span>
-            <span style={{ display: 'block', fontFamily: FONTE_TITULO, fontSize: 25, fontWeight: 700, lineHeight: 1.05, color: TINTA }}>O que você gastou?</span>
+            <RotuloTopo icone="ti-apps">Seus atalhos</RotuloTopo>
+            <span style={{ display: 'block', fontFamily: FONTE_TITULO, fontSize: 25, fontWeight: 700, lineHeight: 1.05, color: '#fff', marginTop: 4 }}>O que você gastou?</span>
           </span>
           <button
             onClick={abrirGerenciar}
             style={{
-              border: `1.5px solid ${TINTA}`, background: '#fff', color: TINTA,
+              border: '1.5px solid rgba(255,255,255,.6)', background: 'rgba(255,255,255,.14)', color: '#fff',
               fontSize: 14, fontWeight: 700, cursor: 'pointer',
               borderRadius: 20, padding: '7px 14px',
               fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4,
@@ -469,15 +468,15 @@ export default function QuickLaunch() {
                   onClick={abrirGerenciar}
                   style={{
                     background: 'transparent',
-                    border: '2px dashed #cbd5e1',
+                    border: '2px dashed rgba(255,255,255,.55)',
                     borderRadius: 18, padding: '14px 8px', minHeight: 112,
                     display: 'flex', flexDirection: 'column', alignItems: 'center',
                     justifyContent: 'center', gap: 5,
                     cursor: 'pointer', transition: 'all .15s',
                   }}
                 >
-                  <span style={{ fontSize: 26, color: COR.textoSuave, fontWeight: 300, lineHeight: 1 }}>+</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: COR.textoSuave }}>adicionar</span>
+                  <span style={{ fontSize: 26, color: '#fff', fontWeight: 300, lineHeight: 1 }}>+</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>adicionar</span>
                 </button>
               )
             }
