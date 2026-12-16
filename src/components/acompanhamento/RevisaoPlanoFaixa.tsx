@@ -38,18 +38,19 @@ export default function RevisaoPlanoFaixa({ acima, onRevisar }: {
 
 /**
  * No Radar, só o botão (16/12/2026, pedido do Guilherme: "retirar a caixa de
- * revisão do plano, colocar apenas um botão"). Aparece quando há o que revisar
+ * revisão do plano, colocar apenas um botão"; "Revisar plano", na linha de
+ * Receitas e despesas). Aparece quando há o que revisar
  * e abre a mesma tabela. Fica no topo azul, ao lado de "Receitas e despesas".
  */
-export function BotaoRevisarPlano({ acima, onRevisar }: { acima: LancadoAcima[]; onRevisar: () => void }) {
+export function BotaoRevisarPlano({ acima, onRevisar, compacto }: { acima: LancadoAcima[]; onRevisar: () => void; compacto?: boolean }) {
   if (!textoDaRevisao(acima)) return null
   return (
     <button type="button" onClick={onRevisar} style={{
       background: 'none', border: '1px solid rgba(255,255,255,.4)', borderRadius: 999, color: '#fff', cursor: 'pointer',
-      fontFamily: 'inherit', fontSize: 14, fontWeight: 600, padding: '6px 14px', minHeight: 40,
-      display: 'inline-flex', alignItems: 'center', gap: 6,
+      fontFamily: 'inherit', fontSize: compacto ? 13 : 14, fontWeight: 600, padding: compacto ? '6px 10px' : '6px 14px', minHeight: 40,
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap', flex: compacto ? '1 1 auto' : undefined,
     }}>
-      <i className="ti ti-edit" aria-hidden />Revisar planejamento
+      <i className="ti ti-edit" aria-hidden />Revisar plano
     </button>
   )
 }

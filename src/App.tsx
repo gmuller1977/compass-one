@@ -42,6 +42,7 @@ import IndicadorGravacao from './components/IndicadorGravacao'
 import { SincronizarLembrete } from './components/LembreteDiario'
 import ConfirmarDebitoAutomatico from './components/ConfirmarDebitoAutomatico'
 import LancarFixasNoCartao from './components/LancarFixasNoCartao'
+import RevisaoNaVirada from './components/RevisaoNaVirada'
 import { NORTE_ATIVO } from './utils/norteAtivo'
 import AvisoNovaVersao from './components/AvisoNovaVersao'
 import ConviteCompartilhamento from './components/compartilhar/ConviteCompartilhamento'
@@ -64,7 +65,7 @@ function AppShell({ children }: { children: ReactNode }) {
     aplicarEscolhaPendente(user)
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (isMobile) return <>{children}<AvisoInatividade bloquear={!!user && digitalCadastradaAqui(user.id)} /><IndicadorGravacao /><SincronizarLembrete /><ConfirmarDebitoAutomatico /><LancarFixasNoCartao /><AvisoNovaVersao /><ConviteCompartilhamento /><AvisoPermissao /></>
+  if (isMobile) return <>{children}<AvisoInatividade bloquear={!!user && digitalCadastradaAqui(user.id)} /><IndicadorGravacao /><SincronizarLembrete /><ConfirmarDebitoAutomatico /><LancarFixasNoCartao /><RevisaoNaVirada /><AvisoNovaVersao /><ConviteCompartilhamento /><AvisoPermissao /></>
   return (
     <>
       <Sidebar />
@@ -76,6 +77,7 @@ function AppShell({ children }: { children: ReactNode }) {
       <SincronizarLembrete />
       <ConfirmarDebitoAutomatico />
       <LancarFixasNoCartao />
+      <RevisaoNaVirada />
       <AvisoNovaVersao />
       <ConviteCompartilhamento />
       <AvisoPermissao />

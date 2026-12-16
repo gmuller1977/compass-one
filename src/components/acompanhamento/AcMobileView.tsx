@@ -420,10 +420,12 @@ export default function AcMobileView({
         <div style={{ position:'relative' }}>
         {/* Título e o mês com setas ao lado, como Lançamentos e o ano no
             Planejamento (pedido do Guilherme em 13/10/2026). */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
+        {/* O rótulo numa linha só, e o mês com as setas na linha do título
+            (16/12/2026, pedido do Guilherme). */}
+        <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginTop:6 }}>
           <div style={{ minWidth:0 }}>
-            <RotuloTopo icone="ti-radar-2">Acompanhamento do mês</RotuloTopo>
-            <h1 style={{ margin:'4px 0 0', fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>{titulo ?? (simples ? 'Radar 2' : 'Radar')}</h1>
+            <h1 style={{ margin:0, fontFamily:FONTE_TITULO, fontSize:28, fontWeight:700, lineHeight:1, color:'#fff' }}>{titulo ?? (simples ? 'Radar 2' : 'Radar')}</h1>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:4, flexShrink:0 }}>
             <button aria-label="Mês anterior" onClick={() => { if(mes===0){setMes(11);setAno(a=>a-1)}else setMes(m=>m-1) }} style={SETA_OLHO}>‹</button>
@@ -449,14 +451,14 @@ export default function AcMobileView({
           <SaldosEmBotoes key={`${ano}-${mes}`} mes={mes} ano={ano} saldoInicial={saldoInicial} saldoPlanejado={saldoPlanejado}
             saldoAtual={saldoReal} saldoPrevisto={saldoPrev} memoria={memoria} cenario={cenario} onCenario={onCenario} tamanho={34} />
         </div>
-        <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginTop:12 }}>
+        <div style={{ display:'flex', gap:8, marginTop:12 }}>
         <button type="button" onClick={() => setDetalhes(v => !v)} aria-expanded={detalhes}
-          style={{ background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer',
-            fontFamily:'inherit', fontSize:14, fontWeight:600, padding:'8px 16px', display:'inline-flex', alignItems:'center', gap:6, minHeight:40 }}>
+          style={{ background:'none', border:'1px solid rgba(255,255,255,.4)', borderRadius:999, color:'#fff', cursor:'pointer', flex:'1 1 auto',
+            fontFamily:'inherit', fontSize:13, fontWeight:600, padding:'8px 10px', display:'inline-flex', alignItems:'center', justifyContent:'center', gap:6, minHeight:40, whiteSpace:'nowrap' }}>
           Receitas e despesas
           <i className={`ti ${detalhes ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden />
         </button>
-        {dadosAno && <BotaoRevisarPlano acima={lancadoAcima} onRevisar={onRevisar} />}
+        {dadosAno && <BotaoRevisarPlano acima={lancadoAcima} onRevisar={onRevisar} compacto />}
         </div>
         {detalhes && (<>
         <div style={{ display:'flex', flexDirection:'column', gap:12, marginTop:18 }}>
