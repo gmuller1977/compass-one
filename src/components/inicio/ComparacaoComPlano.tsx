@@ -36,11 +36,8 @@ export default function ComparacaoComPlano({ deps, ate, oculto }: { deps: Deps; 
               <span>{MESES[l.mes]} {l.ano}</span>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>{l.plano ? dif(l.diferenca) : 'sem plano'}</span>
             </div>
-            {l.plano && nasce && (
-              <div style={{ fontSize: 13, color: '#854d0e', fontWeight: 700, marginTop: 2 }}>
-                {/* Igual à diferença total, repetir o valor confundia (16/12/2026). */}
-                {Math.abs(l.nasceu - l.diferenca) < 0.005 ? 'A diferença toda nasce neste mês' : `Neste mês: ${dif(l.nasceu)}`}
-              </div>
+            {l.plano && nasce && Math.abs(l.nasceu - l.diferenca) >= 0.005 && (
+              <div style={{ fontSize: 13, color: '#854d0e', fontWeight: 700, marginTop: 2 }}>Neste mês: {dif(l.nasceu)}</div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: '4px 10px', fontSize: 13, color: COR.textoSuave, marginTop: 8 }}>
               <span />
