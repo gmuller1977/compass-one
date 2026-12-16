@@ -40,14 +40,13 @@ export default function Dashboard() {
   const navigate  = useNavigate()
   const isMobile  = useIsMobile()
   const {
-    contas, categorias, planos, setPlanos, perfil, user, cenarioPrevisao, setCenarioPrevisao, extratoData,
+    contas, categorias, planos, setPlanos, cenarioPrevisao, setCenarioPrevisao, extratoData,
   } = useApp()
 
   const hoje = new Date()
   const [viewMes, setViewMes] = useState(hoje.getMonth())
   const [viewAno, setViewAno] = useState(hoje.getFullYear())
 
-  const nome = perfil.apelido || perfil.nome.split(' ')[0] || user?.email?.split('@')[0] || 'Usuário'
 
   // ── Cálculos do mês ──────────────────────────────────────────────────
   // Nenhum número desta tela é calculado aqui: saem das MESMAS funções do
@@ -209,19 +208,19 @@ export default function Dashboard() {
           {isMobile ? (<>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-layout-dashboard">Resumo · {mesNome} {viewAno}</RotuloTopo>
-              <div style={{ fontSize: 20, fontWeight: 600, marginTop: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                Olá, {nome} <span aria-hidden>👋</span>
+              <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
+              {/* O mês no lugar do cumprimento (16/12/2026, pedido do Guilherme). */}
+              <div style={{ marginTop: 10 }}>
+                <SeletorMesAno
+                  mes={viewMes} ano={viewAno}
+                  onSelect={(m, a) => { setViewMes(m); setViewAno(a); setMemoriaAberta(false) }}
+                  habilitado={(m, a) => a * 12 + m <= ymHoje
+                    || (!!fimPlano && a * 12 + m <= fimPlano.ano * 12 + fimPlano.mes)}
+                  compacto={isMobile}
+                />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <SeletorMesAno
-                mes={viewMes} ano={viewAno}
-                onSelect={(m, a) => { setViewMes(m); setViewAno(a); setMemoriaAberta(false) }}
-                habilitado={(m, a) => a * 12 + m <= ymHoje
-                  || (!!fimPlano && a * 12 + m <= fimPlano.ano * 12 + fimPlano.mes)}
-                compacto={isMobile}
-              />
               <button onClick={() => navigate('/novo-lancamento')} style={{ ...botaoTopo, background: '#fff', color: '#1e3a8a', padding: '0 18px' }}>
                 + Lançar
               </button>
@@ -287,9 +286,16 @@ export default function Dashboard() {
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', columnGap: 24, alignItems: 'start' }}>
             <div style={{ minWidth: 0 }}>
             <div style={{ minWidth: 0 }}>
-              <RotuloTopo icone="ti-layout-dashboard">Resumo · {mesNome} {viewAno}</RotuloTopo>
-              <div style={{ fontSize: 20, fontWeight: 600, marginTop: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                Olá, {nome} <span aria-hidden>👋</span>
+              <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
+              {/* O mês no lugar do cumprimento (16/12/2026, pedido do Guilherme). */}
+              <div style={{ marginTop: 10 }}>
+                <SeletorMesAno
+                  mes={viewMes} ano={viewAno}
+                  onSelect={(m, a) => { setViewMes(m); setViewAno(a); setMemoriaAberta(false) }}
+                  habilitado={(m, a) => a * 12 + m <= ymHoje
+                    || (!!fimPlano && a * 12 + m <= fimPlano.ano * 12 + fimPlano.mes)}
+                  compacto={isMobile}
+                />
               </div>
             </div>
               {grande && (
@@ -314,13 +320,6 @@ export default function Dashboard() {
             </div>
             <div style={{ display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <SeletorMesAno
-                mes={viewMes} ano={viewAno}
-                onSelect={(m, a) => { setViewMes(m); setViewAno(a); setMemoriaAberta(false) }}
-                habilitado={(m, a) => a * 12 + m <= ymHoje
-                  || (!!fimPlano && a * 12 + m <= fimPlano.ano * 12 + fimPlano.mes)}
-                compacto={isMobile}
-              />
               <button onClick={() => navigate('/novo-lancamento')} style={{ ...botaoTopo, background: '#fff', color: '#1e3a8a', padding: '0 18px' }}>
                 + Lançar
               </button>

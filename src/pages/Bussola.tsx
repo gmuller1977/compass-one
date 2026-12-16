@@ -37,7 +37,7 @@ const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Ag
 export default function Bussola() {
   const navigate = useNavigate()
   const naoLidas = useMensagensNaoLidas()
-  const { categorias, perfil, user, planos, setPlanos, cenarioPrevisao, setCenarioPrevisao } = useApp()
+  const { categorias, planos, setPlanos, cenarioPrevisao, setCenarioPrevisao } = useApp()
   const hoje = new Date()
   const ano = hoje.getFullYear(), mes = hoje.getMonth()
   // Seletor de mês (15/12/2026, pedido do Guilherme: "ver os próximos
@@ -57,7 +57,6 @@ export default function Bussola() {
   const [revisando, setRevisando] = useState(false)
   const [oculto, alternarOculto] = useValoresOcultos()
 
-  const nome = perfil.apelido || perfil.nome.split(' ')[0] || user?.email?.split('@')[0] || ''
   return (
     // Fundo todo azul (15/12/2026, pedido do Guilherme: "Deixa o fundo todo
     // azul"): o degradê vale para a tela inteira, preso na janela, e as ondas
@@ -74,8 +73,19 @@ export default function Bussola() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
               <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
-              <div style={{ fontSize: 20, fontWeight: 600, marginTop: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {nome ? `Olá, ${nome}` : 'Olá'} <span aria-hidden>👋</span>
+              {/* O mês no lugar do cumprimento (16/12/2026, pedido do Guilherme:
+                  "retire o cumprimento e coloque o seletor de mês no lugar").
+                  Só para a frente, até o fim do plano. */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
+                  <i aria-hidden className="ti ti-chevron-left" />
+                </button>
+                <span style={{ minWidth: 132, textAlign: 'center', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {mesNome} {alvo.ano}
+                </span>
+                <button type="button" aria-label="Próximo mês" disabled={adiante >= maxAdiante} onClick={() => setAdiante(a => a + 1)} style={setaMes(adiante >= maxAdiante)}>
+                  <i aria-hidden className="ti ti-chevron-right" />
+                </button>
               </div>
               {/* A frase de status saiu do Resumo (15/12/2026, pedido do Guilherme). */}
             </div>
@@ -110,26 +120,15 @@ export default function Bussola() {
             </div>
           </div>
 
-          {/* O mês, com as setas (15/12/2026): só para a frente, até o fim do plano. */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 16 }}>
-            <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
-              <i aria-hidden className="ti ti-chevron-left" />
-            </button>
-            <span style={{ minWidth: 150, textAlign: 'center', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700 }}>
-              {mesNome} {alvo.ano}
-            </span>
-            <button type="button" aria-label="Próximo mês" disabled={adiante >= maxAdiante} onClick={() => setAdiante(a => a + 1)} style={setaMes(adiante >= maxAdiante)}>
-              <i aria-hidden className="ti ti-chevron-right" />
-            </button>
-          </div>
           {adiante > 0 && (
-            <div style={{ textAlign: 'center' }}>
+            <div style={{ textAlign: 'left' }}>
               <button type="button" onClick={() => setAdiante(0)} style={{ background: 'none', border: 'none', color: '#fff',
                 fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit', minHeight: 36 }}>
                 Voltar para hoje
               </button>
             </div>
           )}
+
 
           {/* ── O resumo do mês (pedido do Guilherme em 10/10/2026): primeiro
               o que tenho hoje, depois com quanto o mês termina, com o
