@@ -54,3 +54,26 @@ export function descricoesDaTransferencia(p: {
     ? { primaria: `→ ${p.nomeDestino}`, espelho: `← ${p.nomeOrigem}` }
     : { primaria: `← ${p.nomeDestino}`, espelho: `→ ${p.nomeOrigem}` }
 }
+
+type LinhaTransf = { id: string; tipo: 'entrada' | 'saida'; valor: number; formaPagamento?: string }
+
+/**
+ * A outra ponta de uma transferência, na lista do mesmo dia da outra conta:
+ * forma 'transferencia', sentido oposto e mesmo valor. As duas pontas nascem
+ * juntas com ids vizinhos (`v-<ms>` e `v-<ms+1>`), então entre duas iguais
+ * vale a de id mais perto. Editar ou excluir uma ponta só mexia nela, e a
+ * outra conta ficava com o valor velho ou sem a linha (21/12/2026, relatado
+ * pelo Guilherme: saiu do BB e não entrou no Sicredi).
+ */
+export function acharEspelho<T extends LinhaTransf>(lista: T[] | undefined, l: LinhaTransf): T | undefined {
+  const oposto = l.tipo === 'saida' ? 'entrada' : 'saida'
+  const num = (id: string) => Number(id.replace(/^v-/, ''))
+  const alvo = num(l.id)
+  const candidatas = (lista ?? []).filter(x => x.id !== l.id && x.formaPagamento === 'transferencia'
+    && x.tipo === oposto && Math.abs(x.valor - l.valor) < 0.005)
+  if (!Number.isFinite(alvo)) return candidatas[0]
+  return [...candidatas].sort((a, b) => {
+    const da = Math.abs(num(a.id) - alvo), db = Math.abs(num(b.id) - alvo)
+    return (Number.isFinite(da) ? da : Infinity) - (Number.isFinite(db) ? db : Infinity)
+  })[0]
+}

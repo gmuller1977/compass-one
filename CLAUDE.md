@@ -273,6 +273,13 @@ Depósito / Saque. Transferência lista só bancos; Saque e Depósito vão diret
 para a carteira (ou o banco, no dinheiro). Gravam a mesma transferência
 (`formaPagamento: 'transferencia'`); `saque`/`deposito` só existem na tela
 (`ehTransf`, `formasDoLancamento` em `NleShared.tsx`).
+**Editar ou excluir uma ponta da transferência mexe nas DUAS** (21/12/2026,
+relatado pelo Guilherme: saiu do BB e não entrou no Sicredi). Antes a edição
+só mudava a linha aberta: trocar um lançamento para Transferência não criava
+a entrada na outra conta, mudar o valor deixava a outra com o velho, e
+excluir deixava a outra ponta sozinha. A outra ponta se acha por
+`acharEspelho` (`transferencia.ts`: forma, sentido oposto, valor, id mais
+perto). `prova146`.
 **Na edição da fixa, Dinheiro no lugar do Saque** (28/11/2026, Guilherme:
 "Cuidados Pessoais · Unha" é Pix no Sicredi, mas neste mês foi em dinheiro).
 Saque e Depósito só no lançamento novo (o "+"); editando uma fixa de banco as

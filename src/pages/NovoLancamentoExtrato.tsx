@@ -35,7 +35,7 @@ import NleNovaCategoria from '../components/novoLancamentoExtrato/NleNovaCategor
 import { IconeCat } from '../components/IconeCat'
 import { corDoIcone } from '../utils/iconeDesenhado'
 import ModalTopo from '../components/ModalTopo'
-import { CARTEIRA_ID, descricoesDaTransferencia, destinosDaTransferencia } from '../utils/transferencia'
+import { CARTEIRA_ID, acharEspelho, descricoesDaTransferencia, destinosDaTransferencia } from '../utils/transferencia'
 import { ehContaDisponivel } from '../utils/saldoConta'
 import { fixaNaoOcorre, marcarNaoOcorre, desfazerNaoOcorre } from '../utils/fixasDoMes'
 import { comValorDigitado } from '../utils/valorDigitadoFixa'
@@ -498,22 +498,31 @@ export default function NovoLancamentoExtrato() {
     setTimeout(() => categoriaSelectRef.current?.focus(), 50)
   }
 
+  /** A conta e a linha da outra ponta de uma transferência (utils/transferencia). */
+  function espelhoDe(dia: number, l: Lancamento): { conta: string; linha: Lancamento } | undefined {
+    if (l.formaPagamento !== 'transferencia') return undefined
+    for (const ct of destinosDaTransferencia(contasDaTransferencia, contaIdEfetivo)) {
+      const linha = acharEspelho((extratoData as Record<string, DadosMes>)[mesKey(ct.id, ano, mes)]?.lancamentos?.[dia], l)
+      if (linha) return { conta: ct.id, linha }
+    }
+    return undefined
+  }
+  function tirarLinha(contaId: string, dia: number, id: string) {
+    updateMesPorKey(mesKey(contaId, ano, mes), prev => ({
+      ...prev,
+      lancamentos: { ...prev.lancamentos, [dia]: (prev.lancamentos[dia] ?? []).filter(x => x.id !== id) },
+    }))
+  }
+
   function editarLancamento(dia: number, l: Lancamento) {
     setDiaSel(dia); setEditandoId(l.id); setEditandoDiaOriginal(dia); setEditandoFixaId(null); if (isMobile) setMobileDiaForm(dia)
     setFTipo(l.tipo); setFCat(l.categoria); setFSubDesc(l.subCategoria ?? ''); setFDesc(l.descricao)
     setFValor(String(l.valor).replace('.', ',')); setFPag(l.formaPagamento)
     if (l.formaPagamento === 'transferencia') {
-      const tipoOposto = l.tipo === 'saida' ? 'entrada' : 'saida'
-      const mesStr = String(mes+1).padStart(2,'0')
-      const destino = destinosDaTransferencia(contasDaTransferencia, contaIdEfetivo).find(ct => {
-        const d = (extratoData as Record<string, DadosMes>)[`${ct.id}-${ano}-${mesStr}`]
-        return d?.lancamentos?.[dia]?.some(
-          lc => lc.valor === l.valor && lc.tipo === tipoOposto && lc.formaPagamento === 'transferencia'
-        )
-      })
-      setFContaDestino(destino?.id ?? '')
+      const destino = espelhoDe(dia, l)
+      setFContaDestino(destino?.conta ?? '')
       // Com a carteira de um lado, é saque ou depósito.
-      if (isDinheiro || destino?.id === CARTEIRA_ID) {
+      if (isDinheiro || destino?.conta === CARTEIRA_ID) {
         const paraCarteira = isDinheiro ? l.tipo === 'entrada' : l.tipo === 'saida'
         setFPag(paraCarteira ? 'saque' : 'deposito')
       }
@@ -1073,6 +1082,55 @@ export default function NovoLancamentoExtrato() {
       if (isMobile) { setMobileDiaForm(null) } else { setTimeout(() => categoriaSelectRef.current?.focus(), 80) }
       return
     }
+    // Editar uma transferência (ou trocar um lançamento para transferência)
+    // mexe nas DUAS contas: antes só a linha aberta mudava, e a outra conta
+    // ficava sem a entrada ou com o valor velho (21/12/2026).
+    if (editandoId) {
+      const diaOrigem = editandoDiaOriginal ?? diaSel
+      const original = (mesDados.lancamentos[diaOrigem] ?? []).find(l => l.id === editandoId)
+      const espAntigo = original ? espelhoDe(diaOrigem, original) : undefined
+      if (ehTransf(fPag)) {
+        if (!original || valor <= 0 || !fContaDestino) return
+        const nomeDaConta = (id: string) => id === CARTEIRA_ID ? 'Dinheiro' : (contasDaTransferencia.find(c => c.id === id)?.nome ?? '')
+        const autoAntigo = original.categoria === 'Transferência' && espAntigo
+          ? descricoesDaTransferencia({ origemId: contaIdEfetivo, destinoId: espAntigo.conta, tipo: original.tipo,
+              nomeOrigem: nomeDaConta(contaIdEfetivo), nomeDestino: nomeDaConta(espAntigo.conta) }).primaria
+          : original.categoria
+        const texto = fDesc.trim() === autoAntigo || fDesc.trim() === original.categoria ? '' : fDesc
+        const { primaria, espelho } = descricoesDaTransferencia({
+          origemId: contaIdEfetivo, destinoId: fContaDestino, tipo: fTipo,
+          nomeOrigem: nomeDaConta(contaIdEfetivo), nomeDestino: nomeDaConta(fContaDestino), texto,
+        })
+        const consolidado = diaOrigem !== diaSel ? !ehDiaFuturo(diaSel) : original.consolidado
+        const atualizada: Lancamento = {
+          ...original, tipo: fTipo, descricao: primaria, categoria: 'Transferência', subCategoria: undefined,
+          valor, formaPagamento: 'transferencia', consolidado,
+        }
+        updateMes(prev => {
+          const semEla = { ...prev.lancamentos, [diaOrigem]: (prev.lancamentos[diaOrigem] ?? []).filter(l => l.id !== original.id) }
+          return { ...prev, lancamentos: { ...semEla, [diaSel]: diaOrigem === diaSel
+            ? (prev.lancamentos[diaSel] ?? []).map(l => l.id === original.id ? atualizada : l)
+            : [...(semEla[diaSel] ?? []), atualizada] } }
+        })
+        if (espAntigo) tirarLinha(espAntigo.conta, diaOrigem, espAntigo.linha.id)
+        const linhaEspelho: Lancamento = {
+          ...(espAntigo?.linha ?? { id: `v-${Date.now() + 1}`, tipoLanc: 'variavel' as const }),
+          tipo: fTipo === 'saida' ? 'entrada' : 'saida', descricao: espelho, categoria: 'Transferência',
+          subCategoria: undefined, valor, formaPagamento: 'transferencia', consolidado,
+        }
+        updateMesPorKey(mesKey(fContaDestino, ano, mes), prev => ({
+          ...prev,
+          lancamentos: { ...prev.lancamentos, [diaSel]: [...(prev.lancamentos[diaSel] ?? []).filter(l => l.id !== linhaEspelho.id), linhaEspelho] },
+        }))
+        toast('Transferência atualizada')
+        setEditandoId(null); setEditandoDiaOriginal(null)
+        setFCat(''); setFSubDesc(''); setFDesc(''); setFValor(''); setFContaDestino('')
+        if (isMobile) { setMobileDiaForm(null) } else { setHighlightDia(diaSel); setTimeout(() => setHighlightDia(null), 1200) }
+        return
+      }
+      // Deixou de ser transferência: a outra ponta sai.
+      if (espAntigo && fCat && fCat !== 'Transferência' && valor > 0) tirarLinha(espAntigo.conta, diaOrigem, espAntigo.linha.id)
+    }
     if (!fCat || valor <= 0) return
     const diaFuturoAlvo = ehDiaFuturo(diaSel)
     if (editandoId) {
@@ -1200,6 +1258,7 @@ export default function NovoLancamentoExtrato() {
   }
 
   function excluirConfirmado(diaAlvo: number, idAtual: string) {
+    tirarEspelho(diaAlvo, idAtual)
     updateMes(prev => ({
       ...prev,
       lancamentos: { ...prev.lancamentos, [diaAlvo]: (prev.lancamentos[diaAlvo]??[]).filter(l=>l.id!==idAtual) }
@@ -1209,7 +1268,15 @@ export default function NovoLancamentoExtrato() {
     toast('Lançamento excluído', 'info')
   }
 
+  /** Excluir uma ponta da transferência leva a outra junto. */
+  function tirarEspelho(dia: number, id: string) {
+    const l = (mesDados.lancamentos[dia] ?? []).find(x => x.id === id)
+    const esp = l && espelhoDe(dia, l)
+    if (esp) tirarLinha(esp.conta, dia, esp.linha.id)
+  }
+
   function excluir(dia: number, id: string) {
+    tirarEspelho(dia, id)
     updateMes(prev => ({
       ...prev,
       lancamentos: { ...prev.lancamentos, [dia]: (prev.lancamentos[dia]??[]).filter(l=>l.id!==id) }
