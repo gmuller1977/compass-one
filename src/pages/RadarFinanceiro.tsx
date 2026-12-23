@@ -16,7 +16,8 @@ import { fmt, diasNoMes } from '../components/acompanhamento/AcShared'
 import { NUMERO_NO_AZUL, totaisJulgados } from '../components/acompanhamento/radarCores'
 import { nomesDeCartao, gruposDoRadar, totaisDoMes } from '../components/acompanhamento/evolucaoCalcs'
 import AcMobileView from '../components/acompanhamento/AcMobileView'
-import { GradePainel, type CartaoDoRadar } from '../components/acompanhamento/RadarPainel'
+import { velocimetrosDoMes, type ModoVelocimetro } from '../components/acompanhamento/velocimetrosDoMes'
+import { GradePainel, ParDeVelocimetros, type CartaoDoRadar } from '../components/acompanhamento/RadarPainel'
 import RadarDetalheContas from '../components/acompanhamento/RadarDetalheContas'
 import { BotaoRevisarPlano } from '../components/acompanhamento/RevisaoPlanoFaixa'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
@@ -196,6 +197,11 @@ export default function RadarFinanceiro() {
 
 
 
+  // PRÉVIA (23/12/2026): ?v=fixas ou ?v=debito mostra o par do mês; ?g=... dentro do grupo. Sai quando o Guilherme escolher.
+  const previa = new URLSearchParams(window.location.search)
+  const modoMes = previa.get('v') as ModoVelocimetro | null
+  const modoGrupo = previa.get('g') as ModoVelocimetro | null
+
   // O painel (ex-"Radar 3", o Radar desde 15/12/2026): receitas e depois despesas.
   const secoes = !dadosAno ? null : ([
     { titulo: 'Receitas', cartoes: (dadosAno.entradas ?? []).length === 0 ? [] : (gruposEntrada.includes('__sem_grupo__') ? gruposEntrada : [...gruposEntrada, '__sem_grupo__'])
@@ -203,7 +209,9 @@ export default function RadarFinanceiro() {
     { titulo: 'Despesas', cartoes: (dadosAno.saidas ?? []).length === 0 ? [] : gruposSaida
       .map(grupo => ({ tipo: 'saida', grupo, planCats: dadosAno.saidas ?? [], realMap: saidasMap }) as CartaoDoRadar) },
   ]).map(s => (
-    <GradePainel key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} />
+    <GradePainel key={`${s.titulo}-${ano}-${mes}`} titulo={s.titulo} cartoes={s.cartoes} categorias={categorias} cartaoNomes={cartaoNomes} mes={mes} modoNoGrupo={modoGrupo}
+      topo={s.titulo === 'Despesas' && modoMes && linhasSaida.length > 0
+        ? <ParDeVelocimetros itens={velocimetrosDoMes(modoMes, linhasSaida, categorias, saidasMap)} /> : undefined} />
   ))
 
   // ── Mobile: early return ───────────────────────────────────────────────
