@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Categoria } from '../../context/AppContext'
 import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
 import { useForaDoMes } from './foraDoMesContexto'
@@ -153,6 +153,18 @@ function MostradorDaParte({ rotulo, linhas, isEntrada, aberta, aoTocar }: {
   )
 }
 
+/**
+ * Enquadra o que acabou de abrir: se não cabe inteiro na tela, o começo dele
+ * vai para o topo. Sem isso, o grupo aberto antes, ao se fechar, puxava a
+ * página e o nome do novo ficava fora da tela (23/12/2026).
+ */
+const PE_DA_TELA = 100 // a barra de baixo do celular, com o "+"
+function enquadrar(el: HTMLElement | null) {
+  if (!el) return
+  const { top, bottom } = el.getBoundingClientRect()
+  if (top < 12 || bottom > window.innerHeight - PE_DA_TELA) el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+
 export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
   titulo: string; cartoes: CartaoDoRadar[]; categorias: Categoria[]; cartaoNomes: Set<string>; mes: number
 }) {
@@ -160,6 +172,10 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
   const [aberto, setAberto] = useState<string | null>(null)
   // Fixas ou Variáveis do grupo aberto; ao trocar de grupo, volta a fechar.
   const [parteAberta, setParteAberta] = useState<string | null>(null)
+  const cartaoAberto = useRef<HTMLDivElement | null>(null)
+  const partesDoAberto = useRef<HTMLDivElement | null>(null)
+  useEffect(() => { if (aberto) enquadrar(cartaoAberto.current) }, [aberto])
+  useEffect(() => { if (parteAberta) enquadrar(partesDoAberto.current) }, [parteAberta])
   const [grade, setGrade] = useState<HTMLDivElement | null>(null)
   const [colunas, setColunas] = useState(2)
   const MIN = 160
@@ -206,7 +222,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
           const tinta = est ? '#ffffff' : '#0b2545'
           const suave = est ? 'rgba(255,255,255,0.78)' : '#475569'
           return (
-            <div key={c.grupo} style={{ order: est ? inicioDaLinha * 2 - 1 : i * 2, gridColumn: est ? '1 / -1' : undefined, minWidth: 0,
+            <div key={c.grupo} ref={est ? cartaoAberto : undefined} style={{ scrollMarginTop: 12, order: est ? inicioDaLinha * 2 - 1 : i * 2, gridColumn: est ? '1 / -1' : undefined, minWidth: 0,
               background: est ? 'var(--cx-azul)' : '#fff', borderRadius: 18, border: est ? '1px solid rgba(255,255,255,.35)' : BORDA[tv.estado], overflow: 'hidden',
               boxShadow: est ? '0 4px 18px rgba(15,40,120,.22)' : '0 2px 14px rgba(15,40,120,.08)' }}>
               <button type="button" onClick={() => { setAberto(v => v === c.grupo ? null : c.grupo); setParteAberta(null) }} aria-expanded={est}
@@ -238,7 +254,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
                 </div>
               </button>
               {est && (
-                <div style={{ background: '#eaf1fd', margin: '0 10px 10px', borderRadius: 14, padding: '10px 10px 12px' }}>
+                <div ref={partesDoAberto} style={{ scrollMarginTop: 12, background: '#eaf1fd', margin: '0 10px 10px', borderRadius: 14, padding: '10px 10px 12px' }}>
                   {partes.length === 0 && (
                     <div style={{ fontSize: 12, fontWeight: 700, color: '#1e3a8a', letterSpacing: '.04em', textTransform: 'uppercase', margin: '0 4px' }}>
                       Nenhuma categoria com plano ou lançamento neste mês
