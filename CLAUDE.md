@@ -3362,6 +3362,15 @@ oferecia; o Planejamento segue com ele). `AnelGrupo` mudou para o próprio
 arquivo. As contas (`radarSimples.ts`, `radarCores.ts`) ficam: o painel as lê.
 As notas acima sobre o cardápio, o Radar 2 e as linhas do Radar são histórico.
 
+**No Radar, o grupo abre em três passos** (23/12/2026, pedido do Guilherme:
+"aparece o geral, ao clicar aparece os 2, e ao clicar na fixa ou variável
+abre a lista de categoria"). O grupo aberto mostra dois mostradores, Fixas e
+Variáveis, e tocar num deles abre as categorias dele (um por vez). A régua é a
+do grupo (`tresValoresDaParte` em `radarSimples.ts`); só a despesa fixa diz "A
+pagar" e não fica laranja perto de 100%. Grupo com uma parte só abre direto nas
+categorias. Débito × crédito foi mostrado e preterido: o plano por forma de
+pagar é só intenção. `prova148` (10).
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do

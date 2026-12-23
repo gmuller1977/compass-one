@@ -82,3 +82,22 @@ export function tresValoresDaCategoria(prev: number, real: number, isEntrada: bo
   if (opts.fixa) return { valores, estado: 'neutro' }
   return { valores, estado: Math.round(real / prev * 100) / 100 >= PERTO ? 'perto' : 'ok' }
 }
+
+/**
+ * O velocímetro das Fixas ou das Variáveis dentro do grupo aberto (23/12/2026,
+ * pedido do Guilherme: "aparece o geral, ao clicar aparece os 2, e ao clicar
+ * na fixa ou variável abre a lista de categoria"). É a régua do grupo sobre
+ * as linhas da parte; Planejado e Realizado das duas somam os do grupo. Só a
+ * despesa FIXA muda: o que falta é "A pagar" (o termo da categoria fixa), a
+ * paga abaixo do plano não deixa nada a pagar, e perto de 100% é o esperado,
+ * então não fica laranja.
+ */
+export function tresValoresDaParte(linhas: Linha[], isEntrada: boolean, fixas: boolean): TresValores {
+  const tv = tresValoresDoGrupo(linhas, isEntrada)
+  if (isEntrada || !fixas || tv.estado === 'passou' || !destaqueDoGrupo(linhas, false).julgado) return tv
+  const aPagar = linhas.reduce((s, l) => {
+    if (ehFixaPaga(l.prev, l.real, false, true) || (l.naoOcorre && Math.abs(l.real) <= 0.005)) return s
+    return s + Math.max(0, l.prev - l.real)
+  }, 0)
+  return { estado: 'ok', valores: [tv.valores[0], tv.valores[1], { rotulo: 'A pagar', valor: aPagar > 0.005 ? fmt(aPagar) : '✓ pago' }] }
+}

@@ -65,7 +65,7 @@ export const AJUDA: Record<TelaAjuda, Ajuda> = {
     resumo: 'Compara, no mês, o que você planejou com o que realmente aconteceu.',
     dicas: [
       'Verde é dentro do plano (o verde-claro está no limite); vermelho passou do planejado.',
-      'Cada grupo abre e mostra as categorias, com quanto resta ou quanto passou.',
+      'Cada grupo abre em Fixas e Variáveis; tocar numa delas mostra as categorias, com o disponível, o que falta pagar ou quanto passou.',
       'Errou o plano de uma categoria? Abra ela e use "ajustar plano"; vale do mês seguinte em diante.',
       'A barra no pé mostra o saldo final previsto e abre a conta dele.',
     ],

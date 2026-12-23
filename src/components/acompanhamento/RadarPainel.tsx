@@ -3,10 +3,8 @@ import type { Categoria } from '../../context/AppContext'
 import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
 import { useForaDoMes } from './foraDoMesContexto'
 import { destaqueDoGrupo } from './radarCores'
-import { tresValoresDoGrupo, tresValoresDaCategoria, type TresValores, type EstadoSimples } from './radarSimples'
+import { tresValoresDoGrupo, tresValoresDaParte, tresValoresDaCategoria, type TresValores, type EstadoSimples } from './radarSimples'
 import type { CatReal } from './AcShared'
-import { fmt } from './AcShared'
-import { velocimetrosDoMes, type Velocimetro, type ModoVelocimetro } from './velocimetrosDoMes'
 
 /**
  * O "Radar 3: painel de instrumentos" (15/12/2026, Guilherme: "me surpreenda,
@@ -14,7 +12,8 @@ import { velocimetrosDoMes, type Velocimetro, type ModoVelocimetro } from './vel
  * avião: o ponteiro mostra quanto do plano já foi usado, sobre as faixas
  * verde (até 90%), laranja (90 a 100%) e vermelha (passou). Embaixo, a mesma
  * frase do Radar 2 (Disponível / Passou do plano / A receber). Tocar abre o
- * grupo em azul, com cada categoria numa RÉGUA (barra do plano com o
+ * grupo em azul com dois mostradores, Fixas e Variáveis (23/12/2026), e tocar
+ * num deles abre as categorias dele, cada uma numa RÉGUA (barra do plano com o
  * realizado por cima). Nenhuma conta nova: os números são os de
  * tresValoresDoGrupo / tresValoresDaCategoria (radarSimples.ts).
  */
@@ -114,44 +113,53 @@ function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; pr
   )
 }
 
-const SUBTITULO = { margin: '0 4px', fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,.85)' } as const
+type LinhaDoPainel = { prev: number; real: number; fixa: boolean; naoOcorre: boolean }
 
-/** Dois mostradores lado a lado, no desenho dos cards de grupo. */
-export function ParDeVelocimetros({ itens, dentro }: { itens: Velocimetro[]; dentro?: boolean }) {
+/** O mostrador das Fixas ou das Variáveis do grupo aberto; tocar abre as categorias. */
+function MostradorDaParte({ rotulo, linhas, isEntrada, aberta, aoTocar }: {
+  rotulo: string; linhas: LinhaDoPainel[]; isEntrada: boolean; aberta: boolean; aoTocar: () => void
+}) {
+  const tv = tresValoresDaParte(linhas, isEntrada, rotulo === 'Fixas')
+  const d = destaqueDoGrupo(linhas, isEntrada)
+  const julgado = d.julgado && d.prev > 0.005
+  const perc = julgado ? d.real / d.prev : 0
+  const terceiro = tv.valores[2]
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: dentro ? 8 : 12, maxWidth: 520 }}>
-      {itens.map(v => {
-        const julgado = v.prev > 0.005
-        const perc = julgado ? v.real / v.prev : 0
-        return (
-          <div key={v.titulo} style={{ background: '#fff', borderRadius: dentro ? 14 : 18, border: BORDA[v.estado], padding: '12px 12px 14px', minWidth: 0,
-            boxShadow: '0 2px 14px rgba(15,40,120,.08)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: dentro ? undefined : 24 }}>
-              {v.estado === 'passou' && <IconeAtencao />}
-              <span style={{ fontSize: 15, fontWeight: 700, color: '#0b2545' }}>{v.titulo}</span>
-            </div>
-            <div style={{ margin: '6px auto 0', maxWidth: 190 }}><Mostrador perc={perc} estado={v.estado} entrada={false} azul={false} julgado={julgado} /></div>
-            <div style={{ textAlign: 'center', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
-              {julgado && <div style={{ fontSize: 22, fontWeight: 800, color: '#0b2545', lineHeight: 1.1, marginBottom: 4 }}>
-                {perc > 9.99 ? '+999%' : `${Math.round(perc * 100)}%`}<span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}> do plano</span>
-              </div>}
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#475569' }}>{v.rotulo}</div>
-              <div style={{ fontSize: 17, fontWeight: 800, color: v.estado === 'neutro' ? '#0f172a' : COR[v.estado], whiteSpace: 'nowrap' }}>{v.pago ? '✓ pago' : fmt(v.valor)}</div>
-              <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{julgado ? `${fmt(v.real)} de ${fmt(v.prev)}` : `${fmt(v.real)} · sem plano`}</div>
-            </div>
+    <button type="button" onClick={aoTocar} aria-expanded={aberta}
+      style={{ all: 'unset', boxSizing: 'border-box', display: 'block', minWidth: 0, cursor: 'pointer', background: '#fff', borderRadius: 14,
+        border: BORDA[tv.estado], padding: '10px 8px 12px', boxShadow: aberta ? '0 0 0 3px #0b2545' : undefined }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, padding: '0 4px' }}>
+        {tv.estado === 'passou' && <IconeAtencao />}
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: '#0b2545' }}>{rotulo}</span>
+        <i className={`ti ${aberta ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden style={{ fontSize: 17, color: '#475569' }} />
+      </div>
+      <div style={{ maxWidth: 170, margin: '6px auto 0' }}>
+        <Mostrador perc={perc} estado={tv.estado} entrada={isEntrada} azul={false} julgado={julgado} />
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+        {julgado && <div style={{ fontSize: 20, fontWeight: 800, color: '#0b2545', lineHeight: 1.1, marginBottom: 4 }}>
+          {perc > 9.99 ? '+999%' : `${Math.round(perc * 100)}%`}
+          <span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}> do plano</span>
+        </div>}
+        {tv.vazio ? <div style={{ fontSize: 13, color: '#475569' }}>{tv.vazio}</div> : <>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#475569' }}>{terceiro?.rotulo}</div>
+          <div style={{ fontSize: 16, fontWeight: 800, color: tv.estado === 'neutro' ? '#0f172a' : COR[tv.estado], whiteSpace: 'nowrap' }}>{terceiro?.valor}</div>
+          <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>
+            {julgado ? `${tv.valores[1]?.valor} de ${tv.valores[0]?.valor}` : `${tv.valores[1]?.rotulo} ${tv.valores[1]?.valor} · sem plano`}
           </div>
-        )
-      })}
-    </div>
+        </>}
+      </div>
+    </button>
   )
 }
 
-export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes, topo, modoNoGrupo }: {
-  topo?: React.ReactNode; modoNoGrupo?: ModoVelocimetro | null
+export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
   titulo: string; cartoes: CartaoDoRadar[]; categorias: Categoria[]; cartaoNomes: Set<string>; mes: number
 }) {
   const foraDoMesIds = useForaDoMes()
   const [aberto, setAberto] = useState<string | null>(null)
+  // Fixas ou Variáveis do grupo aberto; ao trocar de grupo, volta a fechar.
+  const [parteAberta, setParteAberta] = useState<string | null>(null)
   const [grade, setGrade] = useState<HTMLDivElement | null>(null)
   const [colunas, setColunas] = useState(2)
   const MIN = 160
@@ -182,11 +190,6 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes, top
   return (
     <section style={{ display: 'grid', gap: 10 }}>
       <h2 style={{ margin: '4px 4px 0', fontSize: 19, fontWeight: 800, color: '#fff' }}>{titulo}</h2>
-      {topo && <>
-        <div style={SUBTITULO}>Total do mês</div>
-        {topo}
-        <div style={{ ...SUBTITULO, marginTop: 8 }}>Por grupo</div>
-      </>}
       <div ref={setGrade} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN}px, 1fr))`, gap: 12 }}>
         {lista.map((c, i) => {
           const isEntrada = c.tipo === 'entrada'
@@ -199,13 +202,14 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes, top
           const est = estaAberto(c.grupo)
           const terceiro = tv.valores[2]
           const cats = est ? categoriasParaListar(c.cats, c.realMap, categorias, mes) : []
+          const partes = fixasEVariaveis(cats, categorias)
           const tinta = est ? '#ffffff' : '#0b2545'
           const suave = est ? 'rgba(255,255,255,0.78)' : '#475569'
           return (
             <div key={c.grupo} style={{ order: est ? inicioDaLinha * 2 - 1 : i * 2, gridColumn: est ? '1 / -1' : undefined, minWidth: 0,
               background: est ? 'var(--cx-azul)' : '#fff', borderRadius: 18, border: est ? '1px solid rgba(255,255,255,.35)' : BORDA[tv.estado], overflow: 'hidden',
               boxShadow: est ? '0 4px 18px rgba(15,40,120,.22)' : '0 2px 14px rgba(15,40,120,.08)' }}>
-              <button type="button" onClick={() => setAberto(v => v === c.grupo ? null : c.grupo)} aria-expanded={est}
+              <button type="button" onClick={() => { setAberto(v => v === c.grupo ? null : c.grupo); setParteAberta(null) }} aria-expanded={est}
                 style={{ all: 'unset', boxSizing: 'border-box', display: 'block', width: '100%', padding: '12px 12px 14px', cursor: 'pointer' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   {tv.estado === 'passou' && <IconeAtencao />}
@@ -235,14 +239,23 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes, top
               </button>
               {est && (
                 <div style={{ background: '#eaf1fd', margin: '0 10px 10px', borderRadius: 14, padding: '10px 10px 12px' }}>
-                  {modoNoGrupo && !isEntrada && <div style={{ marginBottom: 12 }}><ParDeVelocimetros dentro
-                    itens={velocimetrosDoMes(modoNoGrupo, c.cats.map(cat => ({ nome: cat.nome, descricao: cat.descricao, ...linhaDe(c, cat) })), categorias, c.realMap)} /></div>}
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#1e3a8a', letterSpacing: '.04em', textTransform: 'uppercase', margin: '0 4px' }}>
-                    {cats.length === 0 ? 'Nenhuma categoria com plano ou lançamento neste mês'
-                      : `${cats.length} ${cats.length === 1 ? 'categoria' : 'categorias'}`}
-                  </div>
-                  {fixasEVariaveis(cats, categorias).map(parte => (
-                    <div key={parte.rotulo} style={{ marginTop: 10 }}>
+                  {partes.length === 0 && (
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#1e3a8a', letterSpacing: '.04em', textTransform: 'uppercase', margin: '0 4px' }}>
+                      Nenhuma categoria com plano ou lançamento neste mês
+                    </div>
+                  )}
+                  {/* Com uma parte só, o mostrador dela repetiria o do grupo: as categorias vêm direto. */}
+                  {partes.length > 1 && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, maxWidth: 520, margin: '0 auto' }}>
+                      {partes.map(parte => (
+                        <MostradorDaParte key={parte.rotulo} rotulo={parte.rotulo} isEntrada={isEntrada}
+                          linhas={parte.cats.map(cat => linhaDe(c, cat))} aberta={parteAberta === parte.rotulo}
+                          aoTocar={() => setParteAberta(v => v === parte.rotulo ? null : parte.rotulo)} />
+                      ))}
+                    </div>
+                  )}
+                  {partes.filter(parte => partes.length === 1 || parte.rotulo === parteAberta).map(parte => (
+                    <div key={parte.rotulo} style={{ marginTop: partes.length === 1 ? 0 : 14 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', margin: '0 4px 6px' }}>{parte.rotulo} · {parte.cats.length}</div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 8 }}>
                         {parte.cats.map((cat, k) => {
