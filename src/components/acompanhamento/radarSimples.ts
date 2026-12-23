@@ -94,6 +94,10 @@ export function tresValoresDaCategoria(prev: number, real: number, isEntrada: bo
  */
 export function tresValoresDaParte(linhas: Linha[], isEntrada: boolean, fixas: boolean): TresValores {
   const tv = tresValoresDoGrupo(linhas, isEntrada)
+  // Variável no valor exato do plano: "Disponível R$ 0,00". "✓ pago" é termo de fixa.
+  if (!isEntrada && !fixas && tv.valores[2]?.valor === '✓ pago') {
+    return { ...tv, valores: [tv.valores[0], tv.valores[1], { rotulo: 'Disponível', valor: fmt(0) }] }
+  }
   if (isEntrada || !fixas || tv.estado === 'passou' || !destaqueDoGrupo(linhas, false).julgado) return tv
   const aPagar = linhas.reduce((s, l) => {
     if (ehFixaPaga(l.prev, l.real, false, true) || (l.naoOcorre && Math.abs(l.real) <= 0.005)) return s

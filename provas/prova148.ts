@@ -25,5 +25,8 @@ t('fixas acima do plano: passou 50', p.estado === 'passou' && p.valores[2].rotul
 t('sem plano não julga', tresValoresDaParte([L(0, 80, true)], false, true).estado === 'neutro')
 const r = tresValoresDaParte([L(5000, 0, true)], true, true)
 t('receita fixa: a receber', r.valores[2].rotulo === 'A receber' && tem(r.valores[2].valor, '5.000,00'))
+const z = tresValoresDaParte([L(216.13, 216.13, false)], false, false)
+t('variáveis no valor exato: disponível 0,00, verde', z.estado === 'ok' && z.valores[2].rotulo === 'Disponível' && tem(z.valores[2].valor, 'R$ 0,00'))
+t('fixas no valor exato: ✓ pago', tresValoresDaParte([L(856, 856, true)], false, true).valores[2].valor === '✓ pago')
 console.log(`prova148: ${ok} ok, ${falha} falhas`)
 if (falha) process.exit(1)
