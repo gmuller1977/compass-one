@@ -24,6 +24,7 @@ import { mesesParaRepetir, separarDestinos, rotuloParcela, nomeDoMes, ehParcelad
 import { useToast } from '../components/Toast'
 import RevisaoPlanoFaixa from '../components/acompanhamento/RevisaoPlanoFaixa'
 import RevisaoPlanoDialog from '../components/acompanhamento/RevisaoPlanoDialog'
+import { manterPlano, mesesDoAviso } from '../utils/revisaoMantida'
 import { lancadoAcimaDoPlano } from '../utils/lancadoAcimaDoPlano'
 import { acharLinhaDoPlano, mudarLinhaDoPlano } from '../utils/linhaDoPlano'
 import { comItens, comValor, novoIdItem } from '../utils/itensPlano'
@@ -51,7 +52,7 @@ export default function Planejamento() {
 
   const plan = usePlanejamento(anoAtual)
   const { planos, extratoData, contas,
-    setPlanos, faturaData, setFaturaData, categorias, saldoInicialDinheiro, cenarioPrevisao } = useApp()
+    setPlanos, faturaData, setFaturaData, categorias, saldoInicialDinheiro, cenarioPrevisao, compartilhamento } = useApp()
 
   // Uma tela só (06/10/2026): a Grade. A planilha mora no modal que abre ao
   // clicar num mês (PlanModalMeses), e a Lista saiu. Link antigo com
@@ -168,6 +169,10 @@ export default function Planejamento() {
   // tabela da revisão (utils/revisaoDoPlano).
   const lancadoAcima = useMemo(() => lancadoAcimaDoPlano(depsAjuste), [depsAjuste])
   const [revisando, setRevisando] = useState(false)
+  const manterSemRevisar = () => {
+    setPlanos(prev => manterPlano(prev, mesesDoAviso(lancadoAcima)))
+    if (compartilhamento.papel !== 'membro') toast('Plano mantido como está')
+  }
   const abrirAjuste = useCallback<AbrirAjuste>(p => {
     const mes = p.mes ?? plan.mesAtual
     const { saidasMap, entradasMap } = construirRealizadoMes({
@@ -318,7 +323,7 @@ export default function Planejamento() {
           investidoReal={plan.investidoReal}
           avisos={<>
             <AvisoSoAdministrador />
-            {lancadoAcima.length > 0 && <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={() => setRevisando(true)} />}
+            {lancadoAcima.length > 0 && <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={() => setRevisando(true)} onManter={manterSemRevisar} />}
           </>}
         />
       </AjustePlanoContexto.Provider>
@@ -359,7 +364,7 @@ export default function Planejamento() {
       <div style={{ flex: 1, overflow: 'auto' }}>
         {lancadoAcima.length > 0 && (
           <div style={{ padding: isMobile ? '10px 12px 0' : '0 20px 12px' }}>
-            <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={() => setRevisando(true)} />
+            <RevisaoPlanoFaixa acima={lancadoAcima} onRevisar={() => setRevisando(true)} onManter={manterSemRevisar} />
           </div>
         )}
 

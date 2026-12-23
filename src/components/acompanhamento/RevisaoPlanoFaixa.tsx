@@ -11,9 +11,11 @@ import { textoDaRevisao } from '../../utils/revisaoDoPlano'
  * Âmbar, e não vermelho: é aviso sobre o que vem, não fato do mês. Par de
  * estado medido em cores.ts (avisoTexto sobre avisoFundo, 6,8:1).
  */
-export default function RevisaoPlanoFaixa({ acima, onRevisar }: {
+export default function RevisaoPlanoFaixa({ acima, onRevisar, onManter }: {
   acima: LancadoAcima[]
   onRevisar: () => void
+  /** "Manter o plano": o aviso some sem mudar valor (utils/revisaoMantida). */
+  onManter: () => void
 }) {
   const t = textoDaRevisao(acima)
   if (!t) return null
@@ -26,6 +28,12 @@ export default function RevisaoPlanoFaixa({ acima, onRevisar }: {
         <div style={{ fontSize: 14, fontWeight: 700, color: COR.avisoTexto }}>{t.titulo}</div>
         <div style={{ fontSize: 12, color: COR.avisoTexto, marginTop: 2, lineHeight: 1.4 }}>{t.detalhe}</div>
       </div>
+      <button type="button" onClick={onManter} style={{
+        border: `1px solid ${COR.avisoTexto}`, background: 'transparent', color: COR.avisoTexto, borderRadius: 999,
+        padding: '8px 16px', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',
+      }}>
+        Manter o plano
+      </button>
       <button type="button" onClick={onRevisar} style={{
         border: 'none', background: COR.avisoTexto, color: '#fff', borderRadius: 999,
         padding: '8px 16px', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',

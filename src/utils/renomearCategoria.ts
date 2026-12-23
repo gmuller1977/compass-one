@@ -3,6 +3,7 @@ import { catKey, norm, resolverPlanCats } from '../components/acompanhamento/evo
 const rotuloDaLinha = (l: { nome: string; descricao?: string }) =>
   l.descricao ? `${l.nome} · ${l.descricao}` : l.nome
 import { lerRotuloParcela, rotuloParcela } from './renomearCompra'
+import { renomearMantidas } from './revisaoMantida'
 
 /**
  * Renomear uma categoria leva junto o que já está gravado com o nome dela.
@@ -151,9 +152,10 @@ export function renomearNosPlanos(
       mudou = true
       return renomearItens({ ...l, nome: depois.nome, descricao: norm(depois.descricao) || undefined }, antes, depois)
     })
-    if (mudou) {
+    const mantidas = cat.tipo === 'saida' ? renomearMantidas(pd?.revisaoMantida, antes, depois) : pd?.revisaoMantida
+    if (mudou || mantidas !== pd?.revisaoMantida) {
       if (out === planos) out = { ...planos }
-      out[Number(ano)] = { ...pd, [campo]: nova }
+      out[Number(ano)] = { ...pd, [campo]: nova, ...(mantidas ? { revisaoMantida: mantidas } : {}) }
     }
   }
   return out

@@ -80,7 +80,9 @@ export type Categoria = {
 export type PlanoCat     = { id?: string; nome: string; descricao?: string; grupo?: string; t?: string; v: number[]; itens?: ItensPorMes }
 // `estimativas`: as respostas do primeiro acesso, lidas pela proposta do
 // primeiro plano (utils/primeiroAcesso). Nenhum outro leitor do plano as vê.
-export type PlanoAnoData = { saldoInicialJan: number; entradas: PlanoCat[]; saidas: PlanoCat[]; objetivos?: number[]; metaAnual?: number; mesInicio?: number; estimativas?: EstimativasIniciais }
+// `revisaoMantida`: categoria e mês em que a pessoa escolheu manter o plano
+// como está (utils/revisaoMantida); o aviso de revisão não os mostra mais.
+export type PlanoAnoData = { saldoInicialJan: number; entradas: PlanoCat[]; saidas: PlanoCat[]; objetivos?: number[]; metaAnual?: number; mesInicio?: number; estimativas?: EstimativasIniciais; revisaoMantida?: string[] }
 
 export type MetaSim = {
   nome: string

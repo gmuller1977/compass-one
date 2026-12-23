@@ -4,6 +4,7 @@ import { construirRealizadoMes } from './realizadoMes'
 import { nomesDeCartao, pickReal, totaisDoMes } from '../components/acompanhamento/evolucaoCalcs'
 import { fimDoPlanejamento } from './simulacaoCompra'
 import type { JaLancado } from './historicoDaCategoria'
+import { revisaoFoiMantida } from './revisaoMantida'
 
 /**
  * Categorias cujo JÁ LANÇADO passa do plano de um mês que ainda não começou.
@@ -20,6 +21,8 @@ import type { JaLancado } from './historicoDaCategoria'
  * ser o que já foi lançado) supera o previsto dela — o mesmo "passou" que o
  * Radar mostraria se alguém abrisse aquele mês. Do mês SEGUINTE a hoje até o
  * fim do plano; o corrente é assunto do Radar e do Ritmo. Só despesas.
+ *
+ * Fica de fora o que a pessoa escolheu manter como está (utils/revisaoMantida).
  */
 export type MesAcima = { ano: number; mes: number; plano: number; jaLancado: number; excesso: number; itens: JaLancado[] }
 export type LancadoAcima = {
@@ -48,6 +51,7 @@ export function lancadoAcimaDoPlano(deps: Deps, hoje: Date = new Date()): Lancad
     for (const l of tt.saida.linhas) {
       const excesso = l.real - l.prev
       if (excesso <= MEIO_CENTAVO) continue
+      if (revisaoFoiMantida(planoAno, l.nome, l.descricao, mes)) continue
       const cr = pickReal(saidasMap, l.nome, l.descricao, deps.categorias)
       const itens: JaLancado[] = (cr?.lancamentos ?? [])
         .filter(x => Math.abs(x.valor) > MEIO_CENTAVO)

@@ -1235,6 +1235,17 @@ digitado, linha ambígua e o mesmo texto nas três telas.
 O Planejamento continua sem mostrar realizado nas categorias: o que entra lá é
 o AVISO, não o número gasto.
 
+**A revisão é OPCIONAL: "Manter o plano"** (23/12/2026, Guilherme: "não tem
+opção de não fazer alterações; se cancelar ainda fica mostrando a mensagem").
+O já lançado vale nos cálculos quando passa do plano, então o plano pode
+ficar como está. O botão está na faixa do Planejamento, na janela da virada e
+na tabela (sem nada marcado; "Decidir depois" fecha sem decidir). Confirmando
+só algumas, as outras mantêm o plano. A escolha é por categoria e mês, em
+`revisaoMantida` no plano do ano (sem migração), e `lancadoAcimaDoPlano` a
+pula: some do Planejamento, do Radar e da virada. Nenhum valor muda; compra
+nova na mesma categoria e mês não reabre, mês ou categoria nova avisa.
+[`revisaoMantida.ts`](src/utils/revisaoMantida.ts); `prova147` (15).
+
 **A revisão só grava em categoria com cadastro EXATO e ativo** (nome +
 variante, `cadastroPlanejavel`). Linha sem isso aparece na tabela com "!" e o
 motivo — variante desativada, categoria que não existe, ou lançamento sem a

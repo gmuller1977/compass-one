@@ -7,6 +7,7 @@ import type { Categoria, PlanoAnoData } from '../../context/AppContext'
 import type { Deps } from '../../utils/saldoConta'
 import type { LancadoAcima } from '../../utils/lancadoAcimaDoPlano'
 import { linhasDaRevisao, gravarRevisao, type LinhaRevisao } from '../../utils/revisaoDoPlano'
+import { manterPlano } from '../../utils/revisaoMantida'
 import { useToast } from '../Toast'
 import { useApp } from '../../context/AppContext'
 import { renomearNaFatura, renomearNosPlanos } from '../../utils/renomearCompra'
@@ -82,6 +83,10 @@ const PILULA: React.CSSProperties = {
   padding: '2px 8px', display: 'inline-flex', gap: 4, alignItems: 'center',
 }
 
+const BOTAO: React.CSSProperties = {
+  border: 'none', borderRadius: 999, padding: '8px 16px', minHeight: 44, fontFamily: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+}
+
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']
 const MESES_LONGOS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 const fmt = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -112,6 +117,7 @@ export default function RevisaoPlanoDialog({ acima, deps, planos, setPlanos, cat
   onFechar: () => void
 }) {
   const { toast } = useToast()
+  const { compartilhamento } = useApp()
   // Uma vez, ao abrir: a média de cada categoria lê meses de realizado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const linhasDeAbertura = useMemo(() => linhasDaRevisao(acima, deps), [])
@@ -146,11 +152,21 @@ export default function RevisaoPlanoDialog({ acima, deps, planos, setPlanos, cat
     const escolhas = escolhidas.map(l => ({ linha: l, valor: valorDe(l)! }))
     // O relatório sai do plano de agora; a gravação, do mais recente.
     const nao = gravarRevisao(planos, escolhas, categorias).naoGravadas
-    setPlanos(prev => gravarRevisao(prev, escolhas, categorias).planos)
+    // As que ficaram desmarcadas mantêm o plano atual, e o aviso não volta por elas.
+    const outras = linhas.filter(l => !escolhidas.includes(l))
+    setPlanos(prev => manterPlano(gravarRevisao(prev, escolhas, categorias).planos, outras))
     const n = escolhas.length - nao.length
     if (n > 0) toast(`Plano revisado em ${n === 1 ? '1 mês' : `${n} meses`}`)
     // Plano antigo com duas linhas do mesmo nome sem variante: não chuta.
     if (nao.length) toast(`${nao[0].nome}: o plano tem duas linhas com esse nome — ajuste pelo Planejamento`, 'error')
+    onFechar()
+  }
+
+  // A revisão é opcional (pedido do Guilherme em 23/12/2026): nenhum valor
+  // muda, e o aviso deixa de aparecer para estas categorias e meses.
+  function manter() {
+    setPlanos(prev => manterPlano(prev, linhas))
+    if (compartilhamento.papel !== 'membro') toast('Plano mantido como está')
     onFechar()
   }
 
@@ -236,7 +252,7 @@ export default function RevisaoPlanoDialog({ acima, deps, planos, setPlanos, cat
       }}>
         <ModalTopo icone="ti-calendar-search" rotulo="Planejamento" titulo="Revisão do planejamento" id="revisao-titulo"
           onFechar={onFechar}
-          subtitulo="O que já está lançado passa do plano destes meses. Confira o valor sugerido e confirme." />
+          subtitulo="O que já está lançado passa do plano destes meses. Você pode manter o plano como está ou ajustar os valores." />
         <div style={{ padding: estreito ? '0 14px 14px' : '0 20px 18px', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
 
         <div style={{ overflow: 'auto', paddingTop: estreito ? 14 : 18, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -248,8 +264,8 @@ export default function RevisaoPlanoDialog({ acima, deps, planos, setPlanos, cat
                 padding: '10px 14px', fontSize: estreito ? 14 : 13 }}>
                 <span style={{ flex: 1 }}>
                   {escolhidas.length === 0
-                    ? <>Toque na <b>○</b> para confirmar o sugerido, ou digite o valor e tecle Enter.</>
-                    : <><b>{escolhidas.length} de {planejaveis.length}</b> {planejaveis.length === 1 ? 'mês confirmado' : 'meses confirmados'}</>}
+                    ? <>Para ajustar, toque na <b>○</b> e confirme o sugerido, ou digite o valor e tecle Enter.</>
+                    : <><b>{escolhidas.length} de {planejaveis.length}</b> {planejaveis.length === 1 ? 'mês confirmado' : 'meses confirmados'}.{escolhidas.length < linhas.length && ' Os outros mantêm o plano atual.'}</>}
                 </span>
                 <button type="button" onClick={() => setMarcadas(escolhidas.length ? new Set() : new Set(planejaveis.map(chave)))}
                   style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px 0', fontFamily: 'inherit',
@@ -313,20 +329,20 @@ export default function RevisaoPlanoDialog({ acima, deps, planos, setPlanos, cat
           </>}
         </div>
 
+        {/* Sem nada marcado, o botão principal mantém o plano; marcou, confirma. */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-          <button type="button" onClick={onFechar} style={{
-            border: 'none', borderRadius: 999, padding: '8px 16px', fontFamily: 'inherit', fontSize: 13, fontWeight: 700,
-            cursor: 'pointer', background: '#f1f5f9', color: '#1e3a8a',
-          }}>{planejaveis.length ? 'Cancelar' : 'Fechar'}</button>
-          {planejaveis.length > 0 && (
-            <button type="button" onClick={confirmar} disabled={invalida || escolhidas.length === 0} style={{
-              border: 'none', borderRadius: 999, padding: '8px 16px', fontFamily: 'inherit', fontSize: 13, fontWeight: 700,
-              cursor: invalida || escolhidas.length === 0 ? 'default' : 'pointer', background: COR.azul, color: '#fff',
-              opacity: invalida || escolhidas.length === 0 ? 0.5 : 1,
+          <button type="button" onClick={onFechar} style={{ ...BOTAO, background: '#f1f5f9', color: '#1e3a8a' }}>
+            {linhas.length ? 'Decidir depois' : 'Fechar'}
+          </button>
+          {linhas.length > 0 && (escolhidas.length === 0 ? (
+            <button type="button" onClick={manter} style={{ ...BOTAO, background: COR.azul, color: '#fff' }}>Manter o plano</button>
+          ) : (
+            <button type="button" onClick={confirmar} disabled={invalida} style={{
+              ...BOTAO, cursor: invalida ? 'default' : 'pointer', background: COR.azul, color: '#fff', opacity: invalida ? 0.5 : 1,
             }}>
               Confirmar {escolhidas.length === 1 ? '1 mês' : `${escolhidas.length} meses`}
             </button>
-          )}
+          ))}
         </div>
         </div>
       </div>

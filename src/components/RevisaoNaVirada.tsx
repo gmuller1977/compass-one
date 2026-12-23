@@ -4,9 +4,11 @@ import type { DadosMes } from '../context/AppContext'
 import type { Deps } from '../utils/saldoConta'
 import { lancadoAcimaDoPlano } from '../utils/lancadoAcimaDoPlano'
 import { textoDaRevisao } from '../utils/revisaoDoPlano'
+import { manterPlano, mesesDoAviso } from '../utils/revisaoMantida'
 import { jaViu, marcarVisto } from '../utils/vistoNaConta'
 import { COR } from '../utils/cores'
 import ModalTopo from './ModalTopo'
+import { useToast } from './Toast'
 import RevisaoPlanoDialog from './acompanhamento/RevisaoPlanoDialog'
 
 /**
@@ -26,6 +28,7 @@ const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${d.get
 export default function RevisaoNaVirada() {
   const { user, carregando, dadosDoAparelho, compartilhamento, contas, categorias, extratoData, faturaData,
     planos, setPlanos, saldoInicialDinheiro, cenarioPrevisao } = useApp()
+  const { toast } = useToast()
   const [versao, setVersao] = useState(0)
   const [revisando, setRevisando] = useState(false)
   const membro = compartilhamento.papel === 'membro'
@@ -62,6 +65,14 @@ export default function RevisaoNaVirada() {
     setRevisando(true)
   }
 
+  // A revisão é opcional (23/12/2026): mantém os valores, e o aviso some de
+  // todas as telas para estas categorias e meses.
+  const manter = () => {
+    setPlanos(prev => manterPlano(prev, mesesDoAviso(acima)))
+    void marcarVisto(user, chaveMes()).then(() => setVersao(v => v + 1))
+    toast('Plano mantido como está')
+  }
+
   if (revisando) {
     return <RevisaoPlanoDialog acima={acima} deps={deps} planos={planos} setPlanos={setPlanos}
       categorias={categorias} onFechar={() => { setRevisando(false); setVersao(v => v + 1) }} />
@@ -89,6 +100,10 @@ export default function RevisaoNaVirada() {
               flex: '1 1 160px', minHeight: 44, border: 'none', borderRadius: 999, background: '#0b2545', color: '#fff',
               fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer',
             }}>Revisar agora</button>
+            <button type="button" onClick={manter} style={{
+              flex: '1 1 160px', minHeight: 44, border: '1px solid #0b2545', borderRadius: 999, background: 'transparent', color: '#0b2545',
+              fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer',
+            }}>Manter o plano</button>
             <button type="button" onClick={lembrarDepois} style={{
               flex: '1 1 160px', minHeight: 44, borderRadius: 999, border: '1px solid #0b2545', background: '#fff', color: '#0b2545',
               fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer',
