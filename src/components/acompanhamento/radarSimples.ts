@@ -57,7 +57,18 @@ export function tresValoresDoGrupo(linhas: Linha[], isEntrada: boolean): TresVal
   }
   const dif = d.prev - d.real
   if (dif < -0.005) return { estado: 'passou', valores: [...base, { rotulo: 'Passou do plano', valor: fmt(-dif) }] }
-  // Grupo só de fixas pagas (ou que não ocorrem) é "✓ pago": verde.
+  // Só fixas (o grupo inteiro ou a parte das Fixas): o que falta é "A pagar",
+  // e a paga abaixo do plano não deixa sobra de centavos como "Disponível"
+  // (23/12/2026, Guilherme: "as fixas estão pagas, mas mostra disponível").
+  const comValor = linhas.filter(l => !semPlano(l.prev) || Math.abs(l.real) > 0.005)
+  if (comValor.every(l => l.fixa)) {
+    const aPagar = comValor.reduce((s, l) => {
+      if (ehFixaPaga(l.prev, l.real, false, true) || (l.naoOcorre && Math.abs(l.real) <= 0.005)) return s
+      return s + Math.max(0, l.prev - l.real)
+    }, 0)
+    return { estado: 'ok', valores: [...base, { rotulo: 'A pagar', valor: aPagar > 0.005 ? fmt(aPagar) : '✓ pago' }] }
+  }
+  // Grupo com variáveis no valor exato do plano é "✓ pago": verde.
   if (d.principal.startsWith('✓')) return { estado: 'ok', valores: [...base, { rotulo: 'Disponível', valor: '✓ pago' }] }
   const perc = d.prev > 0 ? Math.round(d.real / d.prev * 100) / 100 : 0
   return { estado: perc >= PERTO ? 'perto' : 'ok', valores: [...base, { rotulo: 'Disponível', valor: fmt(Math.max(0, dif)) }] }
@@ -98,10 +109,5 @@ export function tresValoresDaParte(linhas: Linha[], isEntrada: boolean, fixas: b
   if (!isEntrada && !fixas && tv.valores[2]?.valor === '✓ pago') {
     return { ...tv, valores: [tv.valores[0], tv.valores[1], { rotulo: 'Disponível', valor: fmt(0) }] }
   }
-  if (isEntrada || !fixas || tv.estado === 'passou' || !destaqueDoGrupo(linhas, false).julgado) return tv
-  const aPagar = linhas.reduce((s, l) => {
-    if (ehFixaPaga(l.prev, l.real, false, true) || (l.naoOcorre && Math.abs(l.real) <= 0.005)) return s
-    return s + Math.max(0, l.prev - l.real)
-  }, 0)
-  return { estado: 'ok', valores: [tv.valores[0], tv.valores[1], { rotulo: 'A pagar', valor: aPagar > 0.005 ? fmt(aPagar) : '✓ pago' }] }
+  return tv
 }

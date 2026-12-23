@@ -142,7 +142,7 @@ function MostradorDaParte({ rotulo, linhas, isEntrada, aberta, aoTocar }: {
           <span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}> do plano</span>
         </div>}
         {tv.vazio ? <div style={{ fontSize: 13, color: '#475569' }}>{tv.vazio}</div> : <>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#475569' }}>{terceiro?.rotulo}</div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#475569' }}>{terceiro && !terceiro.valor.startsWith('✓') && terceiro.rotulo}</div>
           <div style={{ fontSize: 16, fontWeight: 800, color: tv.estado === 'neutro' ? '#0f172a' : COR[tv.estado], whiteSpace: 'nowrap' }}>{terceiro?.valor}</div>
           <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>
             {julgado ? `${tv.valores[1]?.valor} de ${tv.valores[0]?.valor}` : `${tv.valores[1]?.rotulo} ${tv.valores[1]?.valor} · sem plano`}
@@ -243,7 +243,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
                   {tv.vazio ? (
                     <div style={{ fontSize: 13, color: suave }}>{tv.vazio}</div>
                   ) : <>
-                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: suave }}>{terceiro?.rotulo}</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: suave }}>{terceiro && !terceiro.valor.startsWith('✓') && terceiro.rotulo}</div>
                     <div style={{ fontSize: 17, fontWeight: 800, color: est ? '#fff' : tv.estado === 'neutro' ? '#0f172a' : COR[tv.estado], whiteSpace: 'nowrap' }}>
                       {terceiro?.valor}
                     </div>

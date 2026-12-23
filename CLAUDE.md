@@ -3369,7 +3369,8 @@ Variáveis, e tocar num deles abre as categorias dele (um por vez). A régua é 
 do grupo (`tresValoresDaParte` em `radarSimples.ts`); só a despesa fixa diz "A
 pagar" e não fica laranja perto de 100%. Grupo com uma parte só abre direto nas
 categorias. Débito × crédito foi mostrado e preterido: o plano por forma de
-pagar é só intenção. `prova148` (10).
+pagar é só intenção. Grupo só de fixas segue a mesma regra ("A pagar" ou
+"✓ pago", sem a sobra de centavos como "Disponível"). `prova148` (15).
 
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
