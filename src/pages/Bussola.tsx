@@ -70,26 +70,10 @@ export default function Bussola() {
         padding: 'calc(18px + env(safe-area-inset-top)) 20px 24px',
       }}>
         <div style={{ maxWidth: 560, margin: '0 auto', position: 'relative' }}>
-          <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
-          {/* Seletor, mensagens e olho numa linha só (16/12/2026, pedido do Guilherme). */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
-            <div style={{ minWidth: 0 }}>
-              {/* O mês no lugar do cumprimento (16/12/2026, pedido do Guilherme:
-                  "retire o cumprimento e coloque o seletor de mês no lugar").
-                  Só para a frente, até o fim do plano. */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
-                  <i aria-hidden className="ti ti-chevron-left" />
-                </button>
-                <span style={{ minWidth: 132, textAlign: 'center', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  {mesNome} {alvo.ano}
-                </span>
-                <button type="button" aria-label="Próximo mês" disabled={adiante >= maxAdiante} onClick={() => setAdiante(a => a + 1)} style={setaMes(adiante >= maxAdiante)}>
-                  <i aria-hidden className="ti ti-chevron-right" />
-                </button>
-              </div>
-              {/* A frase de status saiu do Resumo (15/12/2026, pedido do Guilherme). */}
-            </div>
+          {/* Mensagens e olho na linha do título (23/12/2026, pedido do Guilherme:
+              ao lado do mês, a seta ficava por cima do ano). */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <RotuloTopo icone="ti-layout-dashboard">Resumo</RotuloTopo>
             <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
             {/* Mensagens (18/11/2026, pedido do Guilherme): o envelope com o
                 selo de não lidas, ao lado do olho. Ciano #22d3ee com
@@ -119,6 +103,20 @@ export default function Bussola() {
               <OlhoIcone fechado={oculto} />
             </button>
             </div>
+          </div>
+          {/* O mês no lugar do cumprimento (16/12/2026, pedido do Guilherme:
+              "retire o cumprimento e coloque o seletor de mês no lugar").
+              Só para a frente, até o fim do plano. A frase de status saiu em 15/12. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
+            <button type="button" aria-label="Mês anterior" disabled={adiante === 0} onClick={() => setAdiante(a => a - 1)} style={setaMes(adiante === 0)}>
+              <i aria-hidden className="ti ti-chevron-left" />
+            </button>
+            <span style={{ minWidth: 132, textAlign: 'center', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700, whiteSpace: 'nowrap' }}>
+              {mesNome} {alvo.ano}
+            </span>
+            <button type="button" aria-label="Próximo mês" disabled={adiante >= maxAdiante} onClick={() => setAdiante(a => a + 1)} style={setaMes(adiante >= maxAdiante)}>
+              <i aria-hidden className="ti ti-chevron-right" />
+            </button>
           </div>
 
           {adiante > 0 && (
