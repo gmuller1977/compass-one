@@ -75,6 +75,8 @@ type Props = {
   compacto?: boolean
   /** Trava o calendário no ano corrente: a Revisão Mensal só olha um ano. */
   anoFixo?: boolean
+  /** O seletor está na esquerda da tela: o calendário abre para a direita. */
+  menuAEsquerda?: boolean
 }
 
 /**
@@ -87,7 +89,7 @@ type Props = {
  *
  * Vai sobre fundo azul, dentro do PageHeader; por isso as cores claras.
  */
-export default function SeletorMesAno({ mes, ano, onSelect, habilitado, compacto, anoFixo }: Props) {
+export default function SeletorMesAno({ mes, ano, onSelect, habilitado, compacto, anoFixo, menuAEsquerda }: Props) {
   const [aberto, setAberto] = useState(false)
   const [anoCal, setAnoCal] = useState(ano)
   const ref = useRef<HTMLDivElement>(null)
@@ -143,7 +145,7 @@ export default function SeletorMesAno({ mes, ano, onSelect, habilitado, compacto
         <div
           onClick={e => e.stopPropagation()}
           style={{
-            position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 300,
+            position: 'absolute', top: 'calc(100% + 8px)', ...(menuAEsquerda ? { left: 0 } : { right: 0 }), zIndex: 300,
             background: '#fff', borderRadius: 14, padding: 16, minWidth: 272,
             boxShadow: '0 8px 32px rgba(0,0,0,.22)',
           }}>

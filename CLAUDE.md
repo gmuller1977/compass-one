@@ -3392,6 +3392,20 @@ os da tela do Planejamento (`dadosPrevistoDoAno` + `previstoDoAno`); linha
 zerada no ano fica fora. [`exportarPlanejamento.ts`](src/utils/exportarPlanejamento.ts);
 `prova145` (131).
 
+**Análise do mês** (24/12/2026, pedido do Guilherme: um documento curto do
+mês, com gráficos, cenários e comparativo, que qualquer pessoa entenda, na tela
+e em PDF; o conteúdo ficou com o Claude). `/analise-do-mes`, no menu e no "Mais".
+Quadros: o que mais pesou (grupos, fixas × variáveis), como ficou o plano, o
+que vale observar (até quatro), o seu saldo, comparado com antes (6 meses) e os
+três cenários com os próximos meses do plano (só no mês de hoje e no que acabou
+de fechar). Até o dia 5 abre no mês que fechou. Os números E as frases moram em
+[`analiseDoMes.ts`](src/utils/analiseDoMes.ts), sobre `mesDoRadar`,
+`balancoDoPlano`, `memoriaDoRadar` e `saldosPrevistosEmSerie`: nenhuma conta
+nova, e tela e PDF desenham o MESMO objeto. O PDF (`analisePdf.ts`, jsPDF, texto
+de verdade) nasce no aparelho e a biblioteca só é baixada quando a tela abre;
+no celular abre a folha de compartilhar. O olho fechado esconde a tela, não o
+PDF. `prova150` (54).
+
 ---
 
 ## Mobile

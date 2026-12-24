@@ -15,8 +15,10 @@ export default defineConfig({
         // app — o resto continua no cache do aparelho (public/sw.js). Tudo
         // segue carregando na abertura, como antes: nenhuma tela fica para
         // depois, e abrir sem internet funciona igual.
+        // Fora daqui só o gerador do PDF da Análise do mês (24/12/2026), que é
+        // baixado quando aquela tela abre.
         codeSplitting: {
-          groups: [{ name: 'bibliotecas', test: /node_modules[\\/]/ }],
+          groups: [{ name: 'bibliotecas', test: /node_modules[\\/](?!(jspdf|fflate|fast-png|iobuffer|pako|html2canvas|canvg|dompurify|core-js)[\\/])/ }],
         },
       },
     },
