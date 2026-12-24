@@ -29,14 +29,15 @@ export type Ajuda = {
 
 export const AJUDA: Record<TelaAjuda, Ajuda> = {
   inicio: {
-    titulo: 'Início',
-    resumo: 'Mostra com quanto o mês termina e o que pede a sua atenção agora.',
+    titulo: 'Resumo',
+    resumo: 'Mostra o que você tem hoje, o que ainda vai acontecer e com quanto o mês termina.',
     dicas: [
-      'No topo, o saldo previsto para o fim do mês e quanto ainda dá para gastar nas despesas variáveis.',
-      '"Como cheguei nesse número" abre a conta linha a linha.',
-      'Os avisos só aparecem quando há algo a fazer: conta vencendo, grupo que passou do plano, mês negativo à frente.',
+      'Toque no saldo atual para conferir com o banco.',
+      'Em "O que vai acontecer", cada linha abre a lista dela: a receber, faturas, débito automático e contas da semana.',
+      'Toque em quanto o mês termina para ver a conta linha a linha.',
+      'As setas do mês mostram os próximos meses do seu plano.',
     ],
-    perguntas: ['O que significa "ainda dá para gastar"?', 'Como o app calcula o saldo previsto?'],
+    perguntas: ['Como o app calcula com quanto o mês termina?', 'Como confiro o saldo do banco?'],
   },
   lancamentos: {
     titulo: 'Lançamentos',
@@ -45,7 +46,7 @@ export const AJUDA: Record<TelaAjuda, Ajuda> = {
       'Banco: cada dia do mês é uma linha; toque no "+" do dia para lançar. As contas fixas do plano aparecem para marcar como pagas.',
       'Cartão: cada compra entra na fatura. Parcelada, as parcelas vão sozinhas para os meses seguintes.',
       'Dinheiro: os gastos em espécie, que não passam pelo banco.',
-      'A caixa de conciliação compara o saldo do app com o do banco; se diferir, falta lançar algo.',
+      'Informe o saldo do banco para comparar com o do Compass. Se houver diferença, falta lançar algo ou sobrou um lançamento.',
     ],
     perguntas: ['Como lanço uma compra parcelada no cartão?', 'Como marco uma conta fixa como paga?'],
   },
@@ -53,7 +54,7 @@ export const AJUDA: Record<TelaAjuda, Ajuda> = {
     titulo: 'Planejamento',
     resumo: 'O plano do ano: quanto você espera receber e gastar em cada categoria, mês a mês.',
     dicas: [
-      'Clique num mês para editar os valores; ao digitar, o valor se repete até dezembro nas categorias anuais.',
+      'Clique num mês para editar os valores; ao digitar, o valor se repete até dezembro nas categorias mensais.',
       'A célula aceita conta ("800+300") e itens (Mercado = Supermercado + Feira).',
       '"Zerar", na barra de ferramentas, apaga o plano de um mês ou do ano para você planejar de novo.',
       'O plano inicial é um ponto de partida: revise com o tempo, pelo que os lançamentos mostram no Radar.',
@@ -64,12 +65,12 @@ export const AJUDA: Record<TelaAjuda, Ajuda> = {
     titulo: 'Radar financeiro',
     resumo: 'Compara, no mês, o que você planejou com o que realmente aconteceu.',
     dicas: [
-      'Verde é dentro do plano (o verde-claro está no limite); vermelho passou do planejado.',
+      'Verde é dentro do plano, laranja é perto do limite e vermelho passou do plano.',
       'Cada grupo abre em Fixas e Variáveis; tocar numa delas mostra as categorias, com o disponível, o que falta pagar ou quanto passou.',
-      'Errou o plano de uma categoria? Abra ela e use "ajustar plano"; vale do mês seguinte em diante.',
-      'A barra no pé mostra o saldo final previsto e abre a conta dele.',
+      'Para mudar o plano de uma categoria, abra o mês no Planejamento e toque no nome dela.',
+      '"Ver detalhes" abre receitas, despesas e com quanto o mês termina.',
     ],
-    perguntas: ['O que significam as cores do Radar?', 'Como ajusto o plano pelo Radar?'],
+    perguntas: ['O que significam as cores do Radar?', 'Como mudo o plano de uma categoria?'],
   },
   configuracoes: {
     titulo: 'Configurações',
@@ -113,6 +114,6 @@ export function guiaDoAppParaNorte(): string {
     .map(a => `- ${a.titulo}: ${a.resumo} ${a.dicas.join(' ')}`)
     .join('\n')
   return `Para começar: cadastrar contas, cartões e categorias (Configurações), montar o plano (o primeiro acesso já monta um plano inicial; no Planejamento, "Zerar" limpa um mês ou o ano); o plano inicial é um ponto de partida, revisado com o tempo pelos lançamentos. No dia a dia: lançar pelo "+" (no celular) ou em Lançamentos, e acompanhar pelo Radar.
-No celular a barra de baixo tem Início, Radar, "+" (lançar), Norte e Mais.
+No celular a barra de baixo tem Resumo, Lançamentos, "+" (lançar), Radar e Mais.
 ${telas}`
 }

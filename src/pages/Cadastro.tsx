@@ -129,16 +129,16 @@ export default function Cadastro() {
     setCarregando(false)
   }
 
-  // O cadastro tem texto próprio (19/11/2026, Guilherme): parabeniza a
-  // decisão e prepara a decolagem, em vez da frase do login.
+  // O cadastro tem texto próprio (19/11/2026, Guilherme): parabeniza a decisão,
+  // em vez da frase do login. Sem analogia de voo desde 24/12/2026 (pedido dele).
   const FRASE = 'Parabéns pela decisão. O\u00a0seu futuro está nas suas\u00a0mãos.'
-  const APOIO = 'Você deu o primeiro passo para sair da turbulência. O Compass One mostra o caminho, e quem pilota é você.'
-  const ROTULO = 'Pronto para decolar'
+  const APOIO = 'Você deu o primeiro passo para organizar o seu mês. O Compass One mostra os números, e quem decide é você.'
+  const ROTULO = 'Primeiro passo'
 
   // Tela de confirmação enviada
   if (confirmacaoEnviada) {
     return (
-      <TelaEntrada frase="Check-in feito. Falta só confirmar o seu e-mail." apoio="Abra o e-mail que enviamos e toque no link. Depois é só entrar e decolar." rotulo="Quase decolando" icone="ti-plane-departure">
+      <TelaEntrada frase={'Cadastro feito. Falta só confirmar o seu e\u2060-\u2060mail.'} apoio="Abra o e-mail que enviamos e toque no link. Depois é só entrar e começar a usar." rotulo="Último passo" icone="ti-mail">
         <div style={{ padding: isMobile ? '22px 20px 20px' : '36px 40px', fontFamily: FONTE_SITE }}>
           <CabecalhoCartao icone="ti-mail-check" rotulo="Quase lá">Verifique seu e-mail</CabecalhoCartao>
           <div style={{ fontSize:15, color:TINTA2, lineHeight:1.6 }}>Enviamos um link de confirmação para</div>
@@ -163,7 +163,7 @@ export default function Cadastro() {
   }
 
   return (
-    <TelaEntrada frase={FRASE} apoio={APOIO} rotulo={ROTULO} icone="ti-plane-departure">
+    <TelaEntrada frase={FRASE} apoio={APOIO} rotulo={ROTULO} icone="ti-compass">
     <div style={{ padding: isMobile ? '20px 20px 18px' : '32px 40px', fontFamily: FONTE_SITE }}>
       <div style={{ marginBottom: 8 }}>
         <CabecalhoCartao icone="ti-user-plus" rotulo="Grátis · sem anúncios">Crie sua conta</CabecalhoCartao>

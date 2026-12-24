@@ -56,7 +56,7 @@ const BARRA = { contas: '#1e40af', dia: '#b45309', parcelas: '#3b82f6', sobra: '
  */
 const GUIA: { quando: string; telas: { tela: TelaAjuda; icone: string; uso: string }[] }[] = [
   { quando: 'Todo dia', telas: [
-    { tela: 'inicio', icone: 'ti-home', uso: 'Abra para saber, num olhar, se o mês vai fechar no azul e quanto ainda dá para gastar.' },
+    { tela: 'inicio', icone: 'ti-layout-dashboard', uso: 'Abra para saber, num olhar, o que falta receber e pagar e com quanto o mês termina.' },
     { tela: 'lancamentos', icone: 'ti-plus', uso: 'Anote cada gasto na hora, em poucos segundos. É o que deixa todos os números do app de verdade.' },
     { tela: 'radar', icone: 'ti-radar-2', uso: 'Veja, grupo por grupo, onde você está dentro do plano e onde passou.' },
   ] },
@@ -636,7 +636,7 @@ export default function PrimeiroAcesso() {
       ))}
       <Dica>Em qualquer tela, o <b>?</b> no cabeçalho explica o que está nela.</Dica>
     </>)
-    pe = <Pe rotulo="Anotar meu primeiro gasto" onSeguir={() => concluir('/lancar')} pular="Ir para o início" onPular={() => concluir('/')} />
+    pe = <Pe rotulo="Anotar meu primeiro gasto" onSeguir={() => concluir('/lancar')} pular="Ir para o Resumo" onPular={() => concluir('/')} />
   }
 
   // No computador as perguntas aparecem dentro de um celular desenhado

@@ -42,7 +42,7 @@ export default class ErroDeTela extends Component<{ children: ReactNode }, { err
               </button>
               <button onClick={() => window.location.assign('/')}
                 style={{ flex: 1, minHeight: 44, border: `1px solid ${COR.borda}`, borderRadius: 12, background: COR.branco, color: COR.azulEscuro, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-                Ir para o início
+                Ir para o Resumo
               </button>
             </div>
           </div>

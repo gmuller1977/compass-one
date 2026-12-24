@@ -61,7 +61,7 @@ export default function CfgPerfil({
                 onChange={e => setFormPerfil(p => ({ ...p, apelido: e.target.value }))}
                 placeholder="Ex: Gui, Guilherme, Pri..." className="campo-cfg" style={inputSt} />
               <div style={{ fontSize:10, color:'#94a3b8', marginTop:3 }}>
-                Este nome aparece na saudação do Início.
+                É assim que o app chama você.
               </div>
             </div>
             <div style={{ opacity:.6 }}>

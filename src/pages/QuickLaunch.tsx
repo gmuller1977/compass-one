@@ -878,7 +878,7 @@ export default function QuickLaunch() {
             maxHeight: '82vh', display: 'flex', flexDirection: 'column',
             animation: 'slideUp .25s ease',
           }}>
-            <ModalTopo raio={20} icone="ti-layout-grid" rotulo="Lançar" titulo="Categorias no Início"
+            <ModalTopo raio={20} icone="ti-layout-grid" rotulo="Lançar" titulo="Atalhos do Lançar"
               subtitulo="Escolha até 9 categorias para o lançamento rápido" onFechar={() => setGerenciar(false)} />
 
             {/* Fixo acima da lista, que rola sozinha (pedido do Guilherme, 18/10/2026). */}
