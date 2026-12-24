@@ -1,6 +1,6 @@
 // Resposta falada na consulta por voz (24/12/2026, pedido do Guilherme:
-// "o app consegue responder por voz?"). Só fala quando a pessoa PERGUNTA; ao
-// lançar, silêncio. Quem lê o texto é a voz do próprio celular.
+// "o app consegue responder por voz?") e na conversa do lançamento, no mesmo
+// dia. Quem lê o texto é a voz do próprio celular.
 
 const CHAVE = 'compass-resposta-falada'
 
@@ -50,12 +50,14 @@ let relogio: ReturnType<typeof setTimeout> | undefined
 // Guardada enquanto fala: sem referência, o Chrome pode descartá-la no meio.
 let atual: SpeechSynthesisUtterance | null = null
 
-export function falar(texto: string) {
-  if (!podeFalar()) return
+/** `aoFim` roda uma vez, quando a voz termina (ou não sai): é quando o
+ *  microfone pode voltar a ouvir sem escutar o próprio celular. */
+export function falar(texto: string, aoFim?: () => void) {
+  if (!podeFalar()) { aoFim?.(); return }
   calar()
-  relogio = setTimeout(() => dizer(texto, true), PAUSA_MS)
+  relogio = setTimeout(() => dizer(texto, true, aoFim), PAUSA_MS)
 }
-function dizer(texto: string, repete: boolean) {
+function dizer(texto: string, repete: boolean, aoFim?: () => void) {
   const sintese = window.speechSynthesis
   const fala = new SpeechSynthesisUtterance(texto)
   fala.lang = 'pt-BR'
@@ -66,17 +68,31 @@ function dizer(texto: string, repete: boolean) {
     const voz = sintese.getVoices().find(v => v.localService && v.lang.replace('_', '-').toLowerCase() === 'pt-br')
     if (voz) fala.voice = voz
   }
-  const deNovo = () => {
+  const acabou = () => {
     if (atual !== fala) return
     calar()
-    if (repete) relogio = setTimeout(() => dizer(texto, false), PAUSA_MS)
+    aoFim?.()
   }
-  fala.onstart = () => { if (atual === fala) clearTimeout(relogio) }
-  fala.onend = () => { if (atual === fala) { clearTimeout(relogio); atual = null } }
+  const deNovo = () => {
+    if (atual !== fala) return
+    if (!repete) { acabou(); return }
+    calar()
+    relogio = setTimeout(() => dizer(texto, false, aoFim), PAUSA_MS)
+  }
+  // Alguns celulares não avisam que a fala acabou: conta o tempo dela.
+  const duracao = 3000 + texto.length * 130
+  fala.onstart = () => {
+    if (atual !== fala) return
+    clearTimeout(relogio)
+    if (aoFim) relogio = setTimeout(acabou, duracao)
+  }
+  fala.onend = acabou
   fala.onerror = deNovo
   atual = fala
-  // Na segunda vez não se corta: a voz do celular pode demorar a acordar.
+  // Na segunda vez a voz do celular pode demorar a acordar: só se corta quando
+  // a conversa espera por ela.
   if (repete) relogio = setTimeout(deNovo, COMECAR_MS)
+  else if (aoFim) relogio = setTimeout(acabou, COMECAR_MS + duracao)
   sintese.resume()
   sintese.speak(fala)
 }

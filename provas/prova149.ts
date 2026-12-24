@@ -1,6 +1,7 @@
 // prova149 (24/12/2026): lançar por voz no Lançar do celular. A frase vira
 // valor, categoria, conta, dia e parcelas; na dúvida, não escolhe.
 import { interpretarLancamento, descricoesJaLancadas } from '../src/utils/interpretarLancamento'
+import { lerResposta, perguntaDeConfirmar, perguntaDoPasso, type PassoDaConversa } from '../src/utils/conversaLancamento'
 import { calar, falar, fraseDoDisponivel, valorFalado } from '../src/utils/respostaFalada'
 let ok = 0, falha = 0
 const t = (n: string, a: unknown, b: unknown) => {
@@ -86,18 +87,44 @@ t('fala que passou', fr(800, 850), 'Mercado: passou 50 reais do plano em dezembr
 t('resíduo não vira passou', fr(0.3, 0.1 + 0.2), 'Mercado: 0 reais disponíveis em dezembro.')
 t('fala sem plano', fr(0, 90), 'Mercado: sem plano em dezembro. Gastou 90 reais no mês.')
 t('fala receita', [fr(500, 200, 'entrada'), fr(500, 500, 'entrada')], ['Mercado: falta receber 300 reais em dezembro.', 'Mercado: já recebeu 500 reais em dezembro.'])
+// A conversa (24/12/2026): "lançar supermercado", "crédito XP", "50", "sim".
+const CARTAO = contas.find(c => c.tipo === 'cartao')!, BANCO = contas.find(c => c.tipo === 'corrente')!
+const resp = (passo: PassoDaConversa, frase: string, valor = 0, contaId?: string) => {
+  const x = lerResposta(passo, frase, cats, contas, { categoriaId: 'merc', valor, contaId }, hoje)
+  return x.tipo === 'dados' ? { valor: x.lido.valor, conta: x.lido.forma && ('contaId' in x.lido.forma ? x.lido.forma.contaId : 'dinheiro'), modo: x.lido.modo } : x.tipo
+}
+t('lançar crédito + cartão', resp('modo', `lançar crédito ${CARTAO.nome}`), { valor: undefined, conta: CARTAO.id, modo: 'credito' })
+t('só débito pergunta a conta', (resp('modo', 'no débito') as { modo?: string }).modo, 'debito')
+t('nome da conta', (resp('banco', BANCO.nome) as { conta?: string }).conta, BANCO.id)
+t('dinheiro', (resp('banco', 'dinheiro') as { conta?: string }).conta, 'dinheiro')
+t('50', (resp('valor', '50', 0, CARTAO.id) as { valor?: number }).valor, 50)
+t('cinquenta e cinco e noventa', (resp('valor', 'cinquenta e cinco e noventa', 0, CARTAO.id) as { valor?: number }).valor, 55.9)
+t('sim', ['sim', 'pode lançar', 'pode lançar os 50', 'isso, confirma'].map(x => resp('confirmar', x, 50, CARTAO.id)), ['sim', 'sim', 'sim', 'sim'])
+t('não lança', ['não', 'não pode', 'sei lá', 'que horas são'].map(x => resp('confirmar', x, 50, CARTAO.id)), ['nao', 'nao', 'nada', 'nada'])
+t('correção no fim não lança', (resp('confirmar', 'não, foi 60', 50, CARTAO.id) as { valor?: number }).valor, 60)
+t('sim com outro valor é correção', (resp('confirmar', 'pode lançar 60', 50, CARTAO.id) as { valor?: number }).valor, 60)
+t('"sim" fora de hora não lança', [resp('modo', 'sim'), resp('valor', 'sim', 0, CARTAO.id)], ['nada', 'nada'])
+t('cancelar', [resp('valor', 'cancelar'), resp('confirmar', 'cancela isso', 50)], ['cancelar', 'cancelar'])
+t('outra categoria', resp('modo', 'e quanto tenho em lazer?'), 'outra')
+t('perguntas', [perguntaDoPasso('modo', false), perguntaDoPasso('cartao', false, ['XP', 'Nubank']), perguntaDoPasso('banco', false, ['A', 'B', 'C', 'D', 'E']), perguntaDoPasso('valor', false)],
+  ['Débito ou crédito?', 'Qual cartão? XP ou Nubank?', 'De qual conta?', 'Qual o valor?'])
+t('confirmação lê tudo', [
+  perguntaDeConfirmar({ valor: 50, categoria: 'Supermercado', conta: 'XP', cartao: true, parcelas: 1, quando: 'hoje' }),
+  perguntaDeConfirmar({ valor: 300, categoria: 'Roupa', conta: 'XP', cartao: true, parcelas: 3, quando: 'ontem' }),
+  perguntaDeConfirmar({ valor: 20, categoria: 'Lazer', conta: 'Sicredi', cartao: false, parcelas: 1, quando: '2026-12-05' })],
+  ['50 reais em Supermercado, no cartão XP. Posso lançar?', '300 reais em Roupa, no cartão XP, em 3 vezes, ontem. Posso lançar?', '20 reais em Lazer, Sicredi, dia 5. Posso lançar?'])
 // No Android do Guilherme a resposta não saía (24/12/2026): um speak colado num
 // cancel some calado. A fala espera, e tenta de novo uma vez se não começar.
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
 function vozDeMentira(perde: number) {
   let cancelou = -1e9
-  const s = { speaking: false, pending: false, ditas: [] as string[], tentativas: 0, vozes: [] as unknown[],
+  const s = { speaking: false, pending: false, ditas: [] as string[], tentativas: 0, acaba: false, vozes: [] as unknown[],
     getVoices: () => [{ lang: 'pt_BR', localService: true }], resume() {}, cancel() { cancelou = Date.now(); s.speaking = false },
-    speak(u: { text: string; voice?: unknown; onstart?: () => void; onerror?: () => void }) {
+    speak(u: { text: string; voice?: unknown; onstart?: () => void; onend?: () => void; onerror?: () => void }) {
       s.tentativas++; s.vozes.push(u.voice)
       if (Date.now() - cancelou < 200) return
       if (perde-- > 0) { setTimeout(() => u.onerror?.(), 5); return }
-      s.speaking = true; s.ditas.push(u.text); u.onstart?.()
+      s.speaking = true; s.ditas.push(u.text); u.onstart?.(); if (s.acaba) setTimeout(() => { s.speaking = false; u.onend?.() }, 50)
     } }
   class Fala { text: string; voice?: unknown; constructor(x: string) { this.text = x } }
   Object.assign(globalThis, { window: { speechSynthesis: s, SpeechSynthesisUtterance: Fala }, SpeechSynthesisUtterance: Fala })
@@ -118,5 +145,13 @@ async function provasDaFala() {
   v = vozDeMentira(9)
   falar('nada'); await espera(1100)
   t('só tenta duas vezes', v.tentativas, 2)
+  let fins = 0
+  falar('muda', () => { fins++ }); await espera(1100)
+  t('sem voz, a conversa segue mesmo assim', fins, 1)
+  v = vozDeMentira(0); v.acaba = true; fins = 0
+  falar('pergunta', () => { fins++ }); await espera(320); const antes = fins; await espera(150)
+  t('só ouve depois de falar', [antes, fins], [0, 1])
+  falar('corta', () => { fins++ }); calar(); await espera(500)
+  t('calar não volta a ouvir', fins, 1)
 }
 provasDaFala().then(() => console.log(`prova149: ${ok} ok, ${falha} falhas`))

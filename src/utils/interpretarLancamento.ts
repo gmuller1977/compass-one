@@ -87,7 +87,7 @@ function emAlgarismos(t: string): number | undefined {
 }
 
 function separar(entrada: string): Tok[] {
-  const crus: Tok[] = entrada.replace(/r\$\s*/gi, ' r$ ').replace(/[!?;:"“”()]/g, ' ').replace(/(\d)\s*[x×](?=\s|$|\d)/gi, '$1 x ')
+  const crus: Tok[] = entrada.replace(/r\$\s*/gi, ' r$ ').replace(/(^|[^\d\s]\s+)x p(?=\s|$)/gi, '$1XP').replace(/[!?;:"“”()]/g, ' ').replace(/(\d)\s*[x×](?=\s|$|\d)/gi, '$1 x ')
     .split(/\s+/).map(o => o.replace(/[.,]+$/, '')).filter(Boolean).map(orig => ({ orig, n: norm(orig) }))
   const ts: Tok[] = []
   for (let i = 0; i < crus.length; i++) {

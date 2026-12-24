@@ -17,6 +17,8 @@ import { lancarNaFatura, comFechamentoDoMes, lancarNoExtrato, dataDoLancamento, 
 import { bancosDoDebito, cartoesDoCredito, gastoDeHoje, type MesRef } from '../utils/lancarPorMes'
 import LancarPorVoz, { type VozEntendida } from '../components/quickLaunch/LancarPorVoz'
 import { reconhecimentoDeVoz } from '../utils/voz'
+import { useEscuta } from '../components/quickLaunch/useEscuta'
+import { lerResposta, perguntaDeConfirmar, perguntaDoPasso, type PassoDaConversa } from '../utils/conversaLancamento'
 import { calar, falar, fraseDoDisponivel, guardarRespostaFalada, podeFalar, respostaFaladaLigada } from '../utils/respostaFalada'
 import { descricoesJaLancadas } from '../utils/interpretarLancamento'
 import ContasAPagarRapido from '../components/quickLaunch/ContasAPagarRapido'
@@ -101,10 +103,11 @@ export default function QuickLaunch() {
   const [ditado, setDitado] = useState<VozEntendida | null>(null)
   const jaLancadas = useMemo(() => vozAberta ? descricoesJaLancadas(extratoData, faturaData) : [], [vozAberta, extratoData, faturaData])
 
-  // Categoria consultada por voz ("quanto tenho no mercado?"): a próxima
-  // frase pode dizer só o valor.
-  const [consultada, setConsultada] = useState<Categoria | null>(null)
-  // Quem pergunta por voz ouve a resposta (e pode desligar a fala).
+  // A conversa (24/12/2026, pedido do Guilherme): o app pergunta o que falta,
+  // em voz alta, e volta a ouvir sozinho. Tocar na tela encerra a escuta.
+  const [pergunta, setPergunta] = useState('')
+  const semEntender = useRef(0)
+  const escuta = useEscuta(responder)
   const [falaLigada, setFalaLigada] = useState(respostaFaladaLigada)
   useEffect(() => calar, [])
   // O "+" da barra chega pedindo a voz. O pedido sai do histórico na hora,
@@ -114,7 +117,7 @@ export default function QuickLaunch() {
     if (!pedeVoz) return
     navigate('/lancar', { replace: true, state: null })
     if (!reconhecimentoDeVoz()) return
-    fecharInput(); setGerenciar(false); setConsultada(null); setVozAberta(true)
+    fecharInput(); setGerenciar(false); setVozAberta(true)
   }, [pedeVoz]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Gerenciamento do grid
@@ -124,6 +127,7 @@ export default function QuickLaunch() {
   const [pinLocal, setPinLocal]   = useState<Set<string>>(new Set())
 
   const valorRef = useRef<HTMLInputElement>(null)
+  const conversaRef = useRef<HTMLDivElement>(null)
 
   const contasBanco = useMemo(() => contas.filter(ehContaDisponivel), [contas])
   const isCartao = forma?.tipo === 'cartao'
@@ -233,12 +237,13 @@ export default function QuickLaunch() {
     setCatSel(c.id); setTipoSel(c.tipo); setValor(''); setDesc(''); setParcelas(1); setQuando('hoje')
     setForma(null); setEtapa('modo'); setDitado(null)
   }
+  function pararConversa() { calar(); escuta.parar() }
   function fecharInput() {
-    calar()
+    pararConversa()
     setDitado(null); setCatSel(null); setValor(''); setDesc(''); setParcelas(1); setQuando('hoje'); setForma(null); setEtapa('modo')
   }
   function escolherForma(f: Forma) {
-    calar()
+    pararConversa()
     setForma(f); setParcelas(f.tipo === 'cartao' ? ditado?.lido.parcelas ?? 1 : 1); setEtapa('valor')
     // Com o valor já ditado, o teclado não precisa subir por cima do botão.
     if (!ditado?.lido.valor) setTimeout(() => valorRef.current?.focus(), 80)
@@ -246,40 +251,91 @@ export default function QuickLaunch() {
   const respostaDe = (c: Categoria) => fraseDoDisponivel({
     nome: c.descricao ? `${c.nome}, ${c.descricao}` : c.nome, tipo: c.tipo, mes: nomeMes(mesAtual), ...linhaDaCategoria(c),
   })
+  const contaDa = (f: Forma | null) => !f ? undefined : f.tipo === 'dinheiro' ? 'dinheiro' : f.conta?.id
+  /** Mostra e fala a pergunta; depois volta a ouvir. */
+  function perguntar(texto: string, comFala = falaLigada) {
+    escuta.parar()
+    setPergunta(texto)
+    if (comFala) falar(texto, escuta.ouvir); else { calar(); escuta.ouvir() }
+  }
   function trocarFala() {
     guardarRespostaFalada(!falaLigada); setFalaLigada(!falaLigada)
-    if (falaLigada) calar(); else if (catObj) falar(respostaDe(catObj))
+    perguntar(pergunta, !falaLigada)
   }
-  /** A frase entendida: abre a categoria no passo que ainda falta. */
+  /** Leva a folha ao passo que ainda falta e pergunta por ele. */
+  function seguir(c: Categoria, f: Forma | null, v: number, modo: 'debito' | 'credito' | undefined, n: number, q: string, antes = '') {
+    const entrada = c.tipo === 'entrada'
+    const passo: PassoDaConversa = f ? (v > 0 ? 'confirmar' : 'valor')
+      : modo === 'debito' ? 'banco' : modo === 'credito' && !entrada && cartoesHoje.length ? 'cartao' : 'modo'
+    setEtapa(f ? 'valor' : passo === 'banco' ? 'forma' : passo === 'cartao' ? 'cartao' : 'modo')
+    const nomesDosBancos = [...bancos.map(b => nomeDaConta(b, contas)), 'dinheiro']
+    perguntar(antes + (passo === 'confirmar'
+      ? perguntaDeConfirmar({ valor: v, categoria: c.descricao ? `${c.nome}, ${c.descricao}` : c.nome, conta: nomeDaForma(f!), cartao: f!.tipo === 'cartao', parcelas: n, quando: q })
+      : perguntaDoPasso(passo, entrada, passo === 'cartao' ? cartoesHoje.map(x => nomeDaConta(x.cartao, contas)) : nomesDosBancos)))
+  }
+  const formaDita = (l: VozEntendida['lido'], c: Categoria): Forma | null => {
+    const f = l.forma
+    if (f?.tipo === 'dinheiro') return { tipo: 'dinheiro' }
+    const conta = f && contas.find(x => x.id === f.contaId)
+    return f && conta && !(f.tipo === 'cartao' && c.tipo === 'entrada') ? { tipo: f.tipo, conta } : null
+  }
+  const emMascara = (v: number) => paraMascara(v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }))
+  /** A primeira frase: abre a categoria no passo que ainda falta. */
   function preencherDaVoz(c: Categoria, v: VozEntendida) {
-    const { valor: val, forma: f, modo, parcelas: n, quando: q, descricao } = v.lido
+    const { valor: val, modo, parcelas: n, quando: q, descricao, consulta } = v.lido
+    semEntender.current = 0
     setVozAberta(false)
     setCatSel(c.id); setTipoSel(c.tipo); setQuando(q); setDesc(descricao); setDitado(v)
-    setValor(val ? paraMascara(val.toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : '')
-    const conta = f && f.tipo !== 'dinheiro' ? contas.find(x => x.id === f.contaId) : undefined
-    const formaDita: Forma | null = f?.tipo === 'dinheiro' ? { tipo: 'dinheiro' }
-      : f && conta && !(f.tipo === 'cartao' && c.tipo === 'entrada') ? { tipo: f.tipo, conta } : null
-    setForma(formaDita); setParcelas(formaDita?.tipo === 'cartao' ? n : 1)
+    setValor(val ? emMascara(val) : '')
     // Pergunta: para no quadro do disponível, mesmo com a conta dita.
-    if (v.lido.consulta) { setForma(null); setParcelas(1); setEtapa('modo'); if (falaLigada) falar(respostaDe(c)); return }
-    setEtapa(formaDita ? 'valor' : modo === 'debito' ? 'forma' : modo === 'credito' && c.tipo === 'saida' && cartoesHoje.length ? 'cartao' : 'modo')
-    if (formaDita && !val) setTimeout(() => valorRef.current?.focus(), 80)
+    if (consulta) { setForma(null); setParcelas(1); setEtapa('modo'); perguntar(respostaDe(c)); return }
+    const f = formaDita(v.lido, c), vezes = f?.tipo === 'cartao' ? n : 1
+    setForma(f); setParcelas(vezes)
+    // Só a categoria: diz o disponível antes de perguntar.
+    seguir(c, f, val ?? 0, modo, vezes, q, !f && !modo && !val ? `${respostaDe(c)} ` : '')
+  }
+  /** As frases seguintes, lidas contra o que já está na tela. */
+  function responder(frase: string) {
+    if (!catObj || !ditado) return
+    const atual = parseBRL(valor)
+    const passo: PassoDaConversa = forma ? (atual > 0 ? 'confirmar' : 'valor') : etapa === 'forma' ? 'banco' : etapa === 'cartao' ? 'cartao' : 'modo'
+    const r = lerResposta(passo, frase, categorias, contas, { categoriaId: catObj.id, valor: atual, contaId: contaDa(forma) })
+    if (r.tipo === 'cancelar') { fecharInput(); return }
+    if (r.tipo === 'sim') { if (registrar()) { if (falaLigada) falar('Lançado.') } return }
+    if (r.tipo === 'outra') { preencherDaVoz(categorias.find(c => c.id === r.lido.categoriaId)!, { frase, lido: r.lido }); return }
+    setDitado({ frase, lido: r.tipo !== 'dados' ? ditado.lido
+      : { ...ditado.lido, consulta: undefined, pix: r.lido.pix || (ditado.lido.pix && !r.lido.forma) } })
+    if (r.tipo === 'nao') { perguntar('O que quer mudar?'); return }
+    if (r.tipo !== 'dados') {
+      // Duas tentativas; depois espera o toque, para não insistir no barulho.
+      if (++semEntender.current > 2) { setPergunta('Não entendi. Toque no microfone ou escolha na tela.'); return }
+      perguntar(pergunta.startsWith('Não entendi. ') ? pergunta : `Não entendi. ${ditado.lido.consulta ? perguntaDoPasso('modo', catObj.tipo === 'entrada') : pergunta}`)
+      return
+    }
+    semEntender.current = 0
+    const { lido } = r
+    const f = formaDita(lido, catObj) ?? (lido.modo ? null : forma)
+    const v = lido.valor ?? atual
+    const n = f?.tipo !== 'cartao' ? 1 : lido.parcelas > 1 ? lido.parcelas : parcelas
+    const q = lido.quando !== 'hoje' ? lido.quando : quando
+    setForma(f); setParcelas(n); setQuando(q); setValor(v > 0 ? emMascara(v) : '')
+    seguir(catObj, f, v, lido.modo ?? (passo === 'banco' ? 'debito' : passo === 'cartao' ? 'credito' : undefined), n, q)
   }
   function voltar() {
     if (etapa === 'valor') setEtapa(forma?.tipo === 'cartao' ? 'cartao' : 'forma')
     else setEtapa('modo')
   }
 
-  function registrar() {
+  function registrar(): boolean {
     const v = parseBRL(valor)
-    if (!catObj || v <= 0 || !forma) return
+    if (!catObj || v <= 0 || !forma) return false
     const data = dataDoLancamento(quando)
     const [aL, mL, dL] = [data.getFullYear(), data.getMonth(), data.getDate()]
     const descricao = desc.trim() || catObj.nome
     const baseId = `v-${Date.now()}`
     // Antes da data do saldo da conta, já está no saldo (utils/saldoDesde).
     const trava = forma.tipo !== 'dinheiro' && lancamentoAntesDoSaldo(forma.conta, aL, mL, dL)
-    if (trava) { toast(trava, 'error'); return }
+    if (trava) { pararConversa(); toast(trava, 'error'); return false }
 
     if (forma.tipo === 'cartao' && forma.conta) {
       // Mesmo formato da tela da fatura: fechamento, parcelas e compra como
@@ -305,6 +361,7 @@ export default function QuickLaunch() {
     setFeedback(`✓ Lançado · ${nomeDaForma(forma)}`)
     fecharInput()
     setTimeout(() => setFeedback(null), 2000)
+    return true
   }
 
   const nomeDaForma = (f: Forma) => f.tipo === 'dinheiro' ? 'Dinheiro'
@@ -469,7 +526,7 @@ export default function QuickLaunch() {
       fontFamily: FONTE_SITE,
       paddingBottom: 80,
     }}>
-      <style>{`@keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}`}</style>
+      <style>{`@keyframes vozPulso{0%{box-shadow:0 0 0 0 rgba(245,185,66,.55)}100%{box-shadow:0 0 0 16px rgba(245,185,66,0)}}@media (prefers-reduced-motion:reduce){.voz-pulso{animation:none!important}}@keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}`}</style>
 
       {/* Header: título e o gasto de hoje, somando bancos, dinheiro e cartões. */}
       {/* O topo escuro da página do Educador, com as duas ondas (19/11/2026). */}
@@ -490,7 +547,7 @@ export default function QuickLaunch() {
 
       {/* Grid */}
       <div style={{ flex: 1, padding: '16px 16px 6px', overflowY: 'auto' }}>
-        <button type="button" onClick={() => { setConsultada(null); setVozAberta(true) }} style={{
+        <button type="button" onClick={() => setVozAberta(true)} style={{
           display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', marginBottom: 20,
           background: '#fff', border: `1px solid ${BORDA_CLARA}`, borderRadius: 18, boxSizing: 'border-box',
           cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
@@ -607,33 +664,37 @@ export default function QuickLaunch() {
                 : isCartao && forma?.conta ? `${nomeDaForma(forma)} · fatura de ${nomeMes(faturaDe(forma.conta))}`
                 : `${catObj.tipo === 'entrada' ? '' : 'Débito · '}${forma ? nomeDaForma(forma) : ''}`}
               titulo={catObj.descricao ? `${catObj.nome} · ${catObj.descricao}` : catObj.nome} />
-            <div style={{ overflowY: 'auto', padding: '14px 16px calc(16px + env(safe-area-inset-bottom))' }}>
+            {/* Tocou nos passos ou nos campos: quem conduz agora é a mão. */}
+            <div onClickCapture={e => { if (ditado && !conversaRef.current?.contains(e.target as Node)) pararConversa() }}
+              style={{ overflowY: 'auto', padding: '14px 16px calc(16px + env(safe-area-inset-bottom))' }}>
 
             {ditado && (
-              <div style={{ background: '#f2f6fc', border: `1px solid ${BORDA_CLARA}`, borderRadius: 14, padding: '10px 12px', marginBottom: 12 }}>
-                <div style={{ fontSize: 14, color: COR.texto, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
-                  <i className="ti ti-microphone" aria-hidden style={{ verticalAlign: -2, color: TINTA, marginRight: 4 }} />“{ditado.frase}”
+              <div ref={conversaRef} style={{ background: '#f2f6fc', border: `1px solid ${BORDA_CLARA}`, borderRadius: 14, padding: '12px', marginBottom: 12 }}>
+                <div style={{ fontSize: 14, color: COR.textoSuave, lineHeight: 1.35, overflowWrap: 'anywhere' }}>Você: “{ditado.frase}”</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
+                  <button type="button" onClick={() => { calar(); if (escuta.ouvindo) escuta.parar(); else { semEntender.current = 0; escuta.ouvir() } }}
+                    aria-label={escuta.ouvindo ? 'Parar de ouvir' : 'Responder por voz'} className={escuta.ouvindo ? 'voz-pulso' : undefined}
+                    style={{ width: 52, height: 52, borderRadius: '50%', border: 'none', background: NOITE, cursor: 'pointer', flexShrink: 0,
+                      animation: escuta.ouvindo ? 'vozPulso 1.3s ease-out infinite' : undefined }}>
+                    <i aria-hidden className="ti ti-microphone" style={{ color: AMBAR, fontSize: 26 }} />
+                  </button>
+                  <div aria-live="polite" style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 17, fontWeight: 700, color: TINTA, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{pergunta}</div>
+                    <div style={{ fontSize: 14, color: COR.textoSuave, marginTop: 3, overflowWrap: 'anywhere' }}>
+                      {escuta.ouvindo ? escuta.parcial || 'Ouvindo…'
+                        : /bloqueado|internet|navegador/.test(escuta.aviso) ? escuta.aviso : 'Toque no microfone para responder'}
+                    </div>
+                  </div>
                 </div>
-                {etapa !== 'valor' && ditado.lido.valor !== undefined && (
-                  <div style={{ fontSize: 20, fontWeight: 700, color: TINTA, marginTop: 4, overflowWrap: 'anywhere' }}>{fmt(ditado.lido.valor)}</div>
-                )}
-                <button type="button" onClick={() => { setConsultada(ditado.lido.consulta ? catObj : null); fecharInput(); setVozAberta(true) }} style={{
-                  border: 'none', background: 'none', padding: '8px 0 2px', minHeight: 32, fontFamily: 'inherit', cursor: 'pointer',
-                  fontSize: 14, fontWeight: 700, color: TINTA, textDecoration: 'underline',
-                }}>{ditado.lido.consulta ? 'Lançar por voz nesta categoria' : 'Falar de novo'}</button>
-                {ditado.lido.consulta && etapa === 'modo' && podeFalar() && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                    {falaLigada && (
-                      <button type="button" onClick={() => falar(respostaDe(catObj))} style={chip(false)}>
-                        <i className="ti ti-volume" aria-hidden style={{ verticalAlign: -2, marginRight: 6 }} />Ouvir de novo
-                      </button>
-                    )}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+                  {podeFalar() && (
                     <button type="button" onClick={trocarFala} style={chip(false)}>
                       <i className={`ti ${falaLigada ? 'ti-volume-off' : 'ti-volume'}`} aria-hidden style={{ verticalAlign: -2, marginRight: 6 }} />
                       {falaLigada ? 'Desligar a fala' : 'Ligar a fala'}
                     </button>
-                  </div>
-                )}
+                  )}
+                  <button type="button" onClick={() => { fecharInput(); setVozAberta(true) }} style={chip(false)}>Começar de novo</button>
+                </div>
               </div>
             )}
 
@@ -772,7 +833,7 @@ export default function QuickLaunch() {
       )}
 
       {vozAberta && (
-        <LancarPorVoz categorias={categorias} contas={contas} jaLancadas={jaLancadas} consultada={consultada ?? undefined}
+        <LancarPorVoz categorias={categorias} contas={contas} jaLancadas={jaLancadas}
           onFechar={() => setVozAberta(false)} onEntendido={preencherDaVoz}
           onContaFixa={() => {
             setVozAberta(false)

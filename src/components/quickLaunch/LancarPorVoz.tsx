@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Categoria, Conta } from '../../context/AppContext'
-import { reconhecimentoDeVoz, type Reconhecimento } from '../../utils/voz'
+import { useEscuta } from './useEscuta'
 import { interpretarLancamento, type JaLancado, type LancamentoInterpretado } from '../../utils/interpretarLancamento'
 import { COR } from '../../utils/cores'
 import { corDoIcone } from '../../utils/iconeDesenhado'
@@ -10,69 +10,10 @@ import { AMBAR, BORDA_CLARA, FONTE_TITULO, NOITE, TINTA } from '../mobile/estilo
 
 export type VozEntendida = { frase: string; lido: LancamentoInterpretado }
 
-/** Sem resposta do microfone neste tempo, oferece escrever. */
-const ESPERA_MS = 9000
-/** Silêncio depois da última palavra: a frase acabou. */
-const SILENCIO_MS = 1800
-
-/**
- * Ouve UMA frase por vez. No iPhone o reconhecimento às vezes começa e nunca
- * responde, nem com erro (bugs.webkit.org 321436): por isso os dois relógios,
- * e o campo de texto sempre à mão (o microfone do teclado funciona lá).
- */
-function useEscuta(aoOuvir: (frase: string) => void) {
-  const [ouvindo, setOuvindo] = useState(false)
-  const [parcial, setParcial] = useState('')
-  const [aviso, setAviso] = useState('')
-  const encerrar = useRef<(() => void) | null>(null)
-  const entregar = useRef(aoOuvir)
-  useEffect(() => { entregar.current = aoOuvir })
-  useEffect(() => () => encerrar.current?.(), [])
-
-  function ouvir() {
-    const Voz = reconhecimentoDeVoz()
-    encerrar.current?.()
-    setParcial('')
-    if (!Voz) { setAviso('A voz não está disponível neste navegador.'); return }
-    const rec: Reconhecimento = new Voz()
-    let frase = '', fim = false
-    let relogio: ReturnType<typeof setTimeout> | undefined
-    const terminar = (msg = 'Não deu para ouvir.') => {
-      if (fim) return
-      fim = true
-      clearTimeout(relogio)
-      encerrar.current = null
-      setOuvindo(false)
-      try { rec.abort() } catch { /* já parou */ }
-      if (frase.trim()) entregar.current(frase.trim()); else setAviso(msg)
-    }
-    encerrar.current = () => { fim = true; clearTimeout(relogio); try { rec.abort() } catch { /* já parou */ } }
-    rec.lang = 'pt-BR'; rec.interimResults = true; rec.maxAlternatives = 1
-    rec.onresult = e => {
-      if (fim) return
-      frase = Array.from(e.results, r => r[0]?.transcript ?? '').join(' ').replace(/\s+/g, ' ')
-      setParcial(frase)
-      clearTimeout(relogio)
-      relogio = setTimeout(terminar, SILENCIO_MS)
-    }
-    rec.onerror = e => terminar(
-      e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'O microfone está bloqueado. Libere nas permissões do navegador.'
-        : e.error === 'network' ? 'A voz precisa de internet.' : undefined)
-    rec.onend = () => terminar()
-    relogio = setTimeout(terminar, ESPERA_MS)
-    setAviso(''); setOuvindo(true)
-    try { rec.start() } catch { terminar() }
-  }
-  function parar() { encerrar.current?.(); encerrar.current = null; setOuvindo(false) }
-  return { ouvindo, parcial, aviso, ouvir, parar }
-}
-
 type Props = {
   categorias: Categoria[]
   contas: Conta[]
   jaLancadas: JaLancado[]
-  /** A categoria que ela acabou de consultar: "50 no débito" vale para ela. */
-  consultada?: Categoria
   onFechar: () => void
   onEntendido: (c: Categoria, v: VozEntendida) => void
   /** A frase falou de uma conta fixa: ela se paga em "Contas da semana". */
@@ -81,7 +22,7 @@ type Props = {
 
 const rotulo = (c: Categoria) => (c.descricao ? `${c.nome} · ${c.descricao}` : c.nome)
 
-export default function LancarPorVoz({ categorias, contas, jaLancadas, consultada, onFechar, onEntendido, onContaFixa }: Props) {
+export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar, onEntendido, onContaFixa }: Props) {
   const [texto, setTexto] = useState('')
   // Entendeu a frase, mas não (ou não só) a categoria.
   const [pendente, setPendente] = useState<VozEntendida | null>(null)
@@ -93,7 +34,6 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, consultad
   function entender(frase: string) {
     const lido = interpretarLancamento(frase, categorias, contas, jaLancadas)
     const c = categorias.find(x => x.id === lido.categoriaId)
-      ?? (lido.candidatas.length || lido.fixaId ? undefined : consultada)
     if (c) onEntendido(c, { frase, lido }); else setPendente({ frase, lido })
   }
   function recomecar() { setPendente(null); setTexto(''); ouvir() }
@@ -165,9 +105,7 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, consultad
                         {ouvindo ? 'Ouvindo…' : aviso || 'Toque para falar'}
                       </span>
                       <span style={{ display: 'block', fontSize: 15, color: COR.textoSuave, marginTop: 4, lineHeight: 1.4 }}>
-                        {consultada
-                          ? <>Lançar em <b style={{ color: COR.texto }}>{rotulo(consultada)}</b>: “47 reais, no débito”</>
-                          : <>Para lançar: “47 reais no mercado, no débito”<br />Para consultar: “quanto tenho no mercado?”</>}
+                        Para lançar: “lançar mercado”, e eu pergunto o resto<br />Para consultar: “quanto tenho no mercado?”
                       </span>
                     </>
                   )}

@@ -3750,6 +3750,15 @@ crédito, sem lançar (`consulta`); a frase seguinte pode dizer só o valor.
 A consulta também RESPONDE falando (mesmo dia, pedido dele), com a voz do
 próprio celular e os números do quadro; só na pergunta, nunca ao lançar, com
 "Ouvir de novo" e "Desligar a fala" (guardado no aparelho). `respostaFalada.ts`.
+**Lançar por voz virou CONVERSA** (mesmo dia, pedido dele, depois de a fala
+funcionar no Samsung com a voz do Google: "lançar supermercado", "crédito
+XP", "50"). O app diz o disponível, pergunta em voz alta só o que falta
+(débito ou crédito, qual conta ou cartão, valor) e volta a ouvir sozinho
+quando termina de falar. No fim lê tudo de volta, "Posso lançar?", e o "sim"
+falado grava como o "Registrar"; "não, foi 60" corrige, "cancelar" fecha.
+Depois de três respostas sem entender, espera o toque; tocar na tela encerra a
+escuta. Revê o "só na pergunta, nunca ao lançar" e o "só o Registrar grava".
+`conversaLancamento.ts`, `useEscuta.ts`; `prova149` (89).
 **No máximo 9 atalhos no Lançar do celular** (27/10/2026, pedido do
 Guilherme): a grade 3 × 3 cabe na tela. Com 9, o "adicionar" some; no
 Editar, "N de 9 atalhos" e as outras ficam travadas até desmarcar uma.
