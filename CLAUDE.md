@@ -3273,6 +3273,9 @@ exemplo), como começar, grátis, dúvidas. Nada de voo, mapa, lista de dores ou
 promessa. Letra do app. O voo (`LandingPageV2`) fica arquivado em `/v2` e o
 mapa em `/v1`, com `noindex`. Revê o parágrafo "A apresentação do voo é a
 página oficial" abaixo.
+No mesmo dia, a página `/educador` (`FaleComEducador.tsx`) ganhou o mesmo
+estilo: o que é, o que inclui, quanto custa e como contratar. O e-book diz
+"Em breve" até ficar pronto (R$ 97,00).
 
 **Caixa de Mensagens** (18/11/2026, pedido do Guilherme; o WhatsApp do
 cadastro foi descartado por ele em 16/11). `/mensagens`: Comunicados (do
