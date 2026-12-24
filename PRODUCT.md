@@ -33,8 +33,8 @@ App web instalável (PWA), pt-BR, React + Vite + Supabase, hospedado na Cloudfla
 ## Brand Commitments
 
 - Nome "Compass One"; logo única `LogoCompass` + `NomeCompass` (src/components/LogoCompass.tsx). Nunca SVG ou texto próprio no lugar.
-- Voz: português do dia a dia, frases curtas, analogia no lugar de jargão; evitar "receitas/despesas/resultado" nas frases para leigos e evitar estimular gastar ("tem para gastar").
-- A apresentação conta a vida financeira como uma viagem até um destino tranquilo (v1: navegação até o porto seguro; v2: voo da decolagem até acima das nuvens, pedido de 16/11/2026).
+- Voz: português do dia a dia, frases curtas e diretas, sem jargão e sem analogia na apresentação (24/12/2026); evitar "receitas/despesas/resultado" nas frases para leigos e evitar estimular gastar ("tem para gastar").
+- A apresentação diz o que o app faz e mostra as telas reais, sem metáfora nem persuasão (pedido de 24/12/2026). As versões do mapa (/v1) e do voo (/v2) estão arquivadas.
 - Fora da paleta do app (`cores.ts`); a identidade do app é o azul-marinho com ciano.
 
 ## Evidence on Hand

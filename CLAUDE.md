@@ -3265,6 +3265,15 @@ segundo cabeçalho empilhado.
 claro em Lançamentos. As duas telas divergem por decisão de design, não por
 descuido.
 
+**A apresentação é DIRETA, sem analogias** (24/12/2026, pedido do Guilherme:
+"algo direto, simples; como será gratuito, não necessita de analogia ou
+persuasão"). `Apresentacao.tsx` é a "/" do www e o que o `prerender.tsx`
+escreve: o que o app faz, telas reais (`public/landing/app-*.webp`, conta de
+exemplo), como começar, grátis, dúvidas. Nada de voo, mapa, lista de dores ou
+promessa. Letra do app. O voo (`LandingPageV2`) fica arquivado em `/v2` e o
+mapa em `/v1`, com `noindex`. Revê o parágrafo "A apresentação do voo é a
+página oficial" abaixo.
+
 **Caixa de Mensagens** (18/11/2026, pedido do Guilherme; o WhatsApp do
 cadastro foi descartado por ele em 16/11). `/mensagens`: Comunicados (do
 suporte para todos) e Suporte (a conversa de cada LOGIN com o suporte,

@@ -16,8 +16,8 @@ import { codigoRecebido } from '../utils/indicacaoLocal'
  * Apresentação v2, "o voo" (16/11/2026, pedido do Guilherme: "elementos da
  * aviação: o ponto de partida é a decolagem, no início turbulência e nuvens,
  * aos poucos ganha altitude, passa os momentos ruins e fica acima das nuvens
- * numa viagem tranquila"). É a página oficial na "/" desde 24/11/2026 (antes
- * era a prévia em /v2; a v1 ficou arquivada em /v1, fora do Google). Rolar é subir: o céu clareia por faixa e o altímetro acompanha.
+ * numa viagem tranquila"). Foi a página oficial na "/" de 24/11 a 24/12/2026;
+ * hoje está arquivada em /v2 e a oficial é a Apresentacao.tsx. Rolar é subir: o céu clareia por faixa e o altímetro acompanha.
  * As telas de exemplo usam números fictícios, nunca dado de alguém.
  */
 
@@ -978,6 +978,15 @@ export default function LandingPageV2() {
 
   // O index.html traz esta página pré-renderizada; o React a substitui.
   useLayoutEffect(() => { tirarApresentacaoEstatica() }, [])
+  // Arquivada em /v2 desde a apresentação direta (Apresentacao.tsx,
+  // 24/12/2026): continua no ar, fora do Google.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (!meta) return
+    const antes = meta.content
+    meta.content = 'noindex, nofollow'
+    return () => { meta.content = antes }
+  }, [])
 
   const altTexto = alt.toLocaleString('pt-BR')
   return (

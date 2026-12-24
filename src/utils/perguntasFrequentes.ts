@@ -6,19 +6,19 @@
 export const PERGUNTAS_FREQUENTES: { pergunta: string; resposta: string }[] = [
   {
     pergunta: 'O Compass One é grátis?',
-    resposta: 'Sim, e para sempre. O app tem todas as funcionalidades liberadas, sem limite de uso, sem anúncios, sem mensalidade e sem pedir cartão de crédito.',
+    resposta: 'Sim. Todas as funções são liberadas, sem mensalidade, sem anúncios e sem pedir cartão de crédito.',
   },
   {
     pergunta: 'Por que o app é grátis?',
-    resposta: 'Porque o Compass One nasceu de um trabalho de educação financeira. O app é a porta de entrada; quem quiser ajuda pessoal contrata as aulas, em pacotes e sem mensalidade. Você nunca paga para usar o app.',
+    resposta: 'Porque o Compass One nasceu de um trabalho de educação financeira. Quem quiser ajuda pessoal pode contratar o educador à parte. Para usar o app, você não paga nada.',
   },
   {
     pergunta: 'Qual a diferença para um app de anotar gastos?',
-    resposta: 'Anotar mostra o que já aconteceu. O Compass One usa o seu plano e o que já está lançado, como parcelas e contas fixas, para mostrar com quanto cada mês vai terminar e responder, antes de você comprar, se a compra cabe no seu plano.',
+    resposta: 'Anotar mostra o que já aconteceu. O Compass One usa o seu plano e o que já está lançado, como parcelas e contas fixas, para mostrar com quanto cada mês vai terminar e se uma compra cabe no seu plano, antes de você comprar.',
   },
   {
     pergunta: 'Como o Compass One sabe se uma compra cabe no meu bolso?',
-    resposta: 'O simulador coloca a compra dentro do seu plano, mês a mês, até o fim do plano. Se nenhum mês fica negativo, ela cabe. Ele compara à vista e parcelado, mostra o juro embutido e diz se a sua meta de economia continua de pé.',
+    resposta: 'O simulador coloca a compra no seu plano, mês a mês. Se nenhum mês fica negativo, ela cabe. Ele também compara à vista e parcelado, mostra o juro e avisa quando a compra faz você guardar menos que a sua meta.',
   },
   {
     pergunta: 'Preciso informar a senha do meu banco?',
