@@ -3721,6 +3721,9 @@ No mesmo dia (pedidos dele): o "+" da barra já abre a voz ouvindo
 abre nos atalhos), com "Escolher nos atalhos" na folha. E a voz CONSULTA:
 "quanto tenho no mercado?" abre a categoria no quadro do disponível, débito e
 crédito, sem lançar (`consulta`); a frase seguinte pode dizer só o valor.
+A consulta também RESPONDE falando (mesmo dia, pedido dele), com a voz do
+próprio celular e os números do quadro; só na pergunta, nunca ao lançar, com
+"Ouvir de novo" e "Desligar a fala" (guardado no aparelho). `respostaFalada.ts`.
 **No máximo 9 atalhos no Lançar do celular** (27/10/2026, pedido do
 Guilherme): a grade 3 × 3 cabe na tela. Com 9, o "adicionar" some; no
 Editar, "N de 9 atalhos" e as outras ficam travadas até desmarcar uma.

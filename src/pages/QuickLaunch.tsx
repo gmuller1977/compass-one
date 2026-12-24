@@ -17,6 +17,7 @@ import { lancarNaFatura, comFechamentoDoMes, lancarNoExtrato, dataDoLancamento, 
 import { bancosDoDebito, cartoesDoCredito, gastoDeHoje, type MesRef } from '../utils/lancarPorMes'
 import LancarPorVoz, { type VozEntendida } from '../components/quickLaunch/LancarPorVoz'
 import { reconhecimentoDeVoz } from '../utils/voz'
+import { calar, falar, fraseDoDisponivel, guardarRespostaFalada, podeFalar, respostaFaladaLigada } from '../utils/respostaFalada'
 import { descricoesJaLancadas } from '../utils/interpretarLancamento'
 import ContasAPagarRapido from '../components/quickLaunch/ContasAPagarRapido'
 import { nomeDaConta } from '../utils/nomeDaConta'
@@ -103,6 +104,9 @@ export default function QuickLaunch() {
   // Categoria consultada por voz ("quanto tenho no mercado?"): a próxima
   // frase pode dizer só o valor.
   const [consultada, setConsultada] = useState<Categoria | null>(null)
+  // Quem pergunta por voz ouve a resposta (e pode desligar a fala).
+  const [falaLigada, setFalaLigada] = useState(respostaFaladaLigada)
+  useEffect(() => calar, [])
   // O "+" da barra chega pedindo a voz. O pedido sai do histórico na hora,
   // para recarregar ou voltar não ligar o microfone sozinho.
   const pedeVoz = (location.state as { voz?: boolean } | null)?.voz === true
@@ -230,12 +234,21 @@ export default function QuickLaunch() {
     setForma(null); setEtapa('modo'); setDitado(null)
   }
   function fecharInput() {
+    calar()
     setDitado(null); setCatSel(null); setValor(''); setDesc(''); setParcelas(1); setQuando('hoje'); setForma(null); setEtapa('modo')
   }
   function escolherForma(f: Forma) {
+    calar()
     setForma(f); setParcelas(f.tipo === 'cartao' ? ditado?.lido.parcelas ?? 1 : 1); setEtapa('valor')
     // Com o valor já ditado, o teclado não precisa subir por cima do botão.
     if (!ditado?.lido.valor) setTimeout(() => valorRef.current?.focus(), 80)
+  }
+  const respostaDe = (c: Categoria) => fraseDoDisponivel({
+    nome: c.descricao ? `${c.nome}, ${c.descricao}` : c.nome, tipo: c.tipo, mes: nomeMes(mesAtual), ...linhaDaCategoria(c),
+  })
+  function trocarFala() {
+    guardarRespostaFalada(!falaLigada); setFalaLigada(!falaLigada)
+    if (falaLigada) calar(); else if (catObj) falar(respostaDe(catObj))
   }
   /** A frase entendida: abre a categoria no passo que ainda falta. */
   function preencherDaVoz(c: Categoria, v: VozEntendida) {
@@ -248,7 +261,7 @@ export default function QuickLaunch() {
       : f && conta && !(f.tipo === 'cartao' && c.tipo === 'entrada') ? { tipo: f.tipo, conta } : null
     setForma(formaDita); setParcelas(formaDita?.tipo === 'cartao' ? n : 1)
     // Pergunta: para no quadro do disponível, mesmo com a conta dita.
-    if (v.lido.consulta) { setForma(null); setParcelas(1); setEtapa('modo'); return }
+    if (v.lido.consulta) { setForma(null); setParcelas(1); setEtapa('modo'); if (falaLigada) falar(respostaDe(c)); return }
     setEtapa(formaDita ? 'valor' : modo === 'debito' ? 'forma' : modo === 'credito' && c.tipo === 'saida' && cartoesHoje.length ? 'cartao' : 'modo')
     if (formaDita && !val) setTimeout(() => valorRef.current?.focus(), 80)
   }
@@ -608,6 +621,19 @@ export default function QuickLaunch() {
                   border: 'none', background: 'none', padding: '8px 0 2px', minHeight: 32, fontFamily: 'inherit', cursor: 'pointer',
                   fontSize: 14, fontWeight: 700, color: TINTA, textDecoration: 'underline',
                 }}>{ditado.lido.consulta ? 'Lançar por voz nesta categoria' : 'Falar de novo'}</button>
+                {ditado.lido.consulta && etapa === 'modo' && podeFalar() && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                    {falaLigada && (
+                      <button type="button" onClick={() => falar(respostaDe(catObj))} style={chip(false)}>
+                        <i className="ti ti-volume" aria-hidden style={{ verticalAlign: -2, marginRight: 6 }} />Ouvir de novo
+                      </button>
+                    )}
+                    <button type="button" onClick={trocarFala} style={chip(false)}>
+                      <i className={`ti ${falaLigada ? 'ti-volume-off' : 'ti-volume'}`} aria-hidden style={{ verticalAlign: -2, marginRight: 6 }} />
+                      {falaLigada ? 'Desligar a fala' : 'Ligar a fala'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

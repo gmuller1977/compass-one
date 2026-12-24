@@ -1,6 +1,7 @@
 // prova149 (24/12/2026): lançar por voz no Lançar do celular. A frase vira
 // valor, categoria, conta, dia e parcelas; na dúvida, não escolhe.
 import { interpretarLancamento, descricoesJaLancadas } from '../src/utils/interpretarLancamento'
+import { fraseDoDisponivel, valorFalado } from '../src/utils/respostaFalada'
 let ok = 0, falha = 0
 const t = (n: string, a: unknown, b: unknown) => {
   if (JSON.stringify(a) === JSON.stringify(b)) ok++
@@ -76,4 +77,13 @@ t('disponível na farmácia', f('disponível farmácia').consulta, true)
 t('consulta de Seguro pergunta qual', f('quanto tenho no seguro').candidatas, ['segC', 'segM'])
 t('lançamento não é consulta', f('gastei 50 no mercado').consulta, undefined)
 t('vazio', f('').valor, undefined)
+// Resposta falada (24/12/2026): os números do quadro, por extenso para a voz.
+t('valor falado', [387.6, 1, 0.01, 0, 1.01, 999999.99, 1e6].map(valorFalado),
+  ['387 reais e 60 centavos', '1 real', '1 centavo', '0 reais', '1 real e 1 centavo', '999999 reais e 99 centavos', '1000000 de reais'])
+const fr = (prev: number, real: number, tipo: 'saida' | 'entrada' = 'saida') => fraseDoDisponivel({ nome: 'Mercado', tipo, prev, real, mes: 'dezembro' })
+t('fala o disponível', fr(800, 412.4), 'Mercado: 387 reais e 60 centavos disponíveis em dezembro.')
+t('fala que passou', fr(800, 850), 'Mercado: passou 50 reais do plano em dezembro.')
+t('resíduo não vira passou', fr(0.3, 0.1 + 0.2), 'Mercado: 0 reais disponíveis em dezembro.')
+t('fala sem plano', fr(0, 90), 'Mercado: sem plano em dezembro. Gastou 90 reais no mês.')
+t('fala receita', [fr(500, 200, 'entrada'), fr(500, 500, 'entrada')], ['Mercado: falta receber 300 reais em dezembro.', 'Mercado: já recebeu 500 reais em dezembro.'])
 console.log(`prova149: ${ok} ok, ${falha} falhas`)
