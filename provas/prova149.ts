@@ -1,7 +1,7 @@
 // prova149 (24/12/2026): lançar por voz no Lançar do celular. A frase vira
 // valor, categoria, conta, dia e parcelas; na dúvida, não escolhe.
 import { interpretarLancamento, descricoesJaLancadas } from '../src/utils/interpretarLancamento'
-import { fraseDoDisponivel, valorFalado } from '../src/utils/respostaFalada'
+import { calar, falar, fraseDoDisponivel, valorFalado } from '../src/utils/respostaFalada'
 let ok = 0, falha = 0
 const t = (n: string, a: unknown, b: unknown) => {
   if (JSON.stringify(a) === JSON.stringify(b)) ok++
@@ -86,4 +86,37 @@ t('fala que passou', fr(800, 850), 'Mercado: passou 50 reais do plano em dezembr
 t('resíduo não vira passou', fr(0.3, 0.1 + 0.2), 'Mercado: 0 reais disponíveis em dezembro.')
 t('fala sem plano', fr(0, 90), 'Mercado: sem plano em dezembro. Gastou 90 reais no mês.')
 t('fala receita', [fr(500, 200, 'entrada'), fr(500, 500, 'entrada')], ['Mercado: falta receber 300 reais em dezembro.', 'Mercado: já recebeu 500 reais em dezembro.'])
-console.log(`prova149: ${ok} ok, ${falha} falhas`)
+// No Android do Guilherme a resposta não saía (24/12/2026): um speak colado num
+// cancel some calado. A fala espera, e tenta de novo uma vez se não começar.
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
+function vozDeMentira(perde: number) {
+  let cancelou = -1e9
+  const s = { speaking: false, pending: false, ditas: [] as string[], tentativas: 0, vozes: [] as unknown[],
+    getVoices: () => [{ lang: 'pt_BR', localService: true }], resume() {}, cancel() { cancelou = Date.now(); s.speaking = false },
+    speak(u: { text: string; voice?: unknown; onstart?: () => void; onerror?: () => void }) {
+      s.tentativas++; s.vozes.push(u.voice)
+      if (Date.now() - cancelou < 200) return
+      if (perde-- > 0) { setTimeout(() => u.onerror?.(), 5); return }
+      s.speaking = true; s.ditas.push(u.text); u.onstart?.()
+    } }
+  class Fala { text: string; voice?: unknown; constructor(x: string) { this.text = x } }
+  Object.assign(globalThis, { window: { speechSynthesis: s, SpeechSynthesisUtterance: Fala }, SpeechSynthesisUtterance: Fala })
+  return s
+}
+async function provasDaFala() {
+  Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Linux; Android 15' }, configurable: true })
+  let v = vozDeMentira(0)
+  falar('um'); await espera(400)
+  t('fala no Android, sem impor voz', [v.ditas, v.vozes], [['um'], [undefined]])
+  falar('dois'); await espera(400)
+  t('repetir por cima da fala não some', v.ditas, ['um', 'dois'])
+  falar('três'); calar(); await espera(400)
+  t('calar antes de começar', v.ditas, ['um', 'dois'])
+  v = vozDeMentira(1)
+  falar('erro'); await espera(800)
+  t('erro tenta de novo', [v.ditas, v.tentativas], [['erro'], 2])
+  v = vozDeMentira(9)
+  falar('nada'); await espera(1100)
+  t('só tenta duas vezes', v.tentativas, 2)
+}
+provasDaFala().then(() => console.log(`prova149: ${ok} ok, ${falha} falhas`))

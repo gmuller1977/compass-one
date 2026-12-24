@@ -40,17 +40,48 @@ export function fraseDoDisponivel({ nome, tipo, prev, real, mes }: {
 
 export const podeFalar = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
 
+/** O celular ainda está soltando o microfone, e no Chrome um `speak` logo depois
+ *  de um `cancel` some calado: a fala espera este tempo. */
+const PAUSA_MS = 300
+/** Sem começar neste tempo, tenta mais uma vez. */
+const COMECAR_MS = 4000
+
+let relogio: ReturnType<typeof setTimeout> | undefined
+// Guardada enquanto fala: sem referência, o Chrome pode descartá-la no meio.
+let atual: SpeechSynthesisUtterance | null = null
+
 export function falar(texto: string) {
   if (!podeFalar()) return
+  calar()
+  relogio = setTimeout(() => dizer(texto, true), PAUSA_MS)
+}
+function dizer(texto: string, repete: boolean) {
+  const sintese = window.speechSynthesis
   const fala = new SpeechSynthesisUtterance(texto)
   fala.lang = 'pt-BR'
-  // Prefere a voz instalada no aparelho: o valor não sai dele.
-  const vozes = window.speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase() === 'pt-br')
-  const voz = vozes.find(v => v.localService)
-  if (voz) fala.voice = voz
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(fala)
+  // No computador, prefere a voz instalada: o valor não sai do aparelho. No
+  // Android a lista traz vozes que não estão instaladas; ali vale só o idioma,
+  // e o celular usa a voz que tem.
+  if (!/android/i.test(navigator.userAgent)) {
+    const voz = sintese.getVoices().find(v => v.localService && v.lang.replace('_', '-').toLowerCase() === 'pt-br')
+    if (voz) fala.voice = voz
+  }
+  const deNovo = () => {
+    if (atual !== fala) return
+    calar()
+    if (repete) relogio = setTimeout(() => dizer(texto, false), PAUSA_MS)
+  }
+  fala.onstart = () => { if (atual === fala) clearTimeout(relogio) }
+  fala.onend = () => { if (atual === fala) { clearTimeout(relogio); atual = null } }
+  fala.onerror = deNovo
+  atual = fala
+  // Na segunda vez não se corta: a voz do celular pode demorar a acordar.
+  if (repete) relogio = setTimeout(deNovo, COMECAR_MS)
+  sintese.resume()
+  sintese.speak(fala)
 }
 export function calar() {
-  if (podeFalar()) window.speechSynthesis.cancel()
+  clearTimeout(relogio)
+  atual = null
+  if (podeFalar() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel()
 }
