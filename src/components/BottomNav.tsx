@@ -168,7 +168,8 @@ export default function BottomNav() {
             return (
               <div key="add" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <button
-                  onClick={() => navigate('/lancar')}
+                  // O "+" já abre ouvindo (24/12/2026, pedido do Guilherme).
+                  onClick={() => navigate('/lancar', { state: { voz: true } })}
                   aria-label="Lançar"
                   style={{
                     width: 58, height: 58, borderRadius: '50%',

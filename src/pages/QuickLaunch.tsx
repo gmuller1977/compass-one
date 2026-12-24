@@ -16,6 +16,7 @@ import { CalendarioMes } from '../components/CalendarioMes'
 import { lancarNaFatura, comFechamentoDoMes, lancarNoExtrato, dataDoLancamento, dividirParcelas } from '../utils/lancamentoRapido'
 import { bancosDoDebito, cartoesDoCredito, gastoDeHoje, type MesRef } from '../utils/lancarPorMes'
 import LancarPorVoz, { type VozEntendida } from '../components/quickLaunch/LancarPorVoz'
+import { reconhecimentoDeVoz } from '../utils/voz'
 import { descricoesJaLancadas } from '../utils/interpretarLancamento'
 import ContasAPagarRapido from '../components/quickLaunch/ContasAPagarRapido'
 import { nomeDaConta } from '../utils/nomeDaConta'
@@ -98,6 +99,19 @@ export default function QuickLaunch() {
   const [vozAberta, setVozAberta] = useState(false)
   const [ditado, setDitado] = useState<VozEntendida | null>(null)
   const jaLancadas = useMemo(() => vozAberta ? descricoesJaLancadas(extratoData, faturaData) : [], [vozAberta, extratoData, faturaData])
+
+  // Categoria consultada por voz ("quanto tenho no mercado?"): a próxima
+  // frase pode dizer só o valor.
+  const [consultada, setConsultada] = useState<Categoria | null>(null)
+  // O "+" da barra chega pedindo a voz. O pedido sai do histórico na hora,
+  // para recarregar ou voltar não ligar o microfone sozinho.
+  const pedeVoz = (location.state as { voz?: boolean } | null)?.voz === true
+  useEffect(() => {
+    if (!pedeVoz) return
+    navigate('/lancar', { replace: true, state: null })
+    if (!reconhecimentoDeVoz()) return
+    fecharInput(); setGerenciar(false); setConsultada(null); setVozAberta(true)
+  }, [pedeVoz]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Gerenciamento do grid
   const [gerenciar, setGerenciar] = useState(false)
@@ -233,6 +247,8 @@ export default function QuickLaunch() {
     const formaDita: Forma | null = f?.tipo === 'dinheiro' ? { tipo: 'dinheiro' }
       : f && conta && !(f.tipo === 'cartao' && c.tipo === 'entrada') ? { tipo: f.tipo, conta } : null
     setForma(formaDita); setParcelas(formaDita?.tipo === 'cartao' ? n : 1)
+    // Pergunta: para no quadro do disponível, mesmo com a conta dita.
+    if (v.lido.consulta) { setForma(null); setParcelas(1); setEtapa('modo'); return }
     setEtapa(formaDita ? 'valor' : modo === 'debito' ? 'forma' : modo === 'credito' && c.tipo === 'saida' && cartoesHoje.length ? 'cartao' : 'modo')
     if (formaDita && !val) setTimeout(() => valorRef.current?.focus(), 80)
   }
@@ -461,7 +477,7 @@ export default function QuickLaunch() {
 
       {/* Grid */}
       <div style={{ flex: 1, padding: '16px 16px 6px', overflowY: 'auto' }}>
-        <button type="button" onClick={() => setVozAberta(true)} style={{
+        <button type="button" onClick={() => { setConsultada(null); setVozAberta(true) }} style={{
           display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', marginBottom: 20,
           background: '#fff', border: `1px solid ${BORDA_CLARA}`, borderRadius: 18, boxSizing: 'border-box',
           cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
@@ -472,7 +488,7 @@ export default function QuickLaunch() {
           </span>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: 'block', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700, lineHeight: 1.15, color: TINTA }}>Lançar por voz</span>
-            <span style={{ display: 'block', fontSize: 14, color: COR.textoSuave, marginTop: 2 }}>Fale o valor, no que foi e como pagou</span>
+            <span style={{ display: 'block', fontSize: 14, color: COR.textoSuave, marginTop: 2 }}>Lance um gasto ou consulte o disponível</span>
           </span>
         </button>
         <div style={{
@@ -572,7 +588,7 @@ export default function QuickLaunch() {
           }}>
             <ModalTopo raio={20} voltar={etapa !== 'modo' ? voltar : undefined} onFechar={fecharInput}
               icone={<IconeCat icone={catObj.icone || '💰'} cor="#fff" tamanho={22} />}
-              rotulo={etapa === 'modo' ? (catObj.tipo === 'entrada' ? 'Onde entrou?' : 'Débito ou crédito?')
+              rotulo={etapa === 'modo' && ditado?.lido.consulta ? 'Consulta' : etapa === 'modo' ? (catObj.tipo === 'entrada' ? 'Onde entrou?' : 'Débito ou crédito?')
                 : etapa === 'forma' ? (catObj.tipo === 'entrada' ? 'Em qual conta?' : 'Débito · de qual conta?')
                 : etapa === 'cartao' ? 'Crédito · qual cartão?'
                 : isCartao && forma?.conta ? `${nomeDaForma(forma)} · fatura de ${nomeMes(faturaDe(forma.conta))}`
@@ -588,10 +604,10 @@ export default function QuickLaunch() {
                 {etapa !== 'valor' && ditado.lido.valor !== undefined && (
                   <div style={{ fontSize: 20, fontWeight: 700, color: TINTA, marginTop: 4, overflowWrap: 'anywhere' }}>{fmt(ditado.lido.valor)}</div>
                 )}
-                <button type="button" onClick={() => { fecharInput(); setVozAberta(true) }} style={{
+                <button type="button" onClick={() => { setConsultada(ditado.lido.consulta ? catObj : null); fecharInput(); setVozAberta(true) }} style={{
                   border: 'none', background: 'none', padding: '8px 0 2px', minHeight: 32, fontFamily: 'inherit', cursor: 'pointer',
                   fontSize: 14, fontWeight: 700, color: TINTA, textDecoration: 'underline',
-                }}>Falar de novo</button>
+                }}>{ditado.lido.consulta ? 'Lançar por voz nesta categoria' : 'Falar de novo'}</button>
               </div>
             )}
 
@@ -730,7 +746,7 @@ export default function QuickLaunch() {
       )}
 
       {vozAberta && (
-        <LancarPorVoz categorias={categorias} contas={contas} jaLancadas={jaLancadas}
+        <LancarPorVoz categorias={categorias} contas={contas} jaLancadas={jaLancadas} consultada={consultada ?? undefined}
           onFechar={() => setVozAberta(false)} onEntendido={preencherDaVoz}
           onContaFixa={() => {
             setVozAberta(false)

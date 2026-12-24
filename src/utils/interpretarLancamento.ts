@@ -30,6 +30,8 @@ export type LancamentoInterpretado = {
   quando: string
   parcelas: number
   descricao: string
+  /** Pergunta ("quanto tenho disponível no mercado?"): mostra o disponível, não lança. */
+  consulta?: boolean
 }
 
 /** O que já foi lançado: a descrição ensina a categoria. Mais recente primeiro. */
@@ -283,6 +285,7 @@ export function interpretarLancamento(
 ): LancamentoInterpretado {
   const ts = separar(entrada)
   const receita = ts.some(t => /^(recebi|ganhei|caiu|entrou)$/.test(t.n))
+  const consulta = ts.some(t => /^(quanto|quantos|disponivel|sobrou|sobra)$/.test(t.n))
   const quando = lerData(ts, hoje)
   const { parcelas, porParcela } = lerParcelas(ts)
   const valor = porParcela !== undefined ? Math.round(porParcela * parcelas * 100) / 100 : lerValor(ts)
@@ -297,7 +300,9 @@ export function interpretarLancamento(
   const descricao = de < 0 ? '' : resto.slice(de, ate + 1).filter(t => !DESCARTAR.has(t.n) || LIGACAO.has(t.n)).map(t => t.orig).join(' ')
   return {
     ...(valor ? { valor } : {}), ...cat, ...forma, quando, parcelas,
-    descricao: descricao.charAt(0).toUpperCase() + descricao.slice(1),
+    // Numa pergunta, o que sobra da frase não descreve gasto nenhum.
+    descricao: consulta ? '' : descricao.charAt(0).toUpperCase() + descricao.slice(1),
+    ...(consulta ? { consulta } : {}),
   }
 }
 

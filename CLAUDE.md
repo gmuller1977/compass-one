@@ -3716,6 +3716,11 @@ aparelho (`interpretarLancamento.ts`), e a descrição já lançada ensina a
 categoria. A transcrição é do navegador (Google ou Apple; está na política de
 privacidade). No iPhone ela pode calar sem erro (WebKit 321436): por isso o
 tempo de espera e o campo "Ou escreva aqui". `LancarPorVoz.tsx`; `prova149` (55).
+No mesmo dia (pedidos dele): o "+" da barra já abre a voz ouvindo
+(`state.voz`, apagado do histórico ao abrir; sem reconhecimento no navegador,
+abre nos atalhos), com "Escolher nos atalhos" na folha. E a voz CONSULTA:
+"quanto tenho no mercado?" abre a categoria no quadro do disponível, débito e
+crédito, sem lançar (`consulta`); a frase seguinte pode dizer só o valor.
 **No máximo 9 atalhos no Lançar do celular** (27/10/2026, pedido do
 Guilherme): a grade 3 × 3 cabe na tela. Com 9, o "adicionar" some; no
 Editar, "N de 9 atalhos" e as outras ficam travadas até desmarcar uma.

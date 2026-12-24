@@ -71,6 +71,8 @@ type Props = {
   categorias: Categoria[]
   contas: Conta[]
   jaLancadas: JaLancado[]
+  /** A categoria que ela acabou de consultar: "50 no débito" vale para ela. */
+  consultada?: Categoria
   onFechar: () => void
   onEntendido: (c: Categoria, v: VozEntendida) => void
   /** A frase falou de uma conta fixa: ela se paga em "Contas da semana". */
@@ -79,7 +81,7 @@ type Props = {
 
 const rotulo = (c: Categoria) => (c.descricao ? `${c.nome} · ${c.descricao}` : c.nome)
 
-export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar, onEntendido, onContaFixa }: Props) {
+export default function LancarPorVoz({ categorias, contas, jaLancadas, consultada, onFechar, onEntendido, onContaFixa }: Props) {
   const [texto, setTexto] = useState('')
   // Entendeu a frase, mas não (ou não só) a categoria.
   const [pendente, setPendente] = useState<VozEntendida | null>(null)
@@ -91,6 +93,7 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar,
   function entender(frase: string) {
     const lido = interpretarLancamento(frase, categorias, contas, jaLancadas)
     const c = categorias.find(x => x.id === lido.categoriaId)
+      ?? (lido.candidatas.length || lido.fixaId ? undefined : consultada)
     if (c) onEntendido(c, { frase, lido }); else setPendente({ frase, lido })
   }
   function recomecar() { setPendente(null); setTexto(''); ouvir() }
@@ -162,7 +165,9 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar,
                         {ouvindo ? 'Ouvindo…' : aviso || 'Toque para falar'}
                       </span>
                       <span style={{ display: 'block', fontSize: 15, color: COR.textoSuave, marginTop: 4, lineHeight: 1.4 }}>
-                        Exemplo: “47 reais no mercado, no débito”
+                        {consultada
+                          ? <>Lançar em <b style={{ color: COR.texto }}>{rotulo(consultada)}</b>: “47 reais, no débito”</>
+                          : <>Para lançar: “47 reais no mercado, no débito”<br />Para consultar: “quanto tenho no mercado?”</>}
                       </span>
                     </>
                   )}
@@ -176,6 +181,9 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar,
                   }} />
                 <button type="submit" disabled={!texto.trim()} style={{ ...botao, width: 'auto', padding: '0 18px', opacity: texto.trim() ? 1 : .45 }}>Continuar</button>
               </form>
+              <button type="button" onClick={onFechar} style={{ ...botao, marginTop: 12, background: '#fff', color: TINTA, border: `1.5px solid ${TINTA}` }}>
+                Escolher nos atalhos
+              </button>
               <p style={{ margin: '12px 2px 0', fontSize: 13, lineHeight: 1.4, color: COR.textoSuave }}>
                 Quem transforma a voz em texto é o seu navegador (Google ou Apple). O Compass não recebe nem guarda o áudio.
               </p>
