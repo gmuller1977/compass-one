@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { parseBRL, mascaraCentavos } from '../utils/moeda'
+import { parseBRL, mascaraCentavos, paraMascara } from '../utils/moeda'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { useToast } from '../components/Toast'
 import { lancamentoAntesDoSaldo } from '../utils/saldoDesde'
 import BottomNav from '../components/BottomNav'
-import type { Conta, DadosMes } from '../context/AppContext'
+import type { Categoria, Conta, DadosMes } from '../context/AppContext'
 import { COR } from '../utils/cores'
 import { M, FONTE_SITE, FONTE_TITULO, NOITE, TINTA, AMBAR, BORDA_CLARA } from '../components/mobile/estilo'
 import { RotuloTopo } from '../components/mobile/ui'
@@ -15,6 +15,8 @@ import { nomesDeCartao, totaisDoMes, catKey } from '../components/acompanhamento
 import { CalendarioMes } from '../components/CalendarioMes'
 import { lancarNaFatura, comFechamentoDoMes, lancarNoExtrato, dataDoLancamento, dividirParcelas } from '../utils/lancamentoRapido'
 import { bancosDoDebito, cartoesDoCredito, gastoDeHoje, type MesRef } from '../utils/lancarPorMes'
+import LancarPorVoz, { type VozEntendida } from '../components/quickLaunch/LancarPorVoz'
+import { descricoesJaLancadas } from '../utils/interpretarLancamento'
 import ContasAPagarRapido from '../components/quickLaunch/ContasAPagarRapido'
 import { nomeDaConta } from '../utils/nomeDaConta'
 import { IconeCat } from '../components/IconeCat'
@@ -89,6 +91,13 @@ export default function QuickLaunch() {
   const [valor, setValor]   = useState('')
   const [desc,  setDesc]    = useState('')
   const [feedback, setFeedback] = useState<string | null>(null)
+
+  // Lançar por voz (24/12/2026, pedido do Guilherme): a frase preenche os
+  // passos de sempre e a pessoa confirma no "Registrar". `ditado` é o que ela
+  // falou, enquanto a folha aberta veio da voz.
+  const [vozAberta, setVozAberta] = useState(false)
+  const [ditado, setDitado] = useState<VozEntendida | null>(null)
+  const jaLancadas = useMemo(() => vozAberta ? descricoesJaLancadas(extratoData, faturaData) : [], [vozAberta, extratoData, faturaData])
 
   // Gerenciamento do grid
   const [gerenciar, setGerenciar] = useState(false)
@@ -204,14 +213,28 @@ export default function QuickLaunch() {
 
   function abrirCat(c: typeof catsGrid[0]) {
     setCatSel(c.id); setTipoSel(c.tipo); setValor(''); setDesc(''); setParcelas(1); setQuando('hoje')
-    setForma(null); setEtapa('modo')
+    setForma(null); setEtapa('modo'); setDitado(null)
   }
   function fecharInput() {
-    setCatSel(null); setValor(''); setDesc(''); setParcelas(1); setQuando('hoje'); setForma(null); setEtapa('modo')
+    setDitado(null); setCatSel(null); setValor(''); setDesc(''); setParcelas(1); setQuando('hoje'); setForma(null); setEtapa('modo')
   }
   function escolherForma(f: Forma) {
-    setForma(f); setParcelas(1); setEtapa('valor')
-    setTimeout(() => valorRef.current?.focus(), 80)
+    setForma(f); setParcelas(f.tipo === 'cartao' ? ditado?.lido.parcelas ?? 1 : 1); setEtapa('valor')
+    // Com o valor já ditado, o teclado não precisa subir por cima do botão.
+    if (!ditado?.lido.valor) setTimeout(() => valorRef.current?.focus(), 80)
+  }
+  /** A frase entendida: abre a categoria no passo que ainda falta. */
+  function preencherDaVoz(c: Categoria, v: VozEntendida) {
+    const { valor: val, forma: f, modo, parcelas: n, quando: q, descricao } = v.lido
+    setVozAberta(false)
+    setCatSel(c.id); setTipoSel(c.tipo); setQuando(q); setDesc(descricao); setDitado(v)
+    setValor(val ? paraMascara(val.toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : '')
+    const conta = f && f.tipo !== 'dinheiro' ? contas.find(x => x.id === f.contaId) : undefined
+    const formaDita: Forma | null = f?.tipo === 'dinheiro' ? { tipo: 'dinheiro' }
+      : f && conta && !(f.tipo === 'cartao' && c.tipo === 'entrada') ? { tipo: f.tipo, conta } : null
+    setForma(formaDita); setParcelas(formaDita?.tipo === 'cartao' ? n : 1)
+    setEtapa(formaDita ? 'valor' : modo === 'debito' ? 'forma' : modo === 'credito' && c.tipo === 'saida' && cartoesHoje.length ? 'cartao' : 'modo')
+    if (formaDita && !val) setTimeout(() => valorRef.current?.focus(), 80)
   }
   function voltar() {
     if (etapa === 'valor') setEtapa(forma?.tipo === 'cartao' ? 'cartao' : 'forma')
@@ -241,6 +264,7 @@ export default function QuickLaunch() {
       }))
     } else {
       const fp = forma.tipo === 'dinheiro' ? 'dinheiro'
+        : ditado?.lido.pix ? 'pix'
         : catObj.formaPagamento === 'pix' || catObj.formaPagamento === 'transferencia' ? catObj.formaPagamento : 'debito'
       const conta = forma.tipo === 'dinheiro' ? 'dinheiro' : forma.conta!.id
       updateExtratoMes(mesKey(conta, aL, mL), prev => lancarNoExtrato(prev, {
@@ -437,6 +461,20 @@ export default function QuickLaunch() {
 
       {/* Grid */}
       <div style={{ flex: 1, padding: '16px 16px 6px', overflowY: 'auto' }}>
+        <button type="button" onClick={() => setVozAberta(true)} style={{
+          display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', marginBottom: 20,
+          background: '#fff', border: `1px solid ${BORDA_CLARA}`, borderRadius: 18, boxSizing: 'border-box',
+          cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+        }}>
+          <span aria-hidden style={{ width: 46, height: 46, borderRadius: 14, background: NOITE, flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <i className="ti ti-microphone" style={{ color: AMBAR, fontSize: 25 }} />
+          </span>
+          <span style={{ minWidth: 0 }}>
+            <span style={{ display: 'block', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700, lineHeight: 1.15, color: TINTA }}>Lançar por voz</span>
+            <span style={{ display: 'block', fontSize: 14, color: COR.textoSuave, marginTop: 2 }}>Fale o valor, no que foi e como pagou</span>
+          </span>
+        </button>
         <div style={{
           marginBottom: 12, marginTop: 2,
           display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10,
@@ -541,6 +579,21 @@ export default function QuickLaunch() {
                 : `${catObj.tipo === 'entrada' ? '' : 'Débito · '}${forma ? nomeDaForma(forma) : ''}`}
               titulo={catObj.descricao ? `${catObj.nome} · ${catObj.descricao}` : catObj.nome} />
             <div style={{ overflowY: 'auto', padding: '14px 16px calc(16px + env(safe-area-inset-bottom))' }}>
+
+            {ditado && (
+              <div style={{ background: '#f2f6fc', border: `1px solid ${BORDA_CLARA}`, borderRadius: 14, padding: '10px 12px', marginBottom: 12 }}>
+                <div style={{ fontSize: 14, color: COR.texto, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+                  <i className="ti ti-microphone" aria-hidden style={{ verticalAlign: -2, color: TINTA, marginRight: 4 }} />“{ditado.frase}”
+                </div>
+                {etapa !== 'valor' && ditado.lido.valor !== undefined && (
+                  <div style={{ fontSize: 20, fontWeight: 700, color: TINTA, marginTop: 4, overflowWrap: 'anywhere' }}>{fmt(ditado.lido.valor)}</div>
+                )}
+                <button type="button" onClick={() => { fecharInput(); setVozAberta(true) }} style={{
+                  border: 'none', background: 'none', padding: '8px 0 2px', minHeight: 32, fontFamily: 'inherit', cursor: 'pointer',
+                  fontSize: 14, fontWeight: 700, color: TINTA, textDecoration: 'underline',
+                }}>Falar de novo</button>
+              </div>
+            )}
 
             {etapa === 'modo' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -674,6 +727,15 @@ export default function QuickLaunch() {
             </div>
           </div>
         </>
+      )}
+
+      {vozAberta && (
+        <LancarPorVoz categorias={categorias} contas={contas} jaLancadas={jaLancadas}
+          onFechar={() => setVozAberta(false)} onEntendido={preencherDaVoz}
+          onContaFixa={() => {
+            setVozAberta(false)
+            document.getElementById('contas-da-semana')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }} />
       )}
 
       {/* Feedback toast */}

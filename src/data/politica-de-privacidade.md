@@ -65,6 +65,7 @@ Compartilhamos dados apenas com:
 - **Vercel e Cloudflare (hospedagem):** hospedagem da aplicação web
 - **Resend (e-mail):** envio de e-mails (confirmação de conta, recuperação de senha, convites, avisos de mensagens do suporte e, para quem aceitou, novidades e ofertas)
 - **Sentry (monitor de erros):** quando uma tela apresenta um erro, recebe a mensagem técnica do erro, o endereço da tela e o tipo de navegador e aparelho. Não recebe dados financeiros, seu nome, seu e-mail nem identificação da sua conta. Servidores nos Estados Unidos.
+- **Navegador do seu aparelho (lançar por voz, opcional):** quando você toca em "Lançar por voz", quem transforma a fala em texto é o serviço de voz do seu navegador ou aparelho (em geral Google, no Android, ou Apple, no iPhone), segundo a política de privacidade dele. O áudio pode ser enviado aos servidores dessa empresa. A Plataforma não recebe nem guarda o áudio: recebe só o texto, que é lido no seu próprio aparelho para preencher o lançamento. Quem não quiser usar a voz pode escrever.
 - **Google (Gemini, inteligência artificial):** **o assistente Norte está desativado no momento, e nenhum dado é enviado ao Google.** Antes de ele voltar, esta política será atualizada para dizer o que é enviado e em que condições.
 
 Todos os prestadores acima atuam como operadores de dados e estão sujeitos a obrigações de confidencialidade e segurança.

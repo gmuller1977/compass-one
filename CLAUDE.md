@@ -3707,6 +3707,15 @@ por `dividirParcelas` em `lancamentoRapido.ts`; embaixo, "1ª de R$ X e N× de
 R$ Y · total R$ Z". O computador não mudou (pedido dele), e o Norte segue
 lançando pelo valor da parcela. A nota da Fase 2 sobre o valor da PARCELA é
 histórico. `prova99` (10).
+**Lançar por voz no Lançar do celular** (24/12/2026, pedido do Guilherme).
+O botão "Lançar por voz" ouve UMA frase e PREENCHE os passos de sempre
+(categoria, conta ou cartão, valor, dia, parcelas); só o "Registrar" grava. O
+que faltar, a tela pergunta; empate de categoria mostra as opções, nunca
+escolhe; conta fixa manda para "Contas da semana". Sem IA: a frase é lida no
+aparelho (`interpretarLancamento.ts`), e a descrição já lançada ensina a
+categoria. A transcrição é do navegador (Google ou Apple; está na política de
+privacidade). No iPhone ela pode calar sem erro (WebKit 321436): por isso o
+tempo de espera e o campo "Ou escreva aqui". `LancarPorVoz.tsx`; `prova149` (55).
 **No máximo 9 atalhos no Lançar do celular** (27/10/2026, pedido do
 Guilherme): a grade 3 × 3 cabe na tela. Com 9, o "adicionar" some; no
 Editar, "N de 9 atalhos" e as outras ficam travadas até desmarcar uma.

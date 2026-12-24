@@ -1,0 +1,72 @@
+// prova149 (24/12/2026): lançar por voz no Lançar do celular. A frase vira
+// valor, categoria, conta, dia e parcelas; na dúvida, não escolhe.
+import { interpretarLancamento, descricoesJaLancadas } from '../src/utils/interpretarLancamento'
+let ok = 0, falha = 0
+const t = (n: string, a: unknown, b: unknown) => {
+  if (JSON.stringify(a) === JSON.stringify(b)) ok++
+  else { falha++; console.log('FALHA', n, '| veio', JSON.stringify(a), '| esperado', JSON.stringify(b)) }
+}
+const cat = (id: string, nome: string, extra: object = {}) => ({ id, nome, tipo: 'saida', fixa: false, ativa: true, tipoMovimento: 'banco', cor: '', icone: '', ...extra }) as any
+const cats = [
+  cat('merc', 'Supermercado'), cat('ali', 'Alimentação'), cat('comb', 'Combustível'), cat('farm', 'Farmácia'),
+  cat('segC', 'Seguro', { descricao: 'Civic' }), cat('segM', 'Seguro', { descricao: 'March' }),
+  cat('acad', 'Academia'), cat('acadM', 'Academia', { descricao: 'Martin' }),
+  cat('cuid', 'Cuidados Pessoais'), cat('vest', 'Vestuário'), cat('lazer', 'Lazer'),
+  cat('alug', 'Aluguel', { fixa: true }), cat('inat', 'Viagem', { ativa: false }),
+  cat('cli', 'Clientes a Receber', { tipo: 'entrada' }), cat('fat', 'Nubank'),
+]
+const conta = (id: string, nome: string, tipo: string, banco = nome) => ({ id, nome, banco, tipo, saldoInicial: 0, cor: '', icone: '' }) as any
+const contas = [conta('sic', 'Sicredi', 'corrente'), conta('bb', 'Conta BB', 'corrente', 'Banco do Brasil'), conta('nuC', 'Nubank', 'corrente'),
+  conta('nu', 'Nubank', 'cartao'), conta('xp', 'XP', 'cartao'), conta('inv', 'Cofre', 'poupanca')]
+const hoje = new Date(2026, 11, 24)
+const hist = descricoesJaLancadas(
+  { 'sic-2026-10': { lancamentos: { 3: [{ descricao: 'Zé da Esquina', categoria: 'Lazer' }] } },
+    'sic-2026-12': { lancamentos: { 3: [{ descricao: 'Zé da Esquina', categoria: 'Alimentação' }] } } }, {})
+const f = (s: string, cs = contas) => interpretarLancamento(s, cats, cs, hist, hoje)
+
+let r = f('gastei R$ 47,50 no mercado no débito do Sicredi')
+t('valor com centavos', r.valor, 47.5); t('mercado → Supermercado', r.categoriaId, 'merc'); t('banco dito', r.forma, { tipo: 'banco', contaId: 'sic' })
+t('hoje', r.quando, 'hoje'); t('à vista', r.parcelas, 1)
+r = f('350 reais em 3 vezes no cartão Nubank roupa')
+t('parcelado: total', r.valor, 350); t('3 vezes', r.parcelas, 3); t('Nubank é o cartão', r.forma, { tipo: 'cartao', contaId: 'nu' }); t('roupa → Vestuário', r.categoriaId, 'vest')
+r = f('3x de 50 no XP farmácia')
+t('3x de 50 = 150', r.valor, 150); t('XP', r.forma, { tipo: 'cartao', contaId: 'xp' }); t('farmácia', r.categoriaId, 'farm'); t('nome da categoria não vira descrição', r.descricao, '')
+r = f('vinte e cinco reais de gasolina ontem em dinheiro')
+t('por extenso', r.valor, 25); t('ontem', r.quando, 'ontem'); t('dinheiro', r.forma, { tipo: 'dinheiro' }); t('gasolina → Combustível', r.categoriaId, 'comb'); t('gasolina na descrição', r.descricao, 'Gasolina')
+t('mil e duzentos', f('mil e duzentos reais mercado').valor, 1200)
+t('duzentos e trinta e dois', f('duzentos e trinta e dois no mercado').valor, 232)
+t('dois mil trezentos', f('dois mil e trezentos reais').valor, 2300)
+t('quarenta e sete e cinquenta', f('quarenta e sete e cinquenta mercado').valor, 47.5)
+t('47 reais e 50 centavos', f('47 reais e 50 centavos mercado').valor, 47.5)
+t('47 reais e 5 centavos', f('47 reais e 5 centavos').valor, 47.05)
+t('80 centavos', f('80 centavos').valor, 0.8)
+t('1.234,56', f('1.234,56 mercado').valor, 1234.56)
+t('999.999,99', f('R$ 999.999,99 mercado').valor, 999999.99)
+t('2 mil', f('2 mil reais mercado').valor, 2000)
+t('2 pizzas 80 reais', f('2 pizzas 80 reais').valor, 80)
+t('um lanche 20', f('comprei um lanche 20 reais').valor, 20)
+t('sem valor', f('mercado no débito').valor, undefined)
+t('Seguro empata', f('seguro 300').candidatas, ['segC', 'segM'])
+t('Seguro não escolhe', f('seguro 300').categoriaId, undefined)
+t('seguro do Civic', f('300 seguro do Civic').categoriaId, 'segC')
+t('mãe ganha', f('academia 100').categoriaId, 'acad')
+t('variante dita', f('academia do Martin 100').categoriaId, 'acadM')
+t('histórico, o mais recente', f('32 no Zé da Esquina').categoriaId, 'ali')
+t('descrição inteira', f('32 no Zé da Esquina').descricao, 'Zé da Esquina')
+t('fixa não se lança de novo', [f('aluguel 1200').categoriaId, f('aluguel 1200').fixaId], [undefined, 'alug'])
+t('inativa fora', f('viagem 100').categoriaId, undefined)
+t('nome do cartão não é categoria', f('50 no Nubank').categoriaId, undefined)
+t('Nubank sem dizer: banco ou cartão, pergunta', f('50 mercado Nubank').forma, undefined)
+t('pix no Nubank é a conta', [f('50 mercado pix Nubank').forma, f('50 pix Nubank').pix], [{ tipo: 'banco', contaId: 'nuC' }, true])
+t('crédito com dois cartões pergunta', [f('50 mercado no crédito').forma, f('50 mercado no crédito').modo], [undefined, 'credito'])
+t('crédito com um cartão', f('50 mercado no crédito', [contas[0], contas[4]]).forma, { tipo: 'cartao', contaId: 'xp' })
+t('cartão de débito', f('50 mercado cartão de débito Sicredi').forma, { tipo: 'banco', contaId: 'sic' })
+t('Banco do Brasil', f('50 mercado Banco do Brasil').forma, { tipo: 'banco', contaId: 'bb' })
+t('investimento fora', f('50 mercado Cofre').forma, undefined)
+t('dia 20', f('50 mercado dia 20').quando, '2026-12-20'); t('dia 20 não vira valor', f('dia 20 mercado 50').valor, 50)
+t('dia 28 é do mês passado', f('50 mercado dia 28').quando, '2026-11-28')
+t('anteontem', f('50 mercado anteontem').quando, '2026-12-22')
+t('receita', f('recebi 663 de clientes').categoriaId, 'cli')
+t('sem pista, sem categoria', [f('50 reais parafuso').categoriaId, f('50 reais parafuso').candidatas], [undefined, []])
+t('vazio', f('').valor, undefined)
+console.log(`prova149: ${ok} ok, ${falha} falhas`)
