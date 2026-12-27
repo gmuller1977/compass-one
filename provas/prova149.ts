@@ -1,7 +1,7 @@
 // prova149 (24/12/2026): lançar por voz no Lançar do celular. A frase vira
 // valor, categoria, conta, dia e parcelas; na dúvida, não escolhe.
 import { interpretarLancamento, descricoesJaLancadas } from '../src/utils/interpretarLancamento'
-import { comandosDaVoz, PALAVRAS_DE_COMECO } from '../src/utils/comandosDaVoz'
+import { comandosDaVoz, PALAVRAS_DE_COMECO, PALAVRAS_DE_SIM } from '../src/utils/comandosDaVoz'
 import { juntarCategoria, lerResposta, perguntaDeConfirmar, perguntaDoPasso, type PassoDaConversa } from '../src/utils/conversaLancamento'
 import { calar, falar, fraseDoDisponivel, valorFalado } from '../src/utils/respostaFalada'
 let ok = 0, falha = 0
@@ -130,6 +130,7 @@ for (const p of [...PALAVRAS_DE_COMECO, 'recebi']) {
   t('ajuda: crédito', (lerResposta('modo', passos[2].exemplo, cats, contas, { categoriaId: id, valor: 50 }, hoje) as any).lido?.modo, 'credito')
   t('ajuda: cartão', (lerResposta('cartao', passos[3].exemplo, cats, contas, { categoriaId: id, valor: 50 }, hoje) as any).lido?.forma, { tipo: 'cartao', contaId: CARTAO.id })
   t('ajuda: sim', lerResposta('confirmar', passos[4].exemplo, cats, contas, { categoriaId: id, valor: 50, contaId: CARTAO.id }, hoje).tipo, 'sim')
+  for (const p of PALAVRAS_DE_SIM) t(`ajuda: ${p}`, lerResposta('confirmar', p, cats, contas, { categoriaId: id, valor: 50, contaId: CARTAO.id }, hoje).tipo, 'sim')
   const u = f(deUmaVez)
   t('ajuda: tudo de uma vez', [u.valor, u.categoriaId, u.forma], [50, id, { tipo: 'cartao', contaId: CARTAO.id }])
   t('ajuda: consulta', [f(consulta).consulta, f(consulta).categoriaId], [true, id])
