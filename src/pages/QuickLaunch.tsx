@@ -551,7 +551,7 @@ export default function QuickLaunch() {
       <div style={{ flex: 1, padding: '16px 16px 6px', overflowY: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
           <button type="button" onClick={() => setVozAberta(true)} style={{
-            display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 18px 0 14px',
+            flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 14px',
             background: '#fff', border: `1px solid ${BORDA_CLARA}`, borderRadius: 22, boxSizing: 'border-box',
             cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, color: TINTA,
           }}>
