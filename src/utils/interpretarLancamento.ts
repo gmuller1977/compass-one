@@ -44,7 +44,8 @@ const LIGACAO = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'a', 'o', 'as', 'o
   'para', 'pra', 'pro', 'por', 'pelo', 'pela', 'um', 'uma', 'ao'])
 const DESCARTAR = new Set([...LIGACAO, 'gastei', 'gasto', 'paguei', 'comprei', 'recebi', 'ganhei', 'caiu', 'lancar', 'lance', 'lanca', 'lancei',
   'anotar', 'anota', 'anote', 'coloca', 'reais', 'real', 'r$', 'rs', 'centavos', 'centavo', 'hoje', 'eu', 'foi', 'foram', 'que', 'conta', 'compra',
-  'banco', 'valor', 'parcelado', 'parcelada', 'parcelei', 'usando', 'meu', 'minha', 'x', 'vista', 'categoria', 'passei'])
+  'banco', 'valor', 'parcelado', 'parcelada', 'parcelei', 'usando', 'meu', 'minha', 'x', 'vista', 'categoria', 'passei',
+  'pagar', 'gastar', 'comprar', 'registrar', 'registra', 'registre', 'adicionar', 'adiciona', 'adicione', 'colocar', 'coloque', 'incluir', 'inclui', 'inclua'])
 
 // ── Números ──
 const UNIDADES: Record<string, number> = {

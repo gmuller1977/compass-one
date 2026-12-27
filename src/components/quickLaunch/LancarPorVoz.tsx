@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Categoria, Conta } from '../../context/AppContext'
 import { useEscuta } from './useEscuta'
 import { interpretarLancamento, type JaLancado, type LancamentoInterpretado } from '../../utils/interpretarLancamento'
+import { juntarCategoria } from '../../utils/conversaLancamento'
+import { calar, falar, respostaFaladaLigada } from '../../utils/respostaFalada'
 import { COR } from '../../utils/cores'
 import { corDoIcone } from '../../utils/iconeDesenhado'
 import { IconeCat } from '../IconeCat'
@@ -18,25 +20,38 @@ type Props = {
   onEntendido: (c: Categoria, v: VozEntendida) => void
   /** A frase falou de uma conta fixa: ela se paga em "Contas da semana". */
   onContaFixa: () => void
+  onAjuda: () => void
 }
 
 const rotulo = (c: Categoria) => (c.descricao ? `${c.nome} · ${c.descricao}` : c.nome)
 
-export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar, onEntendido, onContaFixa }: Props) {
+export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar: fecharFolha, onEntendido, onContaFixa, onAjuda }: Props) {
   const [texto, setTexto] = useState('')
   // Entendeu a frase, mas não (ou não só) a categoria.
   const [pendente, setPendente] = useState<VozEntendida | null>(null)
+  const semEntender = useRef(0)
   const { ouvindo, parcial, aviso, ouvir, parar } = useEscuta(entender)
 
   // Na abertura, ainda dentro do toque no botão: o microfone já escuta.
   useEffect(() => { ouvir() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function entender(frase: string) {
-    const lido = interpretarLancamento(frase, categorias, contas, jaLancadas)
+    const lido = pendente ? juntarCategoria(pendente, frase, categorias, contas, jaLancadas)
+      : interpretarLancamento(frase, categorias, contas, jaLancadas)
+    if (lido === 'cancelar') { onFechar(); return }
     const c = categorias.find(x => x.id === lido.categoriaId)
-    if (c) onEntendido(c, { frase, lido }); else setPendente({ frase, lido })
+    if (c) { onEntendido(c, { frase: pendente ? `${pendente.frase}, ${frase}` : frase, lido }); return }
+    // Resposta sem categoria: fica o que já foi dito, e pergunta de novo.
+    const perdida = pendente && !lido.fixaId && !lido.candidatas.length
+    if (!perdida) { setPendente({ frase: pendente ? `${pendente.frase}, ${frase}` : frase, lido }); semEntender.current = 0 }
+    if (lido.fixaId) return
+    // Duas tentativas; depois espera o toque, para não insistir no barulho.
+    if (perdida && ++semEntender.current > 2) return
+    const texto = `${perdida ? 'Não entendi. ' : ''}Em qual categoria?`
+    if (respostaFaladaLigada()) falar(texto, ouvir); else ouvir()
   }
-  function recomecar() { setPendente(null); setTexto(''); ouvir() }
+  function onFechar() { calar(); fecharFolha() }
+  function recomecar() { calar(); semEntender.current = 0; setPendente(null); setTexto(''); ouvir() }
 
   const fixa = pendente && categorias.find(c => c.id === pendente.lido.fixaId)
   const opcoes = !pendente ? [] : pendente.lido.candidatas.length
@@ -66,12 +81,25 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar,
               <div style={{ background: '#f2f6fc', border: `1px solid ${BORDA_CLARA}`, borderRadius: 14, padding: '10px 12px', marginBottom: 12, fontSize: 15, color: COR.texto, overflowWrap: 'anywhere' }}>
                 “{pendente.frase}”
               </div>
+              {!fixa && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                  <button type="button" onClick={() => { calar(); if (ouvindo) parar(); else { semEntender.current = 0; ouvir() } }}
+                    aria-label={ouvindo ? 'Parar de ouvir' : 'Responder por voz'} className={ouvindo ? 'voz-pulso' : undefined}
+                    style={{ width: 48, height: 48, borderRadius: '50%', border: 'none', background: NOITE, cursor: 'pointer', flexShrink: 0,
+                      animation: ouvindo ? 'vozPulso 1.3s ease-out infinite' : undefined }}>
+                    <i aria-hidden className="ti ti-microphone" style={{ color: AMBAR, fontSize: 24 }} />
+                  </button>
+                  <span aria-live="polite" style={{ fontSize: 15, color: COR.texto, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+                    {ouvindo ? parcial || 'Ouvindo… diga a categoria' : 'Diga a categoria ou toque nela'}
+                  </span>
+                </div>
+              )}
               {fixa ? (
                 <>
                   <p style={{ margin: '0 0 14px', fontSize: 15, lineHeight: 1.45, color: COR.texto }}>
                     <b>{rotulo(fixa)}</b> é uma conta fixa: ela não precisa ser lançada, só marcada como paga nas contas da semana.
                   </p>
-                  <button type="button" onClick={onContaFixa} style={botao}>Ver contas da semana</button>
+                  <button type="button" onClick={() => { calar(); onContaFixa() }} style={botao}>Ver contas da semana</button>
                 </>
               ) : opcoes.map(c => (
                 <button key={c.id} type="button" onClick={() => onEntendido(c, pendente)} style={{
@@ -121,6 +149,9 @@ export default function LancarPorVoz({ categorias, contas, jaLancadas, onFechar,
               </form>
               <button type="button" onClick={onFechar} style={{ ...botao, marginTop: 12, background: '#fff', color: TINTA, border: `1.5px solid ${TINTA}` }}>
                 Escolher nos atalhos
+              </button>
+              <button type="button" onClick={() => { parar(); onAjuda() }} style={{ ...botao, marginTop: 4, background: 'none', color: TINTA }}>
+                <i aria-hidden className="ti ti-help-circle" style={{ fontSize: 18, verticalAlign: -3, marginRight: 6 }} />O que falar
               </button>
               <p style={{ margin: '12px 2px 0', fontSize: 13, lineHeight: 1.4, color: COR.textoSuave }}>
                 Quem transforma a voz em texto é o seu navegador (Google ou Apple). O Compass não recebe nem guarda o áudio.

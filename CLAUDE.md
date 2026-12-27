@@ -3759,6 +3759,14 @@ falado grava como o "Registrar"; "não, foi 60" corrige, "cancelar" fecha.
 Depois de três respostas sem entender, espera o toque; tocar na tela encerra a
 escuta. Revê o "só na pergunta, nunca ao lançar" e o "só o Registrar grava".
 `conversaLancamento.ts`, `useEscuta.ts`; `prova149` (89).
+**Ajuda dos comandos de voz** (27/12/2026, pedido do Guilherme). No Lançar, o
+botão "Lançar por voz" ficou pequeno, sem a frase embaixo, com um "?" ao lado
+que abre "O que falar": valor, categoria, forma, banco ou cartão, confirmar, as
+palavras que valem e um exemplo com a categoria e o cartão da pessoa
+(`comandosDaVoz.ts`; a `prova149` confere que a voz entende cada uma: palavra
+nova na ajuda entra lá). Para a ordem funcionar, "lançar 50" sem categoria agora
+pergunta "Em qual categoria?" em voz alta e ouve (`juntarCategoria`); antes só
+o toque na lista servia.
 **No máximo 9 atalhos no Lançar do celular** (27/10/2026, pedido do
 Guilherme): a grade 3 × 3 cabe na tela. Com 9, o "adicionar" some; no
 Editar, "N de 9 atalhos" e as outras ficam travadas até desmarcar uma.

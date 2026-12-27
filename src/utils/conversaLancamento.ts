@@ -1,5 +1,5 @@
 import type { Categoria, Conta } from '../context/AppContext'
-import { interpretarLancamento, type LancamentoInterpretado } from './interpretarLancamento'
+import { interpretarLancamento, type JaLancado, type LancamentoInterpretado } from './interpretarLancamento'
 import { valorFalado } from './respostaFalada'
 
 /**
@@ -45,6 +45,27 @@ export function lerResposta(
   if (mudou) return { tipo: 'dados', lido }
   if (passo === 'modo' && outraCategoria) return { tipo: 'outra', lido }
   return { tipo: 'nada' }
+}
+
+/**
+ * "Lançar 50" e, à pergunta "Em qual categoria?", "supermercado" (27/12/2026,
+ * a ordem pedida pelo Guilherme): junta a resposta ao que já foi dito.
+ */
+export function juntarCategoria(
+  antes: { frase: string; lido: LancamentoInterpretado }, frase: string,
+  categorias: Categoria[], contas: Conta[], jaLancadas: JaLancado[] = [], hoje: Date = new Date(),
+): LancamentoInterpretado | 'cancelar' {
+  if (palavras(frase).some(p => /^(cancel\w*|esquec\w*)$/.test(p))) return 'cancelar'
+  // "Recebi 50" e depois "vendas": a resposta sozinha não diz que é receita.
+  const receita = palavras(antes.frase).some(p => /^(recebi|ganhei|caiu|entrou)$/.test(p))
+  const novo = interpretarLancamento(receita ? `recebi ${frase}` : frase, categorias, contas, jaLancadas, hoje)
+  const a = antes.lido
+  const forma = novo.forma || novo.modo ? novo : a
+  return {
+    ...novo, valor: novo.valor ?? a.valor, forma: forma.forma, modo: forma.modo, pix: forma.pix,
+    parcelas: novo.parcelas > 1 ? novo.parcelas : a.parcelas, quando: novo.quando !== 'hoje' ? novo.quando : a.quando,
+    descricao: a.descricao || novo.descricao, consulta: a.consulta || novo.consulta,
+  }
 }
 
 const lista = (nomes: string[]) => (nomes.length < 2 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} ou ${nomes[nomes.length - 1]}`)
