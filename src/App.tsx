@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType, useParams } from 'react-router-dom'
 import { AppProvider, useApp } from './context/AppContext'
 import { ToastProvider } from './components/Toast'
 import Sidebar, { SIDEBAR_W } from './components/Sidebar'
@@ -184,12 +184,29 @@ function Protegido({ children }: { children: ReactNode }) {
   return <AppShell>{children}</AppShell>
 }
 
+/**
+ * Tela nova abre no topo. Sem isto, o link do fim de uma página abria a outra
+ * na mesma altura da rolagem, no rodapé (28/12/2026, relatado pelo Guilherme).
+ * No "voltar" (POP), quem devolve a posição de antes é o navegador.
+ */
+function AbrirNoTopo() {
+  const { pathname } = useLocation()
+  const tipo = useNavigationType()
+  useLayoutEffect(() => {
+    if (tipo !== 'POP') window.scrollTo(0, 0)
+    // Só a troca de tela conta: mudar o "?aba" ou o "#" não mexe na rolagem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <AppProvider>
     <ToastProvider>
       <ErroDeTela>
       <BrowserRouter>
+        <AbrirNoTopo />
         <Routes>
           <Route path="/login"           element={<Login />} />
           <Route path="/comecar"         element={<Comecar />} />
