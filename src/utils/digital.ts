@@ -59,6 +59,19 @@ export function esquecerSaida() {
   try { sessionStorage.removeItem(CHAVE_SAIU) } catch { /* idem */ }
 }
 
+// "Entrar com senha ou outra conta", tocado na tela travada (28/12/2026): o
+// login abre direto no e-mail e senha, sem pedir a digital da conta anterior.
+const CHAVE_OUTRA = 'compass-outra-conta'
+export function pedirOutraConta() {
+  try { sessionStorage.setItem(CHAVE_OUTRA, '1') } catch { /* o login abre na digital, com o botão */ }
+}
+export function pediuOutraConta(): boolean {
+  try { return sessionStorage.getItem(CHAVE_OUTRA) === '1' } catch { return false }
+}
+export function esquecerOutraConta() {
+  try { sessionStorage.removeItem(CHAVE_OUTRA) } catch { /* idem */ }
+}
+
 /** Algum login já cadastrou a digital neste aparelho? Põe o botão em destaque. */
 export const algumaDigitalAqui = () => ler(CHAVE_CADASTRADA).length > 0
 
@@ -101,11 +114,11 @@ function guardarIdDaChave(id: string | null) {
 }
 
 /** Roda `fn` com o navegador avisado da chave deste aparelho, e guarda a que for usada. */
-async function comChaveDoAparelho<T>(fn: (usouId: boolean) => Promise<T>): Promise<T> {
+async function comChaveDoAparelho<T>(fn: (usouId: boolean) => Promise<T>, qualquerConta = false): Promise<T> {
   const cc = navigator.credentials
   const getOriginal = cc.get.bind(cc)
   const createOriginal = cc.create.bind(cc)
-  const id = lerIdDaChave()
+  const id = qualquerConta ? null : lerIdDaChave()
   const guardar = (c: Credential | null) => {
     if (c && 'rawId' in c) guardarIdDaChave(paraB64((c as PublicKeyCredential).rawId))
     return c
@@ -121,13 +134,14 @@ async function comChaveDoAparelho<T>(fn: (usouId: boolean) => Promise<T>): Promi
   try { return await fn(id !== null) } finally { cc.get = getOriginal; cc.create = createOriginal }
 }
 
-export async function entrarComDigital(): Promise<{ ok: boolean; erro: string | null }> {
+/** `qualquerConta`: sem fixar a chave guardada, o aparelho pergunta de qual conta é. */
+export async function entrarComDigital(qualquerConta = false): Promise<{ ok: boolean; erro: string | null }> {
   try {
     const { data, error } = await comChaveDoAparelho(async usouId => {
       const r = await supabase.auth.signInWithPasskey()
       if ((r.error || !r.data?.session) && usouId) guardarIdDaChave(null)
       return r
-    })
+    }, qualquerConta)
     if (error || !data?.session) return { ok: false, erro: traduzirErroDigital(error) }
     marcar(CHAVE_CADASTRADA, data.session.user.id)
     return { ok: true, erro: null }

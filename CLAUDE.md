@@ -4513,6 +4513,20 @@ direto ao login, sem a página de apresentação; quem chega pela primeira vez
 (`ConviteInstalar`: botão no Android, caminho no iPhone, "Agora não").
 Regras em [`acessoRapido.ts`](src/utils/acessoRapido.ts).
 
+**A primeira tela sem login são duas escolhas** (28/12/2026, relatado pelo
+Guilherme: a tia dele recebeu o link, caiu no login e não soube o que fazer).
+Aparelho em que ninguém entrou ainda abre `/comecar`: "Criar conta grátis" ou
+"Já tenho conta"; quem já entrou vai ao login (`telaDeEntrada` em
+`acessoRapido.ts`). O cadastro perdeu o "Confirmar senha" (o olho mostra a
+senha) e as frases de voo; e-mail que já tem conta agora avisa (o Supabase não
+dá erro: devolve usuário sem `identities`). No login, "Criar conta grátis" é
+botão. Quem usa a digital vê só ela e **"Entrar com senha ou outra conta"**: o
+mesmo botão da tela travada, que abre o e-mail e senha sem pedir a digital de
+novo (`pedirOutraConta`) e deixa o aparelho perguntar de qual conta é a chave.
+A digital não aparece em aparelho onde nunca foi usada. O Google sempre
+pergunta a conta (`select_account`). `/cadastro` logado pede para sair antes.
+`prova151` (3).
+
 **Dois endereços, um Worker** (11/11/2026, pedido do Guilherme: "quando o
 usuário fizer login, entrar no app.compass-one.com.br"). O www é a
 apresentação (mais termos, privacidade e o link de indicação `/i/<código>`);

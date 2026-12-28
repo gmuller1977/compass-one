@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { LogoCompass } from './LogoCompass'
 import { TOPO_AZUL } from './mobile/estilo'
-import { entrarComDigital } from '../utils/digital'
+import { entrarComDigital, pedirOutraConta } from '../utils/digital'
 
 /**
  * O app travado no celular, como nos apps de banco (24/10/2026, pedido do
@@ -64,9 +64,10 @@ export default function TelaBloqueio({ onDestravar }: { onDestravar: () => void 
           {erro}
         </div>
       )}
-      <button onClick={() => void sairDaConta()} style={{
-        marginTop: 22, minHeight: 44, border: 'none', background: 'none', color: '#fff',
-        fontSize: 14, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit',
+      <button onClick={() => { pedirOutraConta(); void sairDaConta() }} style={{
+        marginTop: 14, width: '100%', maxWidth: 320, minHeight: 52, borderRadius: 14,
+        border: '1.5px solid rgba(255,255,255,.55)', background: 'none', color: '#fff',
+        fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
       }}>
         Entrar com senha ou outra conta
       </button>

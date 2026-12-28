@@ -6,13 +6,13 @@ import { urlDoApp } from '../utils/site'
 import { saiuPorInatividade, esquecerSaidaPorInatividade } from '../utils/inatividade'
 import { COR } from '../utils/cores'
 import {
-  acabouDeSair, esquecerSaida, aparelhoTemDigital, algumaDigitalAqui, cadastrarDigital, digitalCadastradaAqui,
+  acabouDeSair, esquecerSaida, pediuOutraConta, esquecerOutraConta, aparelhoTemDigital, algumaDigitalAqui, cadastrarDigital, digitalCadastradaAqui,
   entrarComDigital, recusarDigital, recusouDigital,
 } from '../utils/digital'
 import { useLarguraMenorQue } from '../utils/larguraTela'
 import { CabecalhoCartao } from '../components/mobile/ui'
 import { FRASE_ENTRADA, CampoEntrada, TelaEntrada } from '../components/entrada/Entrada'
-import { useTelaBaixa } from '../components/entrada/estiloEntrada'
+import { botaoClaro, useTelaBaixa } from '../components/entrada/estiloEntrada'
 import { FONTE_SITE, FONTE_TITULO, TINTA, TINTA2, BORDA_CLARA } from '../components/mobile/estilo'
 
 
@@ -21,7 +21,7 @@ function useIsMobile() {
 }
 
 function traduzirErro(msg: string) {
-  if (msg.includes('Invalid login credentials')) return 'E-mail ou senha incorretos'
+  if (msg.includes('Invalid login credentials')) return 'E-mail ou senha incorretos. Se ainda não tem conta, toque em “Criar conta grátis”.'
   if (msg.includes('Email not confirmed'))        return 'Confirme seu e-mail antes de entrar'
   if (msg.includes('User already registered'))    return 'Este e-mail já está cadastrado'
   if (msg.includes('Password should be'))         return 'A senha deve ter pelo menos 6 caracteres'
@@ -63,6 +63,7 @@ export default function Login() {
   const entrando = useRef(false)
   const isMobile    = useIsMobile()
   const baixa       = useTelaBaixa(620)
+  const celBaixo    = useTelaBaixa(700) && isMobile
   const pcBaixo     = useTelaBaixa(780) && !isMobile
   const pcMuitoBaixo = useTelaBaixa(640) && !isMobile
   const [email,     setEmail]     = useState('')
@@ -77,11 +78,19 @@ export default function Login() {
   useEffect(() => { esquecerSaidaPorInatividade() }, [])
 
   // Entrar com digital (passkey): o botão só aparece onde o aparelho tem leitor.
-  const [temDigital, setTemDigital] = useState(false)
+  // `null` enquanto o aparelho não respondeu.
+  const [leitor, setLeitor] = useState<boolean | null>(null)
+  const temDigital = leitor === true
   const [digitalEmDestaque] = useState(algumaDigitalAqui)
   // Depois de entrar com a senha, oferece cadastrar a digital uma vez.
   const [ofertaDigital, setOfertaDigital] = useState<string | null>(null)
-  useEffect(() => { aparelhoTemDigital().then(setTemDigital) }, [])
+  useEffect(() => { aparelhoTemDigital().then(setLeitor) }, [])
+  // Quem já usa a digital aqui vê só ela e "Entrar com senha ou outra conta"
+  // (28/12/2026, Guilherme: "não consigo entrar com outra conta, já cai no
+  // login da digital"). Pedida a outra conta, a digital não abre sozinha.
+  const [outraConta, setOutraConta] = useState(pediuOutraConta)
+  useEffect(() => { esquecerOutraConta() }, [])
+  const soDigital = digitalEmDestaque && leitor !== false && !outraConta
   useEffect(() => {
     if (!carregandoApp && user && !entrando.current && !ofertaDigital) navigate('/', { replace: true })
   }, [carregandoApp, user, ofertaDigital, navigate])
@@ -98,18 +107,18 @@ export default function Login() {
   useEffect(() => { esquecerSaida() }, [])
   const tentouSozinho = useRef(false)
   useEffect(() => {
-    if (!temDigital || !digitalEmDestaque || saiuAgora || tentouSozinho.current) return
+    if (!temDigital || !digitalEmDestaque || saiuAgora || outraConta || tentouSozinho.current) return
     tentouSozinho.current = true
     handleDigital(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [temDigital, digitalEmDestaque, saiuAgora])
+  }, [temDigital, digitalEmDestaque, saiuAgora, outraConta])
 
   // `sozinho`: a tentativa automática ao abrir a tela não mostra erro; quem
   // tocou no botão vê.
   async function handleDigital(sozinho = false) {
     setErro(''); setSucesso('')
     setCarregando(true)
-    const r = await entrarComDigital()
+    const r = await entrarComDigital(outraConta)
     setCarregando(false)
     if (r.ok) navigate('/', { replace: true })
     else if (r.erro && !sozinho) setErro(r.erro)
@@ -163,7 +172,8 @@ export default function Login() {
     setCarregando(true)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: urlDoApp('/') },
+      // Sem isto o Google entra calado com a última conta usada.
+      options: { redirectTo: urlDoApp('/'), queryParams: { prompt: 'select_account' } },
     })
     if (error) setErro(traduzirErro(error.message))
     setCarregando(false)
@@ -181,6 +191,8 @@ export default function Login() {
     else setSucesso('Link de recuperação enviado! Verifique sua caixa de entrada.')
     setCarregando(false)
   }
+
+  const mostraDigital = temDigital && digitalEmDestaque
 
   // No celular o topo é uma faixa baixa, com a logo ao lado do nome: a tela
   // inteira cabe sem rolar, com digital, e-mail, senha e Google à vista
@@ -242,7 +254,7 @@ export default function Login() {
           título, entrar com Google/digital, "ou", e-mail e senha, esqueci,
           Entrar e o convite para o cadastro. */}
       <div style={{ marginBottom: isMobile ? (baixa ? 0 : 4) : (pcBaixo ? 4 : 10) }}>
-        <CabecalhoCartao icone="ti-login-2" rotulo="Bem-vindo de volta">Acesse sua conta</CabecalhoCartao>
+        <CabecalhoCartao icone="ti-login-2" rotulo="Já tenho conta">Entrar</CabecalhoCartao>
       </div>
 
       {erro && (
@@ -263,10 +275,17 @@ export default function Login() {
         </div>
       )}
 
-      {/* Com a digital já usada no aparelho, ela vem primeiro e em destaque; sem
-          isso, Google e digital dividem a linha no celular. */}
-      {temDigital && digitalEmDestaque && botaoDigital(true)}
-      <div style={isMobile && temDigital && !digitalEmDestaque
+      {soDigital ? (
+        <div style={{ paddingTop: 6 }}>
+          {botaoDigital(true)}
+          <button onClick={() => { setErro(''); setOutraConta(true) }} style={botaoClaro}>
+            Entrar com senha ou outra conta
+          </button>
+        </div>
+      ) : <>
+      {/* A digital só aparece no aparelho em que ela já foi usada: para quem
+          nunca entrou aqui, é mais um botão que não funciona. */}
+      <div style={isMobile && mostraDigital
         ? { display:'flex', gap:10 }
         : { display:'flex', flexDirection:'column', gap:12 }}>
         <button onClick={handleGoogle} disabled={carregando} style={{
@@ -276,9 +295,9 @@ export default function Login() {
           display:'flex', alignItems:'center', justifyContent:'center', gap:10,
           transition:'all .15s',
         }}>
-          <GoogleSVG/> {isMobile && temDigital && !digitalEmDestaque ? 'Google' : 'Entrar com Google'}
+          <GoogleSVG/> {isMobile && mostraDigital ? 'Google' : 'Entrar com Google'}
         </button>
-        {temDigital && !digitalEmDestaque && botaoDigital(false)}
+        {mostraDigital && botaoDigital(false)}
       </div>
 
       <div style={{ display:'flex', alignItems:'center', gap:12,
@@ -317,12 +336,14 @@ export default function Login() {
         {carregando ? 'Entrando...' : 'Entrar'}
       </button>
 
-      <div style={{ textAlign:'center' }}>
-        <span style={{ fontSize:14, color:TINTA2 }}>Ainda não possui uma conta? </span>
-        <button onClick={() => navigate('/cadastro')} style={{
-          border:'none', background:'transparent', color:TINTA, padding:0, textDecoration:'underline',
-          fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:'inherit',
-        }}>Faça o cadastro!</button>
+      </>}
+
+      <div style={{ borderTop:`1px solid ${BORDA_CLARA}`, marginTop: soDigital ? 18 : 0,
+        paddingTop: isMobile ? (baixa ? 8 : 12) : 16, textAlign:'center',
+        ...(celBaixo ? { display:'flex', alignItems:'center', gap:10 } : {}) }}>
+        <div style={{ fontSize:14, color:TINTA2, marginBottom: celBaixo ? 0 : 8 }}>Ainda não tem conta?</div>
+        <button onClick={() => navigate('/cadastro')} style={{ ...botaoClaro, padding: isMobile ? '11px' : '13px',
+          borderColor:TINTA, fontWeight:700 }}>Criar conta grátis</button>
       </div>
 
       <div style={{ textAlign:'center', marginTop: isMobile ? (baixa ? 8 : 12) : 20 }}>

@@ -6,6 +6,7 @@ import { ToastProvider } from './components/Toast'
 import Sidebar, { SIDEBAR_W } from './components/Sidebar'
 import Login          from './pages/Login'
 import Cadastro       from './pages/Cadastro'
+import Comecar        from './pages/Comecar'
 import Dashboard      from './pages/Dashboard'
 import QuickLaunch    from './pages/QuickLaunch'
 import Bussola        from './pages/Bussola'
@@ -38,7 +39,7 @@ import { jaViu } from './utils/vistoNaConta'
 import { guardarCodigoRecebido, registrarIndicacaoPendente } from './utils/indicacao'
 import AvisoInatividade from './components/AvisoInatividade'
 import { digitalCadastradaAqui } from './utils/digital'
-import { pulaApresentacao } from './utils/acessoRapido'
+import { pulaApresentacao, telaDeEntrada } from './utils/acessoRapido'
 import { ehHostDoApp } from './utils/site'
 import IndicadorGravacao from './components/IndicadorGravacao'
 import { SincronizarLembrete } from './components/LembreteDiario'
@@ -130,8 +131,9 @@ function HomeRoute() {
   // A apresentação pronta no HTML fica à vista enquanto a sessão carrega.
   if (carregando) return temApresentacaoEstatica() ? null : <LoadingSpinner />
   // No app.compass-one.com.br a apresentação não existe: sem login, é o login
-  // (11/11/2026). No celular, quem já usa o app quer entrar.
-  if (!user) return ehHostDoApp() || (isMobile && pulaApresentacao()) ? <Navigate to="/login" replace /> : <Apresentacao />
+  // (11/11/2026). No celular, quem já usa o app quer entrar. Aparelho novo
+  // passa antes por "Criar conta" ou "Já tenho conta" (telaDeEntrada).
+  if (!user) return ehHostDoApp() || (isMobile && pulaApresentacao()) ? <Navigate to={telaDeEntrada()} replace /> : <Apresentacao />
   if (!onboardingCompleto) return <Navigate to={inicioDoNovo} replace />
   if (!isMobile) return <Navigate to="/dashboard" replace />
   return <AppShell><Bussola /></AppShell>
@@ -161,7 +163,7 @@ function SoNoComputador({ children, senao }: { children: ReactNode; senao: strin
 function RotaPrimeiroAcesso() {
   const { user, carregando, onboardingCompleto } = useApp()
   if (carregando) return <LoadingSpinner />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to={telaDeEntrada()} replace />
   if (onboardingCompleto) return <Navigate to="/" replace />
   return <PrimeiroAcesso />
 }
@@ -171,7 +173,7 @@ function Protegido({ children }: { children: ReactNode }) {
   const location = useLocation()
   const inicioDoNovo = useInicioDoNovo()
   if (carregando) return <LoadingSpinner />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to={telaDeEntrada()} replace />
   // Conta nova começa pelo primeiro acesso (17/10/2026). Quem escolheu
   // configurar sozinho, ou já tinha cadastrado uma conta, fica em
   // Configurações até ter conta e categoria ativa (PrimeirosPassos).
@@ -190,6 +192,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login"           element={<Login />} />
+          <Route path="/comecar"         element={<Comecar />} />
           <Route path="/cadastro"        element={<Cadastro />} />
           <Route path="/redefinir-senha" element={<RedefinirSenha />} />
           <Route path="/termos"          element={<TermosDeUso />} />
