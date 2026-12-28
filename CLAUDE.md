@@ -3273,7 +3273,10 @@ exemplo), como começar, grátis, dúvidas. Nada de voo, mapa, lista de dores ou
 promessa. Letra do app. O voo (`LandingPageV2`) fica arquivado em `/v2` e o
 mapa em `/v1`, com `noindex`. Revê o parágrafo "A apresentação do voo é a
 página oficial" abaixo.
-No mesmo dia, a página `/educador` (`FaleComEducador.tsx`) ganhou o mesmo
+**`/apresentacao` mostra a MESMA página sem nunca ir para o app** (28/12/2026,
+Guilherme: "quem tem conta não precisa ver a página, mas eu que estou
+desenvolvendo quero ver"). A "/" segue levando ao app quem já entrou.
+No mesmo dia da apresentação, a página `/educador` (`FaleComEducador.tsx`) ganhou o mesmo
 estilo: o que é, o que inclui, quanto custa e como contratar. O e-book diz
 "Em breve" até ficar pronto (R$ 97,00).
 

@@ -198,6 +198,8 @@ export default function App() {
           <Route path="/termos"          element={<TermosDeUso />} />
           <Route path="/privacidade"     element={<PoliticaPrivacidade />} />
           <Route path="/educador"        element={<FaleComEducador />} />
+          {/* A mesma página da "/", para quem tem conta também poder vê-la (28/12/2026). */}
+          <Route path="/apresentacao"    element={<Apresentacao />} />
           <Route path="/v1"              element={<Suspense fallback={null}><LandingPage /></Suspense>} />
           <Route path="/v2"              element={<Suspense fallback={null}><LandingPageV2 /></Suspense>} />
           <Route path="/"                element={<HomeRoute />} />
