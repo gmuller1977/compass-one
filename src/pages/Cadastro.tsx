@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { aceiteDeOfertas, guardarEscolhaPendente } from '../utils/ofertasEmail'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
 import { supabase } from '../lib/supabase'
 import { urlDoApp } from '../utils/site'
 import { codigoRecebido } from '../utils/indicacao'
@@ -47,12 +48,12 @@ const GoogleSVG = () => (
 export default function Cadastro() {
   const navigate      = useNavigate()
   const isMobile      = useIsMobile()
+  const { user, carregando: carregandoApp, sairDaConta } = useApp()
   const [nome,        setNome]        = useState('')
   // O e-mail do convite da conta compartilhada chega pronto (?email=).
   const [params] = useSearchParams()
   const [email,       setEmail]       = useState(() => params.get('email') ?? '')
   const [senha,       setSenha]       = useState('')
-  const [confirmar,   setConfirmar]   = useState('')
   const [carregando,  setCarregando]  = useState(false)
   const [erro,        setErro]        = useState('')
   const [confirmacaoEnviada, setConfirmacaoEnviada] = useState(false)
@@ -62,7 +63,6 @@ export default function Cadastro() {
 
   // Validação em tempo real
   const erroEmail    = email.length > 3 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'E-mail inválido' : ''
-  const erroConfirmar = confirmar.length > 0 && confirmar !== senha ? 'As senhas não coincidem' : ''
   const forca = forcaSenha(senha)
 
   async function handleSubmit() {
@@ -71,7 +71,6 @@ export default function Cadastro() {
     if (!email)             { setErro('Digite seu e-mail'); return }
     if (erroEmail)          { setErro('E-mail inválido'); return }
     if (senha.length < 8)   { setErro('A senha deve ter pelo menos 8 caracteres'); return }
-    if (senha !== confirmar) { setErro('As senhas não coincidem'); return }
 
     setCarregando(true)
     try {
@@ -88,6 +87,9 @@ export default function Cadastro() {
       // confirmada e com sessão, e nenhum e-mail é enviado: dizer
       // "verifique seu e-mail" seria esperar por algo que não vem.
       if (data.session) { navigate('/'); return }
+      // E-mail que já tem conta: o Supabase não diz (para não revelar quem é
+      // cliente), devolve um usuário sem identidade e não manda e-mail nenhum.
+      if (data.user && data.user.identities?.length === 0) throw new Error('User already registered')
       setConfirmacaoEnviada(true)
     } catch (e: unknown) {
       let msg = 'Erro desconhecido'
@@ -115,7 +117,7 @@ export default function Cadastro() {
     guardarEscolhaPendente(ofertas)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: urlDoApp('/') },
+      options: { redirectTo: urlDoApp('/'), queryParams: { prompt: 'select_account' } },
     })
     if (error) setErro(traduzirErro(error.message))
     setCarregando(false)
@@ -129,22 +131,38 @@ export default function Cadastro() {
     setCarregando(false)
   }
 
-  // O cadastro tem texto próprio (19/11/2026, Guilherme): parabeniza a decisão,
-  // em vez da frase do login. Sem analogia de voo desde 24/12/2026 (pedido dele).
+  // O cadastro tem texto próprio (19/11/2026, Guilherme): parabeniza a
+  // decisão. As frases de voo saíram em 28/12/2026: tela simples, sem analogia.
   const FRASE = 'Parabéns pela decisão. O\u00a0seu futuro está nas suas\u00a0mãos.'
-  const APOIO = 'Você deu o primeiro passo para organizar o seu mês. O Compass One mostra os números, e quem decide é você.'
-  const ROTULO = 'Primeiro passo'
+  const APOIO = 'É grátis, sem anúncios e sem pedir a senha do banco.'
+
+  // Logado, criar outra conta exige sair antes: senão a sessão antiga continua
+  // e o "entrar" do fim cairia nela.
+  if (user && !carregandoApp && !carregando && !confirmacaoEnviada) {
+    return (
+      <TelaEntrada frase={FRASE} apoio={APOIO}>
+        <div style={{ padding: isMobile ? '22px 20px 20px' : '36px 40px', fontFamily: FONTE_SITE }}>
+          <CabecalhoCartao icone="ti-user-check" rotulo="Você já entrou">Criar outra conta?</CabecalhoCartao>
+          <div style={{ fontSize:15, color:TINTA2, lineHeight:1.55, marginBottom:18, wordBreak:'break-word' }}>
+            Este aparelho está na conta <b style={{ color:TINTA }}>{user.email}</b>. Para criar outra, saia dela primeiro.
+          </div>
+          <button onClick={() => navigate('/')} style={{ ...botaoPrincipal(), marginBottom:12 }}>Abrir a minha conta</button>
+          <button onClick={() => void sairDaConta()} style={botaoClaro}>Sair e criar outra conta</button>
+        </div>
+      </TelaEntrada>
+    )
+  }
 
   // Tela de confirmação enviada
   if (confirmacaoEnviada) {
     return (
-      <TelaEntrada frase={'Cadastro feito. Falta só confirmar o seu e\u2060-\u2060mail.'} apoio="Abra o e-mail que enviamos e toque no link. Depois é só entrar e começar a usar." rotulo="Último passo" icone="ti-mail">
+      <TelaEntrada frase="Falta só confirmar o seu e-mail." apoio="Abra o e-mail que enviamos e toque no link. Depois é só entrar." rotulo="Último passo" icone="ti-mail-check">
         <div style={{ padding: isMobile ? '22px 20px 20px' : '36px 40px', fontFamily: FONTE_SITE }}>
-          <CabecalhoCartao icone="ti-mail-check" rotulo="Quase lá">Verifique seu e-mail</CabecalhoCartao>
+          <CabecalhoCartao icone="ti-mail-check" rotulo="Quase lá">Abra o seu e-mail</CabecalhoCartao>
           <div style={{ fontSize:15, color:TINTA2, lineHeight:1.6 }}>Enviamos um link de confirmação para</div>
           <div style={{ fontSize:16, fontWeight:700, color:TINTA, marginBottom:14, wordBreak:'break-all' }}>{email}</div>
           <div style={{ fontSize:14, color:TINTA2, marginBottom:14, lineHeight:1.55 }}>
-            Clique no link do e-mail para ativar sua conta e começar a usar o Compass One.
+            Toque no link que está no e-mail para ativar a sua conta.
           </div>
           <div style={{ fontSize:13, color:TINTA2, marginBottom:20, lineHeight:1.5,
             padding:'10px 14px', background:'#f3f8fe', borderRadius:12, border:`1px solid ${BORDA_CLARA}` }}>
@@ -156,17 +174,17 @@ export default function Cadastro() {
           {reenvio && (
             <div role="status" style={{ fontSize:13, marginBottom:12, color: reenvio.ok ? '#15803d' : '#b91c1c' }}>{reenvio.texto}</div>
           )}
-          <button onClick={() => navigate('/login')} style={botaoPrincipal()}>Voltar ao login</button>
+          <button onClick={() => navigate('/login')} style={botaoPrincipal()}>Já confirmei, quero entrar</button>
         </div>
       </TelaEntrada>
     )
   }
 
   return (
-    <TelaEntrada frase={FRASE} apoio={APOIO} rotulo={ROTULO} icone="ti-compass">
+    <TelaEntrada frase={FRASE} apoio={APOIO}>
     <div style={{ padding: isMobile ? '20px 20px 18px' : '32px 40px', fontFamily: FONTE_SITE }}>
       <div style={{ marginBottom: 8 }}>
-        <CabecalhoCartao icone="ti-user-plus" rotulo="Grátis · sem anúncios">Crie sua conta</CabecalhoCartao>
+        <CabecalhoCartao icone="ti-user-plus" rotulo="Grátis · sem anúncios">Criar minha conta</CabecalhoCartao>
       </div>
 
       {erro && (
@@ -179,7 +197,7 @@ export default function Cadastro() {
       )}
 
       <button onClick={handleGoogle} disabled={carregando} style={botaoClaro}>
-        <GoogleSVG/> Cadastrar com Google
+        <GoogleSVG/> Criar com a conta do Google
       </button>
 
       <Separador margem="16px 0">ou com e-mail</Separador>
@@ -191,7 +209,8 @@ export default function Cadastro() {
         valor={email} onChange={setEmail} icone="ti-mail" erroMsg={erroEmail} />
 
       <CampoEntrada label="Senha" tipo="password" placeholder="Mínimo 8 caracteres" autoComplete="new-password"
-        valor={senha} onChange={setSenha} icone="ti-lock" />
+        valor={senha} onChange={setSenha} icone="ti-lock"
+        onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }} />
 
       {senha.length > 0 && forca.nivel >= 0 && (
         <div style={{ marginTop:-6, marginBottom:14 }}>
@@ -208,11 +227,6 @@ export default function Cadastro() {
         </div>
       )}
 
-      <CampoEntrada label="Confirmar senha" tipo="password" placeholder="Repita a senha" autoComplete="new-password"
-        valor={confirmar} onChange={setConfirmar} icone="ti-lock-check"
-        erroMsg={erroConfirmar}
-        onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }} />
-
       <label style={{ display:'flex', gap:10, alignItems:'flex-start', margin:'2px 0 16px', fontSize:14, color:TINTA2, lineHeight:1.45, cursor:'pointer' }}>
         <input type="checkbox" checked={ofertas} onChange={e => setOfertas(e.target.checked)}
           style={{ width:18, height:18, marginTop:1, flexShrink:0, accentColor:TINTA }} />
@@ -223,9 +237,9 @@ export default function Cadastro() {
         {carregando ? 'Criando conta...' : 'Criar minha conta'}
       </button>
 
-      <div style={{ textAlign:'center' }}>
-        <span style={{ fontSize:14, color:TINTA2 }}>Já tem conta? </span>
-        <button onClick={() => navigate('/login')} style={{ ...linkEntrada, fontSize:14 }}>Entrar</button>
+      <div style={{ borderTop:`1px solid ${BORDA_CLARA}`, paddingTop:14, textAlign:'center' }}>
+        <div style={{ fontSize:14, color:TINTA2, marginBottom:8 }}>Já tem conta?</div>
+        <button onClick={() => navigate('/login')} style={{ ...botaoClaro, borderColor:TINTA, fontWeight:700 }}>Entrar</button>
       </div>
 
       <div style={{ textAlign:'center', marginTop:14 }}>

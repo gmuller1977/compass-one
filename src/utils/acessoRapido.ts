@@ -10,6 +10,18 @@ export function marcarQueEntrouAqui() {
   try { localStorage.setItem(CHAVE, '1') } catch { /* sem armazenamento, segue com a apresentação */ }
 }
 
+export function jaEntrouAqui(): boolean {
+  try { return localStorage.getItem(CHAVE) === '1' } catch { return false }
+}
+
+/**
+ * Para onde vai quem abre o app sem estar logado (28/12/2026, pedido do
+ * Guilherme: a tia dele caiu no login sem ter conta e não soube o que fazer).
+ * Aparelho em que ninguém entrou ainda: a tela com as duas escolhas, "Criar
+ * conta grátis" e "Já tenho conta". Nos outros, direto o login.
+ */
+export const telaDeEntrada = (jaEntrou = jaEntrouAqui()) => (jaEntrou ? '/login' : '/comecar')
+
 export function abertoComoApp(): boolean {
   try {
     return window.matchMedia?.('(display-mode: standalone)').matches
@@ -18,8 +30,7 @@ export function abertoComoApp(): boolean {
 }
 
 export function pulaApresentacao(): boolean {
-  if (abertoComoApp()) return true
-  try { return localStorage.getItem(CHAVE) === '1' } catch { return false }
+  return abertoComoApp() || jaEntrouAqui()
 }
 
 // "Adicionar à tela inicial". O Android avisa uma vez, cedo, que o app pode

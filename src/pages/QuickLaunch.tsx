@@ -16,6 +16,7 @@ import { CalendarioMes } from '../components/CalendarioMes'
 import { lancarNaFatura, comFechamentoDoMes, lancarNoExtrato, dataDoLancamento, dividirParcelas } from '../utils/lancamentoRapido'
 import { bancosDoDebito, cartoesDoCredito, gastoDeHoje, type MesRef } from '../utils/lancarPorMes'
 import LancarPorVoz, { type VozEntendida } from '../components/quickLaunch/LancarPorVoz'
+import AjudaDaVoz from '../components/quickLaunch/AjudaDaVoz'
 import { reconhecimentoDeVoz } from '../utils/voz'
 import { useEscuta } from '../components/quickLaunch/useEscuta'
 import { lerResposta, perguntaDeConfirmar, perguntaDoPasso, type PassoDaConversa } from '../utils/conversaLancamento'
@@ -100,6 +101,7 @@ export default function QuickLaunch() {
   // passos de sempre e a pessoa confirma no "Registrar". `ditado` é o que ela
   // falou, enquanto a folha aberta veio da voz.
   const [vozAberta, setVozAberta] = useState(false)
+  const [ajudaVoz, setAjudaVoz] = useState(false)
   const [ditado, setDitado] = useState<VozEntendida | null>(null)
   const jaLancadas = useMemo(() => vozAberta ? descricoesJaLancadas(extratoData, faturaData) : [], [vozAberta, extratoData, faturaData])
 
@@ -547,20 +549,19 @@ export default function QuickLaunch() {
 
       {/* Grid */}
       <div style={{ flex: 1, padding: '16px 16px 6px', overflowY: 'auto' }}>
-        <button type="button" onClick={() => setVozAberta(true)} style={{
-          display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', marginBottom: 20,
-          background: '#fff', border: `1px solid ${BORDA_CLARA}`, borderRadius: 18, boxSizing: 'border-box',
-          cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-        }}>
-          <span aria-hidden style={{ width: 46, height: 46, borderRadius: 14, background: NOITE, flexShrink: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <i className="ti ti-microphone" style={{ color: AMBAR, fontSize: 25 }} />
-          </span>
-          <span style={{ minWidth: 0 }}>
-            <span style={{ display: 'block', fontFamily: FONTE_TITULO, fontSize: 20, fontWeight: 700, lineHeight: 1.15, color: TINTA }}>Lançar por voz</span>
-            <span style={{ display: 'block', fontSize: 14, color: COR.textoSuave, marginTop: 2 }}>Lance um gasto ou consulte o disponível</span>
-          </span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+          <button type="button" onClick={() => setVozAberta(true)} style={{
+            flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 14px',
+            background: '#fff', border: `1px solid ${BORDA_CLARA}`, borderRadius: 22, boxSizing: 'border-box',
+            cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, color: TINTA,
+          }}>
+            <i aria-hidden className="ti ti-microphone" style={{ fontSize: 21 }} />Lançar por voz
+          </button>
+          <button type="button" onClick={() => setAjudaVoz(true)} aria-label="O que falar para lançar por voz" style={{
+            width: 44, height: 44, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,.6)', background: 'rgba(255,255,255,.14)',
+            color: '#fff', fontSize: 18, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0,
+          }}>?</button>
+        </div>
         <div style={{
           marginBottom: 12, marginTop: 2,
           display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10,
@@ -835,10 +836,17 @@ export default function QuickLaunch() {
       {vozAberta && (
         <LancarPorVoz categorias={categorias} contas={contas} jaLancadas={jaLancadas}
           onFechar={() => setVozAberta(false)} onEntendido={preencherDaVoz}
+          onAjuda={() => { setVozAberta(false); setAjudaVoz(true) }}
           onContaFixa={() => {
             setVozAberta(false)
             document.getElementById('contas-da-semana')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }} />
+      )}
+
+      {ajudaVoz && (
+        <AjudaDaVoz categoria={catsGrid.find(c => c.tipo === 'saida' && !c.fixa && !c.descricao)?.nome}
+          cartao={cartoesHoje[0] && nomeDaConta(cartoesHoje[0].cartao, contas)}
+          onFechar={() => setAjudaVoz(false)} onFalar={() => { setAjudaVoz(false); setVozAberta(true) }} />
       )}
 
       {/* Feedback toast */}

@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { LogoCompass, NomeCompass } from '../components/LogoCompass'
 import { tirarApresentacaoEstatica } from '../utils/apresentacaoEstatica'
 import { PERGUNTAS_FREQUENTES } from '../utils/perguntasFrequentes'
@@ -123,6 +123,8 @@ const TELAS = [
 const INCLUSO = ['Todas as funções liberadas', 'Sem anúncios', 'Sem pedir cartão de crédito', 'Sem pedir a senha do seu banco', 'No celular e no computador', 'Pode ser usado com a família']
 
 export default function Apresentacao() {
+  // Em /apresentacao a logo fica na própria página: a "/" leva ao app quem tem conta.
+  const inicio = useLocation().pathname === '/apresentacao' ? '/apresentacao' : '/'
   const cadastro = hrefDoApp('/cadastro', codigoRecebido())
   const login = hrefDoApp('/login', codigoRecebido())
 
@@ -136,7 +138,7 @@ export default function Apresentacao() {
       <header className="ap-topo">
         <div className="ap-in">
           <nav className="ap-nav" aria-label="Principal">
-            <Link to="/" className="ap-marca" aria-label="Compass One, página inicial"><LogoCompass size={34} /><NomeCompass /></Link>
+            <Link to={inicio} className="ap-marca" aria-label="Compass One, página inicial"><LogoCompass size={34} /><NomeCompass /></Link>
             <a href={login} className="ap-entrar">Entrar</a>
           </nav>
           <div className="ap-hero">

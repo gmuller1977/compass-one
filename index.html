@@ -77,6 +77,8 @@
       // apresentação direta desde 24/12/2026; /v1 (mapa) e /v2 (voo) são as
       // antigas, arquivadas. /educador é o
       // "Fale com o Educador" (18/11/2026): e-book, grupo e sessão.
+      // /apresentacao é a mesma página da "/", sem nunca ir para o app., para
+      // o Guilherme vê-la mesmo com sessão aberta (28/12/2026).
       // Quem abre outra tela no www, ou já tem sessão, já entrou neste celular
       // ou abre pelo ícone instalado, vai para o app. no mesmo caminho.
       // Exceção: lançamento feito sem internet ainda não gravado (está no
@@ -103,7 +105,7 @@
         } catch (e) { /* sem armazenamento: fica a apresentação */ }
         if (sessao || jaUsa) esconder = true
         if (site && !pendente) {
-          var fica = p === '/termos' || p === '/privacidade' || /^\/(i|ajuda|aulas|v1|v2|educador)(\/|$)/.test(p) || (p === '/' && !sessao && !jaUsa)
+          var fica = p === '/termos' || p === '/privacidade' || /^\/(i|ajuda|aulas|v1|v2|educador|apresentacao)(\/|$)/.test(p) || (p === '/' && !sessao && !jaUsa)
           if (!fica) {
             document.documentElement.classList.add('sem-apresentacao')
             location.replace('https://app.compass-one.com.br' + p + location.search + location.hash)

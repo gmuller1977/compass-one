@@ -1,7 +1,8 @@
 // prova149 (24/12/2026): lançar por voz no Lançar do celular. A frase vira
 // valor, categoria, conta, dia e parcelas; na dúvida, não escolhe.
 import { interpretarLancamento, descricoesJaLancadas } from '../src/utils/interpretarLancamento'
-import { lerResposta, perguntaDeConfirmar, perguntaDoPasso, type PassoDaConversa } from '../src/utils/conversaLancamento'
+import { comandosDaVoz, PALAVRAS_DE_COMECO, PALAVRAS_DE_SIM } from '../src/utils/comandosDaVoz'
+import { juntarCategoria, lerResposta, perguntaDeConfirmar, perguntaDoPasso, type PassoDaConversa } from '../src/utils/conversaLancamento'
 import { calar, falar, fraseDoDisponivel, valorFalado } from '../src/utils/respostaFalada'
 let ok = 0, falha = 0
 const t = (n: string, a: unknown, b: unknown) => {
@@ -113,6 +114,31 @@ t('confirmação lê tudo', [
   perguntaDeConfirmar({ valor: 300, categoria: 'Roupa', conta: 'XP', cartao: true, parcelas: 3, quando: 'ontem' }),
   perguntaDeConfirmar({ valor: 20, categoria: 'Lazer', conta: 'Sicredi', cartao: false, parcelas: 1, quando: '2026-12-05' })],
   ['50 reais em Supermercado, no cartão XP. Posso lançar?', '300 reais em Roupa, no cartão XP, em 3 vezes, ontem. Posso lançar?', '20 reais em Lazer, Sicredi, dia 5. Posso lançar?'])
+// A ajuda (27/12/2026, pedido do Guilherme): tudo o que ela ensina funciona.
+for (const p of [...PALAVRAS_DE_COMECO, 'recebi']) {
+  const r = f(`${p} 50 reais`)
+  t(`começo "${p}"`, [r.valor, r.categoriaId, r.descricao], [50, undefined, ''])
+}
+{
+  const nome = cats.find(c => c.tipo === 'saida' && !c.fixa && !c.descricao)!.nome
+  const { passos, deUmaVez, consulta } = comandosDaVoz(nome, CARTAO.nome)
+  const id = cats.find(c => c.nome === nome)!.id
+  const inicio = { frase: passos[0].exemplo, lido: f(passos[0].exemplo) }
+  const junta = (frase: string, de = inicio) => juntarCategoria(de, frase, cats, contas, hist, hoje) as ReturnType<typeof f>
+  const j = junta(passos[1].exemplo)
+  t('ajuda: valor e depois categoria', [j.valor, j.categoriaId], [50, id])
+  t('ajuda: crédito', (lerResposta('modo', passos[2].exemplo, cats, contas, { categoriaId: id, valor: 50 }, hoje) as any).lido?.modo, 'credito')
+  t('ajuda: cartão', (lerResposta('cartao', passos[3].exemplo, cats, contas, { categoriaId: id, valor: 50 }, hoje) as any).lido?.forma, { tipo: 'cartao', contaId: CARTAO.id })
+  t('ajuda: sim', lerResposta('confirmar', passos[4].exemplo, cats, contas, { categoriaId: id, valor: 50, contaId: CARTAO.id }, hoje).tipo, 'sim')
+  for (const p of PALAVRAS_DE_SIM) t(`ajuda: ${p}`, lerResposta('confirmar', p, cats, contas, { categoriaId: id, valor: 50, contaId: CARTAO.id }, hoje).tipo, 'sim')
+  const u = f(deUmaVez)
+  t('ajuda: tudo de uma vez', [u.valor, u.categoriaId, u.forma], [50, id, { tipo: 'cartao', contaId: CARTAO.id }])
+  t('ajuda: consulta', [f(consulta).consulta, f(consulta).categoriaId], [true, id])
+  t('categoria não entendida guarda o valor', [junta('abacaxi').valor, junta('abacaxi').categoriaId], [50, undefined])
+  t('cancelar na categoria', junta('cancelar'), 'cancelar')
+  const rec = cats.find(c => c.tipo === 'entrada' && !c.fixa)
+  if (rec) t('recebi 50, depois a receita', junta(rec.nome, { frase: 'recebi 50', lido: f('recebi 50') }).categoriaId, rec.id)
+}
 // No Android do Guilherme a resposta não saía (24/12/2026): um speak colado num
 // cancel some calado. A fala espera, e tenta de novo uma vez se não começar.
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms))

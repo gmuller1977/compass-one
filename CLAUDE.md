@@ -3273,7 +3273,10 @@ exemplo), como começar, grátis, dúvidas. Nada de voo, mapa, lista de dores ou
 promessa. Letra do app. O voo (`LandingPageV2`) fica arquivado em `/v2` e o
 mapa em `/v1`, com `noindex`. Revê o parágrafo "A apresentação do voo é a
 página oficial" abaixo.
-No mesmo dia, a página `/educador` (`FaleComEducador.tsx`) ganhou o mesmo
+**`/apresentacao` mostra a MESMA página sem nunca ir para o app** (28/12/2026,
+Guilherme: "quem tem conta não precisa ver a página, mas eu que estou
+desenvolvendo quero ver"). A "/" segue levando ao app quem já entrou.
+No mesmo dia da apresentação, a página `/educador` (`FaleComEducador.tsx`) ganhou o mesmo
 estilo: o que é, o que inclui, quanto custa e como contratar. O e-book diz
 "Em breve" até ficar pronto (R$ 97,00).
 
@@ -3759,6 +3762,14 @@ falado grava como o "Registrar"; "não, foi 60" corrige, "cancelar" fecha.
 Depois de três respostas sem entender, espera o toque; tocar na tela encerra a
 escuta. Revê o "só na pergunta, nunca ao lançar" e o "só o Registrar grava".
 `conversaLancamento.ts`, `useEscuta.ts`; `prova149` (89).
+**Ajuda dos comandos de voz** (27/12/2026, pedido do Guilherme). No Lançar, o
+botão "Lançar por voz" ficou baixo (44px), na largura toda até o "?" ao lado, sem a frase embaixo; o "?"
+abre "O que falar": valor, categoria, forma, banco ou cartão, confirmar, as
+palavras que valem e um exemplo com a categoria e o cartão da pessoa
+(`comandosDaVoz.ts`; a `prova149` confere que a voz entende cada uma: palavra
+nova na ajuda entra lá). Para a ordem funcionar, "lançar 50" sem categoria agora
+pergunta "Em qual categoria?" em voz alta e ouve (`juntarCategoria`); antes só
+o toque na lista servia.
 **No máximo 9 atalhos no Lançar do celular** (27/10/2026, pedido do
 Guilherme): a grade 3 × 3 cabe na tela. Com 9, o "adicionar" some; no
 Editar, "N de 9 atalhos" e as outras ficam travadas até desmarcar uma.
@@ -4504,6 +4515,20 @@ direto ao login, sem a página de apresentação; quem chega pela primeira vez
 (link de indicação) ainda a vê. A Bússola convida a pôr o app na tela inicial
 (`ConviteInstalar`: botão no Android, caminho no iPhone, "Agora não").
 Regras em [`acessoRapido.ts`](src/utils/acessoRapido.ts).
+
+**A primeira tela sem login são duas escolhas** (28/12/2026, relatado pelo
+Guilherme: a tia dele recebeu o link, caiu no login e não soube o que fazer).
+Aparelho em que ninguém entrou ainda abre `/comecar`: "Criar conta grátis" ou
+"Já tenho conta"; quem já entrou vai ao login (`telaDeEntrada` em
+`acessoRapido.ts`). O cadastro perdeu o "Confirmar senha" (o olho mostra a
+senha) e as frases de voo; e-mail que já tem conta agora avisa (o Supabase não
+dá erro: devolve usuário sem `identities`). No login, "Criar conta grátis" é
+botão. Quem usa a digital vê só ela e **"Entrar com senha ou outra conta"**: o
+mesmo botão da tela travada, que abre o e-mail e senha sem pedir a digital de
+novo (`pedirOutraConta`) e deixa o aparelho perguntar de qual conta é a chave.
+A digital não aparece em aparelho onde nunca foi usada. O Google sempre
+pergunta a conta (`select_account`). `/cadastro` logado pede para sair antes.
+`prova151` (3).
 
 **Dois endereços, um Worker** (11/11/2026, pedido do Guilherme: "quando o
 usuário fizer login, entrar no app.compass-one.com.br"). O www é a
