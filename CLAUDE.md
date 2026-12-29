@@ -3388,6 +3388,17 @@ categorias. Débito × crédito foi mostrado e preterido: o plano por forma de
 pagar é só intenção. Grupo só de fixas segue a mesma regra ("A pagar" ou
 "✓ pago", sem a sobra de centavos como "Disponível"). `prova148` (15).
 
+**No Radar, a categoria abre os lançamentos e o lançamento abre a edição**
+(29/12/2026, pedido do Guilherme; prévia aprovada). A lista fica dentro do
+cartão da categoria (uma por vez), do mais recente ao mais antigo. A edição não
+tem formulário próprio: `EditarLancamentoDialog` abre `NovoLancamentoExtrato`
+ou `FaturaCartao` em `soEdicao`, só com o formulário, no mês e na conta do
+lançamento (`ref`, em `construirRealizadoMes`; informativo, nenhuma conta lê).
+Mudar a edição em Lançamentos muda a do Radar. A fixa paga aparece no dia dela,
+não mais no dia 1. Junto, bug: "Excluir" compra parcelada não apagava nenhuma
+parcela no cartão que vence no mês seguinte ao fechamento
+(`excluirSerieDeParcelas`). `prova152` (14).
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do
