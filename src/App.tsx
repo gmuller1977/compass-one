@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType, useParams } from 'react-router-dom'
 import { AppProvider, useApp } from './context/AppContext'
@@ -23,9 +23,7 @@ import TermosDeUso         from './pages/TermosDeUso'
 import FaleComEducador     from './pages/FaleComEducador'
 import PoliticaPrivacidade from './pages/PoliticaPrivacidade'
 import Apresentacao        from './pages/Apresentacao'
-// A apresentação antiga fica arquivada em /v1 (24/11/2026): só baixa quem a abre.
-const LandingPage = lazy(() => import('./pages/LandingPage'))
-const LandingPageV2 = lazy(() => import('./pages/LandingPageV2'))
+// As apresentações antigas (LandingPage, LandingPageV2) ficam só no código (29/12/2026).
 import { temApresentacaoEstatica, tirarApresentacaoEstatica } from './utils/apresentacaoEstatica'
 import Indicar             from './pages/Indicar'
 import ExportarDados      from './pages/ExportarDados'
@@ -217,8 +215,8 @@ export default function App() {
           <Route path="/educador"        element={<FaleComEducador />} />
           {/* A mesma página da "/", para quem tem conta também poder vê-la (28/12/2026). */}
           <Route path="/apresentacao"    element={<Apresentacao />} />
-          <Route path="/v1"              element={<Suspense fallback={null}><LandingPage /></Suspense>} />
-          <Route path="/v2"              element={<Suspense fallback={null}><LandingPageV2 /></Suspense>} />
+          <Route path="/v1"              element={<Navigate to="/apresentacao" replace />} />
+          <Route path="/v2"              element={<Navigate to="/apresentacao" replace />} />
           <Route path="/"                element={<HomeRoute />} />
           <Route path="/lancar"          element={<SoNoCelular senao="/novo-lancamento"><QuickLaunch /></SoNoCelular>} />
           <Route path="/norte"           element={NORTE_ATIVO ? <Protegido><Norte /></Protegido> : <Navigate to="/" replace />} />

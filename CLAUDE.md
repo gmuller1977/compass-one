@@ -3270,8 +3270,9 @@ descuido.
 persuasão"). `Apresentacao.tsx` é a "/" do www e o que o `prerender.tsx`
 escreve: o que o app faz, telas reais (`public/landing/app-*.webp`, conta de
 exemplo), como começar, grátis, dúvidas. Nada de voo, mapa, lista de dores ou
-promessa. Letra do app. O voo (`LandingPageV2`) fica arquivado em `/v2` e o
-mapa em `/v1`, com `noindex`. Revê o parágrafo "A apresentação do voo é a
+promessa. Letra do app. O voo (`LandingPageV2`) e o mapa (`LandingPage`)
+ficam só no código: desde 29/12/2026 `/v2` e `/v1` levam a `/apresentacao`
+(escolha do Guilherme no card). Revê o parágrafo "A apresentação do voo é a
 página oficial" abaixo.
 **`/apresentacao` mostra a MESMA página sem nunca ir para o app** (28/12/2026,
 Guilherme: "quem tem conta não precisa ver a página, mas eu que estou

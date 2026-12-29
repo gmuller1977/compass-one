@@ -17,7 +17,7 @@ import { codigoRecebido } from '../utils/indicacaoLocal'
  * aviação: o ponto de partida é a decolagem, no início turbulência e nuvens,
  * aos poucos ganha altitude, passa os momentos ruins e fica acima das nuvens
  * numa viagem tranquila"). Foi a página oficial na "/" de 24/11 a 24/12/2026;
- * hoje está arquivada em /v2 e a oficial é a Apresentacao.tsx. Rolar é subir: o céu clareia por faixa e o altímetro acompanha.
+ * hoje está só no código e a oficial é a Apresentacao.tsx. Rolar é subir: o céu clareia por faixa e o altímetro acompanha.
  * As telas de exemplo usam números fictícios, nunca dado de alguém.
  */
 
@@ -978,8 +978,7 @@ export default function LandingPageV2() {
 
   // O index.html traz esta página pré-renderizada; o React a substitui.
   useLayoutEffect(() => { tirarApresentacaoEstatica() }, [])
-  // Arquivada em /v2 desde a apresentação direta (Apresentacao.tsx,
-  // 24/12/2026): continua no ar, fora do Google.
+  // Fora do ar desde 29/12/2026: /v2 leva a /apresentacao (Apresentacao.tsx).
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
     if (!meta) return

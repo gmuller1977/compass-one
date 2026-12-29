@@ -610,8 +610,7 @@ export default function LandingPage() {
   const ano = new Date().getFullYear()
   // A versão pré-renderizada sai de cena no mesmo quadro em que esta entra.
   useLayoutEffect(() => { tirarApresentacaoEstatica() }, [])
-  // Arquivada em /v1 desde 24/11/2026, quando a v2 (o voo) virou a "/":
-  // continua no ar, fora do Google.
+  // Fora do ar desde 29/12/2026: /v1 leva a /apresentacao.
   useEffect(() => {
     const existente = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
     const meta = existente ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots' }))
