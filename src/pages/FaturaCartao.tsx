@@ -17,6 +17,8 @@ import FcDesktopLeft from '../components/faturaCartao/FcDesktopLeft'
 import FcDesktopPanel from '../components/faturaCartao/FcDesktopPanel'
 import FcModal from '../components/faturaCartao/FcModal'
 import FcConfirmModal from '../components/faturaCartao/FcConfirmModal'
+import { NOMES_MESES } from '../components/faturaCartao/FcShared'
+import JanelaDeEdicao, { type SoEdicao } from '../components/JanelaDeEdicao'
 import NleNovaCategoria from '../components/novoLancamentoExtrato/NleNovaCategoria'
 import { resolverFixaDoMes, dadosBancariosDoMes } from '../utils/fixasDoMes'
 import { useLarguraMenorQue } from '../utils/larguraTela'
@@ -25,7 +27,7 @@ import { comFechamentoDoMes } from '../utils/lancamentoRapido'
 import { type MomentoDaFatura } from '../utils/pedirValorDaFatura'
 import { faturaLadoALado } from '../utils/conferirFatura'
 import { separarProgramadas } from '../utils/fixaNoCartao'
-import { refazerSerieDeParcelas, emSerie, alternarConferidaDaCompra, desmarcarConferidasDaFatura, voltarConferidas } from '../utils/serieDeParcelas'
+import { excluirSerieDeParcelas, refazerSerieDeParcelas, emSerie, alternarConferidaDaCompra, desmarcarConferidasDaFatura, voltarConferidas } from '../utils/serieDeParcelas'
 import { resumoConferidos } from '../utils/conferirFatura'
 
 function useIsMobile() {
@@ -42,9 +44,11 @@ type Props = {
   setMes: React.Dispatch<React.SetStateAction<number>>
   ano: number
   setAno: React.Dispatch<React.SetStateAction<number>>
+  /** Só a edição de uma compra, numa janela por cima do Radar. */
+  soEdicao?: SoEdicao
 }
 
-export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStatusChange, mes, setMes, ano, setAno }: Props) {
+export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStatusChange, mes, setMes, ano, setAno, soEdicao }: Props) {
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
   useValoresOcultos()
   const hoje    = new Date()
@@ -159,6 +163,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
 
   // Sincroniza totais das faturas como lançamentos previstos no extrato bancário
   useEffect(() => {
+    if (soEdicao) return
     const extrato = { ...extratoRef.current } as Record<string, { lancamentos: Record<number, unknown[]>; saldoBanco: string }>
 
     for (const fatKey of Object.keys(dados)) {
@@ -231,6 +236,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
   // propósito, que não é a fatura em aberto, fica. `faturaAbertaNaTela`.
   const contaPosicionada = useRef<string | null>(null)
   useEffect(() => {
+    if (soEdicao) return // o mês é o da compra aberta
     const conta = contas.find(c => c.id === contaId)
     if (!conta) return
     const anterior = contaPosicionada.current
@@ -633,7 +639,6 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
   function excluirTodasParcelas(id: string, diaOrigem: number) {
     const lancamento = (dados[key]?.lancamentos[diaOrigem] ?? []).find(l => l.id === id)
     const totalParcelas = lancamento?.parcelas ?? 1
-    const currentParcela = lancamento?.parcelaAtual ?? 1
     if (totalParcelas <= 1) {
       updateMes(prev => ({
         ...prev,
@@ -641,31 +646,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
       }))
       return
     }
-    const baseId = id.replace(/-\d+$/, '')
-    setDados(prev => {
-      let result = { ...prev }
-      for (let p = 1; p <= totalParcelas; p++) {
-        let m = mes - (currentParcela - 1) + (p - 1)
-        let a = ano
-        while (m < 0) { m += 12; a-- }
-        while (m > 11) { m -= 12; a++ }
-        const sibKey = mesKey(contaId, a, m)
-        const sibDm = result[sibKey] as DadosMes | undefined
-        if (!sibDm?.lancamentos) continue
-        const targetId = `${baseId}-${p}`
-        const newLancs: Record<number, Lancamento[]> = {}
-        let changed = false
-        for (const [dStr, list] of Object.entries(sibDm.lancamentos)) {
-          const d = parseInt(dStr)
-          const orig = list as Lancamento[]
-          const filtered = orig.filter(l => l.id !== targetId)
-          if (filtered.length !== orig.length) changed = true
-          newLancs[d] = filtered
-        }
-        if (changed) result = { ...result, [sibKey]: { ...sibDm, lancamentos: newLancs } }
-      }
-      return result
-    })
+    if (lancamento) setDados(prev => excluirSerieDeParcelas(prev, { contaId, ano: purchaseAno, mes: purchaseMes, l: lancamento }))
   }
 
   function excluirAtual() {
@@ -702,11 +683,38 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
     }
   }
 
+  // Edição aberta pelo Radar (29/12/2026): já no cartão e na fatura da compra,
+  // só o formulário. Salvar, excluir ou fechar zera a edição e a janela some.
+  const edicaoAberta = useRef(false)
+  useEffect(() => {
+    if (!soEdicao) return
+    const { dia, id } = soEdicao.alvo
+    const l = (mesDadosReal.lancamentos[dia] ?? []).find(x => x.id === id)
+    if (l) editarLancamento(dia, l)
+    else { toast('Esta compra se edita em Lançamentos.', 'info'); soEdicao.onFim() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!soEdicao) return
+    if (editandoId) edicaoAberta.current = true
+    else if (edicaoAberta.current) soEdicao.onFim()
+  }, [editandoId]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Mobile ──────────────────────────────────────────────────────────
-  if (isMobile) {
-    return (
-      <>
-      <FcMobileView
+  const janelas = <>
+      {confirmacao && (
+        <FcConfirmModal
+          mensagem={confirmacao.mensagem}
+          detalhe={confirmacao.detalhe}
+          onConfirmar={() => { confirmacao.onConfirmar(); setConfirmacao(null) }}
+          onCancelar={() => setConfirmacao(null)}
+        />
+      )}
+      <NleNovaCategoria aberto={novaCatAberta} tipo="saida" isDinheiro={false} isCartao categorias={categorias}
+        onFechar={() => setNovaCatAberta(false)}
+        onCriar={c => { setCategorias(prev => [...prev, c]); setFCat(c.nome); setFVariante(''); setNovaCatAberta(false) }} />
+  </>
+  const celular = (
+      <FcMobileView soFormulario={!!soEdicao}
         contasCartao={contasCartao}
         fechamentoDeHoje={contaInfo ? comFechamentoDoMes(contaInfo, dados, anoHoje, mesHoje).diaFechamento ?? undefined : undefined}
         contaId={contaId} setContaId={setContaId}
@@ -749,6 +757,55 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
         lado={lado}
         abrirFatura={abrirFaturaManual}
       />
+  )
+  const painel = (
+    <FcDesktopPanel janela={!!soEdicao}
+      editandoId={editandoId} avisoParcelas={avisoParcelas}
+      editandoFechamento={editandoFechamento} setEditandoFechamento={setEditandoFechamento}
+      editandoVencimento={editandoVencimento} setEditandoVencimento={setEditandoVencimento}
+      fTipo={fTipo} setFTipo={setFTipo}
+      fCat={fCat} setFCat={setFCat}
+      fDesc={fDesc} setFDesc={setFDesc}
+      fVariante={fVariante} setFVariante={setFVariante}
+      fValor={fValor} setFValor={setFValor}
+      fParcelas={fParcelas} setFParcelas={setFParcelas}
+      fDataCompra={fDataCompra} setFDataCompra={setFDataCompra}
+      diaFechamento={diaFechamento} diaVencimento={diaVencimento}
+      diaFechamentoBase={diaFechamentoBase} diaVencimentoBase={diaVencimentoBase}
+      mesDados={mesDados}
+      purchaseMes={purchaseMes} purchaseAno={purchaseAno}
+      diaSel={diaSel} setDiaSel={setDiaSel}
+      mesVenc={mesVenc} anoVenc={anoVenc}
+      categoriasCartao={categoriasCartao}
+      dataCompraRef={dataCompraRef}
+      categoriaSelectRef={categoriaSelectRef}
+      onNovaCategoria={() => setNovaCatAberta(true)}
+      valorInputRef={valorInputRef}
+      parcelasBtnRefs={parcelasBtnRefs}
+      resetarParaNovo={resetarParaNovo}
+      excluirAtual={excluirAtual}
+      lancar={lancar}
+      updateMes={updateMes}
+    />
+  )
+
+  if (soEdicao) {
+    if (!editandoId) return null
+    return (
+      <>
+        <JanelaDeEdicao folha={isMobile} titulo="Editar compra" rotulo={`Cartão ${contaInfo?.apelido || contaInfo?.banco || ''}`}
+          subtitulo={`Fatura de ${NOMES_MESES[mes]}${ano !== anoHoje ? ` ${ano}` : ''}`} onFechar={soEdicao.onFim}>
+          {isMobile ? celular : painel}
+        </JanelaDeEdicao>
+        {janelas}
+      </>
+    )
+  }
+
+  if (isMobile) {
+    return (
+      <>
+      {celular}
       <FcModal folha
         modalFatura={modalFatura} setModalFatura={setModalFatura}
         modalFaturaValor={modalFaturaValor} setModalFaturaValor={setModalFaturaValor}
@@ -759,17 +816,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
         mesVenc={mesVenc} anoVenc={anoVenc}
         motivo={modalFaturaMotivo}
       />
-      {confirmacao && (
-        <FcConfirmModal
-          mensagem={confirmacao.mensagem}
-          detalhe={confirmacao.detalhe}
-          onConfirmar={() => { confirmacao.onConfirmar(); setConfirmacao(null) }}
-          onCancelar={() => setConfirmacao(null)}
-        />
-      )}
-      <NleNovaCategoria aberto={novaCatAberta} tipo="saida" isDinheiro={false} isCartao categorias={categorias}
-        onFechar={() => setNovaCatAberta(false)}
-        onCriar={c => { setCategorias(prev => [...prev, c]); setFCat(c.nome); setFVariante(''); setNovaCatAberta(false) }} />
+      {janelas}
       </>
     )
   }
@@ -804,34 +851,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
           setDiaSel={setDiaSel}
           updateMes={updateMes} alternarConferida={alternarConferida} conferirDoZero={conferirDoZero}
         />
-        <FcDesktopPanel
-          editandoId={editandoId} avisoParcelas={avisoParcelas}
-          editandoFechamento={editandoFechamento} setEditandoFechamento={setEditandoFechamento}
-          editandoVencimento={editandoVencimento} setEditandoVencimento={setEditandoVencimento}
-          fTipo={fTipo} setFTipo={setFTipo}
-          fCat={fCat} setFCat={setFCat}
-          fDesc={fDesc} setFDesc={setFDesc}
-          fVariante={fVariante} setFVariante={setFVariante}
-          fValor={fValor} setFValor={setFValor}
-          fParcelas={fParcelas} setFParcelas={setFParcelas}
-          fDataCompra={fDataCompra} setFDataCompra={setFDataCompra}
-          diaFechamento={diaFechamento} diaVencimento={diaVencimento}
-          diaFechamentoBase={diaFechamentoBase} diaVencimentoBase={diaVencimentoBase}
-          mesDados={mesDados}
-          purchaseMes={purchaseMes} purchaseAno={purchaseAno}
-          diaSel={diaSel} setDiaSel={setDiaSel}
-          mesVenc={mesVenc} anoVenc={anoVenc}
-          categoriasCartao={categoriasCartao}
-          dataCompraRef={dataCompraRef}
-          categoriaSelectRef={categoriaSelectRef}
-          onNovaCategoria={() => setNovaCatAberta(true)}
-          valorInputRef={valorInputRef}
-          parcelasBtnRefs={parcelasBtnRefs}
-          resetarParaNovo={resetarParaNovo}
-          excluirAtual={excluirAtual}
-          lancar={lancar}
-          updateMes={updateMes}
-        />
+        {painel}
       </div>
       <FcModal
         modalFatura={modalFatura} setModalFatura={setModalFatura}
@@ -843,17 +863,7 @@ export default function FaturaCartao({ mobileSelecionado, onCartaoChange, onStat
         mesVenc={mesVenc} anoVenc={anoVenc}
         motivo={modalFaturaMotivo}
       />
-      {confirmacao && (
-        <FcConfirmModal
-          mensagem={confirmacao.mensagem}
-          detalhe={confirmacao.detalhe}
-          onConfirmar={() => { confirmacao.onConfirmar(); setConfirmacao(null) }}
-          onCancelar={() => setConfirmacao(null)}
-        />
-      )}
-      <NleNovaCategoria aberto={novaCatAberta} tipo="saida" isDinheiro={false} isCartao categorias={categorias}
-        onFechar={() => setNovaCatAberta(false)}
-        onCriar={c => { setCategorias(prev => [...prev, c]); setFCat(c.nome); setFVariante(''); setNovaCatAberta(false) }} />
+      {janelas}
     </div>
   )
 }

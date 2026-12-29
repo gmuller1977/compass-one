@@ -40,8 +40,9 @@ import { ehContaDisponivel } from '../utils/saldoConta'
 import { fixaNaoOcorre, marcarNaoOcorre, desfazerNaoOcorre } from '../utils/fixasDoMes'
 import { comValorDigitado } from '../utils/valorDigitadoFixa'
 import { moverFixaDeConta } from '../utils/fixaEmOutraConta'
+import JanelaDeEdicao, { type SoEdicao } from '../components/JanelaDeEdicao'
 
-export default function NovoLancamentoExtrato() {
+export default function NovoLancamentoExtrato({ soEdicao }: { soEdicao?: SoEdicao }) {
   // O olho da Início vale aqui: redesenha quando ele muda (valoresOcultos.ts).
   useValoresOcultos()
   const { toast } = useToast()
@@ -53,12 +54,12 @@ export default function NovoLancamentoExtrato() {
   const anoHoje   = hoje.getFullYear()
   const hojeStr   = dataDeHoje(hoje)
 
-  const [contaId, setContaId] = useState('consolidado')
+  const [contaId, setContaId] = useState(soEdicao?.alvo.contaId ?? 'consolidado')
   const [cartaoNavId,   setCartaoNavId]   = useState<string|undefined>(undefined)
   const [_cartaoAtualId, setCartaoAtualId] = useState<string|undefined>(undefined)
   const [statusFatura, setStatusFatura] = useState<'paga' | 'fechada' | 'aberta' | null>(null)
-  const [mes,     setMes]     = useState(mesHoje)
-  const [ano, setAno]          = useState(anoHoje)
+  const [mes,     setMes]     = useState(soEdicao?.alvo.mes ?? mesHoje)
+  const [ano, setAno]          = useState(soEdicao?.alvo.ano ?? anoHoje)
   const [cartaoMes,         setCartaoMes]         = useState(mesHoje)
   const [cartaoAno,         setCartaoAno]         = useState(anoHoje)
   const [diaSel,  setDiaSel]  = useState<number>(diaHoje)
@@ -72,7 +73,7 @@ export default function NovoLancamentoExtrato() {
   const [fDesc,    setFDesc]    = useState('')
   const [fValor,   setFValor]   = useState('')
   const [fPag,    setFPag]    = useState<FormaPag>('debito')
-  const [tabPrincipal, setTabPrincipal] = useState<'extrato'|'cartao'|'dinheiro'|'consolidado'>('extrato')
+  const [tabPrincipal, setTabPrincipal] = useState<'extrato'|'cartao'|'dinheiro'|'consolidado'>(soEdicao?.alvo.contaId === CARTEIRA_ID ? 'dinheiro' : 'extrato')
   const [fContaDestino,     setFContaDestino]      = useState('')
   const [fBancoConsolidado, setFBancoConsolidado]  = useState('')
   const [diasAbertos, setDiasAbertos] = useState<Set<number>>(() => new Set([diaHoje]))
@@ -151,7 +152,7 @@ export default function NovoLancamentoExtrato() {
   const contaPadraoFixas = (contasExtrato.find(c => c.preferida && ehContaDisponivel(c)) ?? contasExtrato.find(ehContaDisponivel))?.id
   const isDinheiro = tabPrincipal === 'dinheiro'
 
-  const contaIdEfetivo = isDinheiro ? 'dinheiro' : (contasExtrato.find(c => c.id === contaId)?.id ?? contasExtrato[0]?.id ?? '')
+  const contaIdEfetivo = soEdicao ? soEdicao.alvo.contaId : isDinheiro ? 'dinheiro' : (contasExtrato.find(c => c.id === contaId)?.id ?? contasExtrato[0]?.id ?? '')
   // Banco transfere para outro banco ou para o dinheiro; o dinheiro, para um banco.
   const contasDaTransferencia = contas.filter(c => c.tipo === 'corrente' || c.tipo === 'poupanca')
   // Transferência é entre bancos; Saque e Depósito, com a carteira (no
@@ -417,7 +418,7 @@ export default function NovoLancamentoExtrato() {
   const saldoExtNum = isDinheiro ? saldoInformadoDaCarteira(mesDados) : saldoInformado(mesDados)
 
   useEffect(() => {
-    if (tabPrincipal !== 'extrato') return
+    if (soEdicao || tabPrincipal !== 'extrato') return
     const bancos = contas.filter(c => c.tipo==='corrente')
     const preferida = bancos.find(c => c.preferida)
     const inicial = preferida ?? bancos[0]
@@ -447,6 +448,7 @@ export default function NovoLancamentoExtrato() {
   useEffect(() => {
     // Vale no celular também: o "Ver Lançamentos" da conferência de saldos
     // abre a conta com diferença (18/10/2026, pedido do Guilherme).
+    if (soEdicao) return
     const params  = new URLSearchParams(location.search)
     let rawTipo   = params.get('tipo')
     const conta   = params.get('conta')
@@ -1294,7 +1296,193 @@ export default function NovoLancamentoExtrato() {
     setCartaoMes(m); setCartaoAno(a)
   }
 
+  // Edição aberta pelo Radar (29/12/2026, pedido do Guilherme): a mesma tela,
+  // já no mês e na conta do lançamento, mostrando só o formulário dele. Ao
+  // salvar, excluir ou fechar, a edição zera e a janela some.
+  const edicaoAberta = useRef(false)
+  useEffect(() => {
+    if (!soEdicao) return
+    const { dia, id, fixaId } = soEdicao.alvo
+    const l = id ? (mesDados.lancamentos[dia] ?? []).find(x => x.id === id) : undefined
+    const f = fixaId ? fixas.find(x => x.id === fixaId) : undefined
+    if (l) editarLancamento(dia, l)
+    else if (f) editarFixa(dia, f)
+    else { toast('Este lançamento se edita em Lançamentos.', 'info'); soEdicao.onFim() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!soEdicao) return
+    if (editandoId || editandoFixaId) edicaoAberta.current = true
+    else if (edicaoAberta.current) soEdicao.onFim()
+  }, [editandoId, editandoFixaId]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── JSX ────────────────────────────────────────────────────────────
+  const nomeConta = isDinheiro ? 'Dinheiro' : contaInfo?.apelido || contaInfo?.banco || 'Banco'
+  const extrato = (
+    <NleExtrato
+      isMobile={isMobile}
+      soFormulario={!!soEdicao}
+      nomeConta={soEdicao && nomeConta}
+      mobileView={mobileView}
+      isDinheiro={isDinheiro}
+      mes={mes}
+      ano={ano}
+      totalDias={totalDias}
+      eMesAtual={eMesAtual}
+      diaHoje={diaHoje}
+      anoHoje={anoHoje}
+      mesHoje={mesHoje}
+      fixas={fixas}
+      categorias={categorias}
+      mesDados={mesDados}
+      saldosDia={saldosDia}
+      memoria={cascata.memoria}
+      cenarioPrevisao={cenarioPrevisao}
+      setCenarioPrevisao={setCenarioPrevisao}
+      saldoBase={saldoBaseExibido}
+      saldoMes={saldoMes}
+      totalEntradas={totalEntradas}
+      totalSaidas={totalSaidas}
+      contas={contas}
+      diaSel={diaSel}
+      diasAbertos={diasAbertos}
+      highlightDia={highlightDia}
+      editandoId={editandoId}
+      editandoFixaId={editandoFixaId}
+      mobileDiaForm={mobileDiaForm}
+      fTipo={fTipo}
+      fCat={fCat}
+      fSubDesc={fSubDesc}
+      fDesc={fDesc}
+      fValor={fValor}
+      fPag={fPag}
+      formasDaFixa={formasDaFixa}
+      fContaDestino={fContaDestino}
+      setFContaDestino={setFContaDestino}
+      destinosTransf={destinosTransf}
+      categoriasSelect={categoriasSelect}
+      onNovaCategoria={() => setNovaCatAberta(true)}
+      subDescsDisponiveis={subDescsDisponiveis}
+      valorInputRef={valorInputRef}
+      categoriaSelectRef={categoriaSelectRef}
+      hojeRef={hojeRef}
+      toggleDia={toggleDia}
+      resetarParaNovo={resetarParaNovo}
+      setDiaSel={setDiaSel}
+      editarFixa={editarFixa}
+      editarLancamento={editarLancamento}
+      excluir={(dia: number, id: string) => setExcluindo({ dia, id, atual: false })}
+      lancar={lancar}
+      desconsolidarFixa={desconsolidarFixa}
+      consolidarFixa={consolidarFixa}
+      setMobileDiaForm={setMobileDiaForm}
+      setFTipo={setFTipo}
+      setFCat={setFCat}
+      setFSubDesc={setFSubDesc}
+      setFDesc={setFDesc}
+      setFValor={setFValor}
+      setFPag={setFPag}
+      setEditandoId={setEditandoId}
+      setEditandoFixaId={setEditandoFixaId}
+      ehAutomatico={ehAutomatico}
+      alternarNaoOcorre={alternarNaoOcorre}
+    />
+  )
+  const painel = (
+    <NleDesktopPanel
+      isMobile={isMobile}
+      janela={!!soEdicao}
+      destinosTransf={destinosTransf}
+      mes={mes}
+      ano={ano}
+      diaSel={diaSel}
+      totalDias={totalDias}
+      setDiaSel={setDiaSel}
+      editandoId={editandoId}
+      editandoFixaId={editandoFixaId}
+      fixaEhAutomatica={fixaEhAutomatica}
+      fTipo={fTipo}
+      fCat={fCat}
+      fSubDesc={fSubDesc}
+      fDesc={fDesc}
+      fValor={fValor}
+      fPag={fPag}
+      formasDaFixa={formasDaFixa}
+      fContaFixa={fContaFixa}
+      fContaDestino={fContaDestino}
+      isDinheiro={isDinheiro}
+      contaInfo={contaInfo}
+      categoriasSelect={categoriasSelect}
+      onNovaCategoria={() => setNovaCatAberta(true)}
+      subDescsDisponiveis={subDescsDisponiveis}
+      contasExtrato={contasExtrato}
+      contaIdEfetivo={contaIdEfetivo}
+      categorias={categorias}
+      fixas={fixas}
+      mesDados={mesDados}
+      totalSaidas={totalSaidas}
+      categoriaSelectRef={categoriaSelectRef}
+      valorInputRef={valorInputRef}
+      resetarParaNovo={resetarParaNovo}
+      setFTipo={setFTipo}
+      setFPag={setFPag}
+      setFCat={setFCat}
+      setFSubDesc={setFSubDesc}
+      setFContaFixa={setFContaFixa}
+      setFContaDestino={setFContaDestino}
+      setFDesc={setFDesc}
+      setFValor={setFValor}
+      lancar={lancar}
+      excluirAtual={excluirAtual}
+      alternarNaoOcorre={alternarNaoOcorre}
+    />
+  )
+  const confirmarExcluir = (
+    <ModalConfirmacao
+      open={!!excluindo}
+      titulo="Excluir lançamento?"
+      mensagem={lancamentoExcluindo
+        ? `${lancamentoExcluindo.descricao || lancamentoExcluindo.categoria} · ${fmt(lancamentoExcluindo.valor)}`
+        : undefined}
+      detalhe="Ele sai do extrato e do saldo da conta."
+      onConfirmar={confirmarExclusao}
+      onCancelar={() => { setExcluindo(null); if (soEdicao && isMobile) setMobileDiaForm(diaSel) }}
+    />
+  )
+  const novaCategoria = (
+    <NleNovaCategoria
+      aberto={novaCatAberta}
+      tipo={fTipo === 'entrada' ? 'entrada' : 'saida'}
+      isDinheiro={isDinheiro}
+      contaId={isDinheiro ? undefined : contaIdEfetivo}
+      categorias={categorias}
+      onFechar={() => setNovaCatAberta(false)}
+      onCriar={c => {
+        // setCategorias grava sozinho: o AppContext tem um efeito que
+        // persiste a lista inteira. Nao ha segunda chamada de save aqui.
+        setCategorias(prev => [...prev, c])
+        setFCat(c.nome)
+        setFSubDesc('')
+        setNovaCatAberta(false)
+      }}
+    />
+  )
+
+  if (soEdicao) {
+    if (!editandoId && !editandoFixaId) return null
+    return (
+      <>
+        {isMobile ? extrato : (
+          <JanelaDeEdicao titulo="Editar lançamento"
+            rotulo={nomeConta} onFechar={soEdicao.onFim}>
+            {painel}
+          </JanelaDeEdicao>
+        )}
+        {confirmarExcluir}
+        {novaCategoria}
+      </>
+    )
+  }
+
   return (
     // Celular, no Banco, no Cartão e no Dinheiro: a PÁGINA rola, com o topo azul junto,
     // como na Bússola — antes o topo ficava preso e sobrava meia tela de dias.
@@ -1451,135 +1639,16 @@ export default function NovoLancamentoExtrato() {
           />
 
           <div style={{flex:isMobile?'none':1,display:'flex',flexDirection:isMobile?'column':'row',overflow:isMobile?'visible':'hidden', paddingBottom:isMobile?120:0}}>
-            <NleExtrato
-              isMobile={isMobile}
-              mobileView={mobileView}
-              isDinheiro={isDinheiro}
-              mes={mes}
-              ano={ano}
-              totalDias={totalDias}
-              eMesAtual={eMesAtual}
-              diaHoje={diaHoje}
-              anoHoje={anoHoje}
-              mesHoje={mesHoje}
-              fixas={fixas}
-              categorias={categorias}
-              mesDados={mesDados}
-              saldosDia={saldosDia}
-              memoria={cascata.memoria}
-              cenarioPrevisao={cenarioPrevisao}
-              setCenarioPrevisao={setCenarioPrevisao}
-              saldoBase={saldoBaseExibido}
-              saldoMes={saldoMes}
-              totalEntradas={totalEntradas}
-              totalSaidas={totalSaidas}
-              contas={contas}
-              diaSel={diaSel}
-              diasAbertos={diasAbertos}
-              highlightDia={highlightDia}
-              editandoId={editandoId}
-              editandoFixaId={editandoFixaId}
-              mobileDiaForm={mobileDiaForm}
-              fTipo={fTipo}
-              fCat={fCat}
-              fSubDesc={fSubDesc}
-              fDesc={fDesc}
-              fValor={fValor}
-              fPag={fPag}
-              formasDaFixa={formasDaFixa}
-              fContaDestino={fContaDestino}
-              setFContaDestino={setFContaDestino}
-              destinosTransf={destinosTransf}
-              categoriasSelect={categoriasSelect}
-              onNovaCategoria={() => setNovaCatAberta(true)}
-              subDescsDisponiveis={subDescsDisponiveis}
-              valorInputRef={valorInputRef}
-              categoriaSelectRef={categoriaSelectRef}
-              hojeRef={hojeRef}
-              toggleDia={toggleDia}
-              resetarParaNovo={resetarParaNovo}
-              setDiaSel={setDiaSel}
-              editarFixa={editarFixa}
-              editarLancamento={editarLancamento}
-              excluir={(dia: number, id: string) => setExcluindo({ dia, id, atual: false })}
-              lancar={lancar}
-              desconsolidarFixa={desconsolidarFixa}
-              consolidarFixa={consolidarFixa}
-              setMobileDiaForm={setMobileDiaForm}
-              setFTipo={setFTipo}
-              setFCat={setFCat}
-              setFSubDesc={setFSubDesc}
-              setFDesc={setFDesc}
-              setFValor={setFValor}
-              setFPag={setFPag}
-              setEditandoId={setEditandoId}
-              setEditandoFixaId={setEditandoFixaId}
-              ehAutomatico={ehAutomatico}
-              alternarNaoOcorre={alternarNaoOcorre}
-            />
+            {extrato}
 
-            <NleDesktopPanel
-              isMobile={isMobile}
-              destinosTransf={destinosTransf}
-              mes={mes}
-              ano={ano}
-              diaSel={diaSel}
-              totalDias={totalDias}
-              setDiaSel={setDiaSel}
-              editandoId={editandoId}
-              editandoFixaId={editandoFixaId}
-              fixaEhAutomatica={fixaEhAutomatica}
-              fTipo={fTipo}
-              fCat={fCat}
-              fSubDesc={fSubDesc}
-              fDesc={fDesc}
-              fValor={fValor}
-              fPag={fPag}
-              formasDaFixa={formasDaFixa}
-              fContaFixa={fContaFixa}
-              fContaDestino={fContaDestino}
-              isDinheiro={isDinheiro}
-              contaInfo={contaInfo}
-              categoriasSelect={categoriasSelect}
-              onNovaCategoria={() => setNovaCatAberta(true)}
-              subDescsDisponiveis={subDescsDisponiveis}
-              contasExtrato={contasExtrato}
-              contaIdEfetivo={contaIdEfetivo}
-              categorias={categorias}
-              fixas={fixas}
-              mesDados={mesDados}
-              totalSaidas={totalSaidas}
-              categoriaSelectRef={categoriaSelectRef}
-              valorInputRef={valorInputRef}
-              resetarParaNovo={resetarParaNovo}
-              setFTipo={setFTipo}
-              setFPag={setFPag}
-              setFCat={setFCat}
-              setFSubDesc={setFSubDesc}
-              setFContaFixa={setFContaFixa}
-              setFContaDestino={setFContaDestino}
-              setFDesc={setFDesc}
-              setFValor={setFValor}
-              lancar={lancar}
-              excluirAtual={excluirAtual}
-              alternarNaoOcorre={alternarNaoOcorre}
-            />
+            {painel}
           </div>
         </>
       )}
 
       <BottomNav />
 
-      <ModalConfirmacao
-        open={!!excluindo}
-        titulo="Excluir lançamento?"
-        mensagem={lancamentoExcluindo
-          ? `${lancamentoExcluindo.descricao || lancamentoExcluindo.categoria} · ${fmt(lancamentoExcluindo.valor)}`
-          : undefined}
-        detalhe="Ele sai do extrato e do saldo da conta."
-        onConfirmar={confirmarExclusao}
-        onCancelar={() => setExcluindo(null)}
-      />
+      {confirmarExcluir}
 
       {escolherContaFixa && (() => {
         const cat = categorias.find(c => c.id === escolherContaFixa)
@@ -1626,22 +1695,7 @@ export default function NovoLancamentoExtrato() {
         )
       })()}
 
-      <NleNovaCategoria
-        aberto={novaCatAberta}
-        tipo={fTipo === 'entrada' ? 'entrada' : 'saida'}
-        isDinheiro={isDinheiro}
-        contaId={isDinheiro ? undefined : contaIdEfetivo}
-        categorias={categorias}
-        onFechar={() => setNovaCatAberta(false)}
-        onCriar={c => {
-          // setCategorias grava sozinho: o AppContext tem um efeito que
-          // persiste a lista inteira. Nao ha segunda chamada de save aqui.
-          setCategorias(prev => [...prev, c])
-          setFCat(c.nome)
-          setFSubDesc('')
-          setNovaCatAberta(false)
-        }}
-      />
+      {novaCategoria}
 
       <NleModal
         modalSaldo={modalSaldo}

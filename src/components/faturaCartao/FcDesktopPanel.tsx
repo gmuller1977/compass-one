@@ -61,6 +61,9 @@ type Props = {
   valorInputRef: React.RefObject<HTMLInputElement | null>
   parcelasBtnRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>
 
+  /** Dentro de uma janela (edição aberta pelo Radar): sem cabeçalho nem datas da fatura. */
+  janela?: boolean
+
   // Handlers
   resetarParaNovo: (dia: number) => void
   excluirAtual: () => void
@@ -69,6 +72,7 @@ type Props = {
 }
 
 export default function FcDesktopPanel({
+  janela,
   editandoId, avisoParcelas,
   editandoFechamento, setEditandoFechamento,
   editandoVencimento, setEditandoVencimento,
@@ -88,9 +92,9 @@ export default function FcDesktopPanel({
   const [calAberto, setCalAberto] = React.useState(false)
 
   return (
-    <div style={{width:340,flexShrink:0,background:COR.branco,
-      borderLeft:`1px solid ${COR.borda}`,padding:20,overflowY:'auto'}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+    <div style={{width:janela?'100%':340,boxSizing:'border-box',flexShrink:janela?1:0,minHeight:0,background:COR.branco,
+      borderLeft:janela?undefined:`1px solid ${COR.borda}`,padding:20,overflowY:'auto'}}>
+      {!janela && <><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
         <h3 style={{fontSize:14,fontWeight:700,color:COR.texto,margin:0}}>
           {editandoId ? 'Editar lançamento' : 'Novo lançamento'}
         </h3>
@@ -163,6 +167,8 @@ export default function FcDesktopPanel({
           </div>
         )}
       </div>
+
+      </>}
 
       {/* Compra / Estorno */}
       <div style={{display:'flex',background:'#f1f5f9',borderRadius:10,

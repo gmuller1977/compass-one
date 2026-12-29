@@ -15,7 +15,11 @@ export type Lanc = { dia: number; descricao: string; valor: number; sub: string;
   /** Mês (0–11) da fatura em que a compra está, quando não é o mês do Radar:
    *  o cartão que vence antes de fechar põe no Radar de outubro a fatura de
    *  setembro, e a data tem de dizer 23/09, não 23/10. */
-  mesFatura?: number }
+  mesFatura?: number
+  /** Onde o lançamento está gravado, para abrir a edição pelo Radar (29/12/2026). Nenhuma conta lê. */
+  ref?: RefLancamento }
+/** `ano`/`mes` são os da TELA: o mês do extrato ou, no cartão, o do vencimento da fatura. */
+export type RefLancamento = { tela: 'extrato' | 'fatura'; contaId: string; ano: number; mes: number; dia: number; id?: string; fixaId?: string }
 export type CatReal = { total: number; totalBanc: number; totalCart: number; totalDinheiro: number; lancamentos: Lanc[]
   /** Fixa lançada sozinha na fatura e ainda sem a bolinha: fora do total (28/11/2026). */
   programado?: number }

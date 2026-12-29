@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Categoria } from '../../context/AppContext'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useApp, type Categoria, type Conta } from '../../context/AppContext'
+import EditarLancamentoDialog from './EditarLancamentoDialog'
 import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
 import { useForaDoMes } from './foraDoMesContexto'
 import { destaqueDoGrupo } from './radarCores'
 import { tresValoresDoGrupo, tresValoresDaParte, tresValoresDaCategoria, type TresValores, type EstadoSimples } from './radarSimples'
-import type { CatReal } from './AcShared'
+import { fmt, type CatReal, type Lanc, type RefLancamento } from './AcShared'
 
 /**
  * O "Radar 3: painel de instrumentos" (15/12/2026, Guilherme: "me surpreenda,
@@ -14,7 +15,8 @@ import type { CatReal } from './AcShared'
  * frase do Radar 2 (Disponível / Passou do plano / A receber). Tocar abre o
  * grupo em azul com dois mostradores, Fixas e Variáveis (23/12/2026), e tocar
  * num deles abre as categorias dele, cada uma numa RÉGUA (barra do plano com o
- * realizado por cima). Nenhuma conta nova: os números são os de
+ * realizado por cima). Tocar na categoria abre os lançamentos dela, e tocar num
+ * lançamento abre a edição (29/12/2026). Nenhuma conta nova: os números são os de
  * tresValoresDoGrupo / tresValoresDaCategoria (radarSimples.ts).
  */
 
@@ -84,13 +86,19 @@ function IconeAtencao() {
 // Valor em reais (o rótulo vai em cima); "✓ pago" e "não vai ocorrer" já se explicam.
 const ehValor = (v: string) => /R\$/.test(v)
 
-function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; prev: number; real: number }) {
+function Regua({ titulo, tv, prev, real, aberta, aoTocar, children }: {
+  titulo: string; tv: TresValores; prev: number; real: number; aberta: boolean; aoTocar: () => void; children: ReactNode
+}) {
+  const caixa = useRef<HTMLDivElement | null>(null)
+  useEffect(() => { if (aberta) enquadrar(caixa.current) }, [aberta])
   const julgado = prev > 0.005
   const perc = julgado ? real / prev : 0
   const largura = Math.max(0, Math.min(100, perc / MAX * 100))
   const terceiro = tv.valores[2]
   return (
-    <div style={{ background: '#fff', borderRadius: 14, padding: '10px 12px', border: '1px solid #dbe3ef', minWidth: 0 }}>
+    <div ref={caixa} style={{ scrollMarginTop: 12, background: '#fff', borderRadius: 14, border: aberta ? '2px solid #0b2545' : '1px solid #dbe3ef', minWidth: 0, overflow: 'hidden' }}>
+      <button type="button" onClick={aoTocar} aria-expanded={aberta}
+        style={{ all: 'unset', boxSizing: 'border-box', display: 'block', width: '100%', padding: '10px 12px', cursor: 'pointer' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
         {tv.estado === 'passou' && <IconeAtencao />}
         <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, color: '#0b2545', overflowWrap: 'anywhere' }}>{titulo}</span>
@@ -98,6 +106,7 @@ function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; pr
           whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
           {ehValor(terceiro.valor) && <span style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: .3 }}>{terceiro.rotulo}</span>}
           {terceiro.valor}</span>}
+        <i className={`ti ${aberta ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden style={{ fontSize: 17, color: '#475569', flexShrink: 0 }} />
       </div>
       <div style={{ position: 'relative', height: 12, borderRadius: 6, background: '#e2e8f0', marginTop: 8, overflow: 'hidden' }}>
         {julgado && <div style={{ position: 'absolute', inset: 0, width: `${largura}%`, background: COR[tv.estado], borderRadius: 6 }} />}
@@ -109,6 +118,42 @@ function Regua({ titulo, tv, prev, real }: { titulo: string; tv: TresValores; pr
         <span>{tv.valores[1] ? `${tv.valores[1].rotulo} ${tv.valores[1].valor}` : tv.vazio}</span>
         {tv.valores[0] && <span>Planejado {tv.valores[0].valor}</span>}
       </div>
+      </button>
+      {aberta && children}
+    </div>
+  )
+}
+
+/** Os lançamentos da categoria, do mais recente para o mais antigo; tocar abre a edição. */
+function LancamentosDaCategoria({ lancamentos, mes, contas, aoEditar }: {
+  lancamentos: Lanc[]; mes: number; contas: Conta[]; aoEditar: (ref: RefLancamento) => void
+}) {
+  if (lancamentos.length === 0) {
+    return <div style={{ borderTop: '1px solid #dbe3ef', padding: '12px', fontSize: 13, color: '#475569' }}>Sem lançamentos neste mês</div>
+  }
+  const dois = (n: number) => String(n).padStart(2, '0')
+  return (
+    <div style={{ borderTop: '1px solid #dbe3ef', background: '#f8fafc' }}>
+      {lancamentos.slice().reverse().map((l, i) => {
+        const conta = contas.find(c => c.id === l.ref?.contaId)
+        const onde = l.fonte === 'cartao' ? `Cartão ${l.sub}` : l.ref?.contaId === 'dinheiro' ? 'Dinheiro' : conta?.apelido || conta?.banco || 'Banco'
+        const { ref } = l
+        const detalhe = [`${dois(l.dia)}/${dois((l.mesFatura ?? mes) + 1)}`, onde, l.parcela && `${l.parcela.atual} de ${l.parcela.total}`, l.variante]
+          .filter(Boolean).join(' · ')
+        return (
+          <button key={`${ref?.id ?? ref?.fixaId ?? ''}-${i}`} type="button" disabled={!ref} onClick={() => ref && aoEditar(ref)}
+            aria-label={`Editar ${l.descricao}`}
+            style={{ all: 'unset', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 52,
+              padding: '8px 12px', cursor: ref ? 'pointer' : 'default', borderTop: i ? '1px solid #e2e8f0' : undefined }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#0b2545', overflowWrap: 'anywhere' }}>{l.descricao}</span>
+              <span style={{ display: 'block', fontSize: 12.5, color: '#475569', marginTop: 1 }}>{detalhe}</span>
+            </span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#0b2545', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{fmt(l.valor)}</span>
+            {ref && <i className="ti ti-pencil" aria-hidden style={{ fontSize: 17, color: '#1d4ed8', flexShrink: 0 }} />}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -172,6 +217,10 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
   const [aberto, setAberto] = useState<string | null>(null)
   // Fixas ou Variáveis do grupo aberto; ao trocar de grupo, volta a fechar.
   const [parteAberta, setParteAberta] = useState<string | null>(null)
+  // A categoria aberta nos lançamentos (uma por vez) e o lançamento em edição.
+  const [catAberta, setCatAberta] = useState<string | null>(null)
+  const [editando, setEditando] = useState<RefLancamento | null>(null)
+  const { contas } = useApp()
   const cartaoAberto = useRef<HTMLDivElement | null>(null)
   const partesDoAberto = useRef<HTMLDivElement | null>(null)
   useEffect(() => { if (aberto) enquadrar(cartaoAberto.current) }, [aberto])
@@ -225,7 +274,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
             <div key={c.grupo} ref={est ? cartaoAberto : undefined} style={{ scrollMarginTop: 12, order: est ? inicioDaLinha * 2 - 1 : i * 2, gridColumn: est ? '1 / -1' : undefined, minWidth: 0,
               background: est ? 'var(--cx-azul)' : '#fff', borderRadius: 18, border: est ? '1px solid rgba(255,255,255,.35)' : BORDA[tv.estado], overflow: 'hidden',
               boxShadow: est ? '0 4px 18px rgba(15,40,120,.22)' : '0 2px 14px rgba(15,40,120,.08)' }}>
-              <button type="button" onClick={() => { setAberto(v => v === c.grupo ? null : c.grupo); setParteAberta(null) }} aria-expanded={est}
+              <button type="button" onClick={() => { setAberto(v => v === c.grupo ? null : c.grupo); setParteAberta(null); setCatAberta(null) }} aria-expanded={est}
                 style={{ all: 'unset', boxSizing: 'border-box', display: 'block', width: '100%', padding: '12px 12px 14px', cursor: 'pointer' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   {tv.estado === 'passou' && <IconeAtencao />}
@@ -266,20 +315,25 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
                       {partes.map(parte => (
                         <MostradorDaParte key={parte.rotulo} rotulo={parte.rotulo} isEntrada={isEntrada}
                           linhas={parte.cats.map(cat => linhaDe(c, cat))} aberta={parteAberta === parte.rotulo}
-                          aoTocar={() => setParteAberta(v => v === parte.rotulo ? null : parte.rotulo)} />
+                          aoTocar={() => { setParteAberta(v => v === parte.rotulo ? null : parte.rotulo); setCatAberta(null) }} />
                       ))}
                     </div>
                   )}
                   {partes.filter(parte => partes.length === 1 || parte.rotulo === parteAberta).map(parte => (
                     <div key={parte.rotulo} style={{ marginTop: partes.length === 1 ? 0 : 14 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', margin: '0 4px 6px' }}>{parte.rotulo} · {parte.cats.length}</div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 8 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 8, alignItems: 'start' }}>
                         {parte.cats.map((cat, k) => {
                           const l = linhaDe(c, cat)
+                          const chave = `${cat.nome}|${cat.descricao ?? ''}`
                           return (
                             <Regua key={`${cat.nome}-${cat.descricao}-${k}`} prev={l.prev} real={l.real}
                               titulo={cat.descricao ? `${cat.nome} · ${cat.descricao}` : cat.nome}
-                              tv={tresValoresDaCategoria(l.prev, l.real, isEntrada, { fixa: l.fixa, naoOcorre: l.naoOcorre })} />
+                              tv={tresValoresDaCategoria(l.prev, l.real, isEntrada, { fixa: l.fixa, naoOcorre: l.naoOcorre })}
+                              aberta={catAberta === chave} aoTocar={() => setCatAberta(v => v === chave ? null : chave)}>
+                              <LancamentosDaCategoria mes={mes} contas={contas} aoEditar={setEditando}
+                                lancamentos={pickReal(c.realMap, cat.nome, cat.descricao, categorias)?.lancamentos ?? []} />
+                            </Regua>
                           )
                         })}
                       </div>
@@ -291,6 +345,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
           )
         })}
       </div>
+      {editando && <EditarLancamentoDialog alvo={editando} onFim={() => setEditando(null)} />}
     </section>
   )
 

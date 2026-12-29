@@ -276,3 +276,26 @@ export function voltarConferidas<M extends { conferidos?: Record<string, boolean
   }
   return result
 }
+
+/**
+ * Tira a compra parcelada INTEIRA, a partir de qualquer parcela. `ano`/`mes`
+ * são os do mês em que a parcela está GRAVADA (o da compra), não os do
+ * vencimento: até 29/12/2026 a tela mandava o do vencimento, e no cartão que
+ * vence no mês seguinte ao fechamento "Excluir" não apagava nenhuma parcela.
+ */
+export function excluirSerieDeParcelas<L extends Lanc, M extends Mes<L>>(
+  dados: Record<string, M>, o: { contaId: string; ano: number; mes: number; l: L },
+): Record<string, M> {
+  const base = o.l.id.replace(/-\d+$/, '')
+  let saida = dados
+  for (let p = 1; p <= (o.l.parcelas ?? 1); p++) {
+    const d = new Date(o.ano, o.mes + p - (o.l.parcelaAtual ?? 1), 1)
+    const k = chaveDoMes(o.contaId, d.getFullYear(), d.getMonth())
+    const dm = saida[k]
+    if (!dm?.lancamentos) continue
+    const id = `${base}-${p}`
+    if (!Object.values(dm.lancamentos).some(ls => (ls ?? []).some(l => l.id === id))) continue
+    saida = { ...saida, [k]: { ...dm, lancamentos: Object.fromEntries(Object.entries(dm.lancamentos).map(([dia, ls]) => [dia, (ls ?? []).filter(l => l.id !== id)])) } }
+  }
+  return saida
+}

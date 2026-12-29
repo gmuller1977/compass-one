@@ -142,6 +142,8 @@ type Props = {
   // Valor da fatura no app do banco × o lançado (o 5º card do computador)
   lado: { compass: LadoCompass; banco: LadoBanco }
   abrirFatura: () => void
+  /** Só o formulário, sem a lista: a edição aberta pelo Radar (EditarLancamentoDialog). */
+  soFormulario?: boolean
 }
 
 export default function FcMobileView({
@@ -164,7 +166,7 @@ export default function FcMobileView({
   categorias, categoriasCartao,
   dataCompraRef, categoriaSelectRef, valorInputRef, parcelasBtnRefs, onNovaCategoria,
   resetarParaNovo, editarLancamento, excluir, updateMes, alternarConferida, conferirDoZero, lancar, diaDefaultPara,
-  lado, abrirFatura,
+  lado, abrirFatura, soFormulario,
 }: Props) {
   const { toast } = useToast()
   // Fixa lançada sozinha sem dia cadastrado: avisa ao conferir (utils/fixaNoCartao).
@@ -188,220 +190,10 @@ export default function FcMobileView({
     whiteSpace:'nowrap' as const, flexShrink:0,
     background: ativo ? '#fff' : 'rgba(255,255,255,.14)', color: ativo ? '#1e3a8a' : '#fff' })
 
-  return (
-    <div style={{flex:'none',display:'flex',flexDirection:'column'}}>
-
-      {/* TOPO AZUL — continua o cabeçalho de Lançamentos: cartões em
-          pílulas, o mês da fatura e o total dela em destaque. */}
-      <div style={{position:'relative',fontFamily:FONTE_SITE,
-        padding:'12px 16px 16px',flexShrink:0}}>
-        {contasCartao.length > 1 && (
-          <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none' as const,marginBottom:12}}>
-            {contasCartao.map(c => (
-              <button key={c.id} onClick={() => { setContaId(c.id); resetarParaNovo(diaDefaultPara(mes,ano)) }}
-                style={chipAzul(c.id === contaId)}>
-                <IconeCat icone={c.icone} />{c.banco}{c.apelido ? ` ${c.apelido}` : ''}
-              </button>
-            ))}
-          </div>
-        )}
-        {/* O mês da fatura anda pelas setas ao lado do título "Lançamentos".
-            O status fica ao lado do mês da fatura; o vencimento já está no
-            botão "Vence dia N" logo abaixo (31/10/2026, pedido do Guilherme).
-            Sobre o azul: #fde047 6,6 · branco 9,5 · #86efac 7,0. */}
-        <div style={{fontSize:15,color:'rgba(255,255,255,.75)'}}>
-          Fatura de {NOMES_MESES[mes]}{ano !== anoHoje ? ` ${ano}` : ''} · <b style={{color:
-            faturaStatus === 'paga' ? '#86efac' : faturaStatus === 'fechada' ? '#fff' : '#fde047'}}>
-            {faturaStatus === 'paga' ? 'Paga' : faturaStatus === 'fechada' ? 'Fechada' : 'Aberta'}</b>
-        </div>
-
-        {/* O lançado no Compass e a fatura do banco LADO A LADO (31/10/2026,
-            pedido do Guilherme), no desenho das caixas do saldo final da
-            Início. Embaixo de cada um: o andamento das bolinhas e a diferença
-            com o banco. Tocar no banco abre a janela do valor da fatura. As
-            letras encolhem pela largura (cqi): cabe R$ 999.999,99 em 375px. */}
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
-          <div style={{...CAIXA_LADO,cursor:'default'}}>
-            <span style={ROTULO_LADO}>Lançado no Compass</span>
-            <span style={VALOR_LADO}>{fmt(totalFatura)}</span>
-            <span style={LINHA_LADO}>
-              {lado.compass.estado === 'sem-compras' ? 'nenhuma compra'
-                : lado.banco.estado === 'comparado' && lado.compass.estado === 'falta-conferir'
-                  ? <>falta conferir<br /><b style={{color:'#fff',whiteSpace:'nowrap'}}>{fmt(lado.compass.falta)}</b></>
-                : `total das compras no cartão ${contaAtual?.banco ?? ''}`}
-            </span>
-          </div>
-          {/* Sem o valor do banco, a caixa da direita SOMA as compras com
-              bolinha (02/11/2026, Guilherme: "os conferidos já iriam somar e
-              mostrar se falta algo"). O valor do banco é pedido no fim. */}
-          <button onClick={abrirFatura} aria-label={lado.banco.estado === 'nao-informada' ? 'Informar a fatura' : 'Alterar o valor da fatura'} style={CAIXA_LADO}>
-            {lado.banco.estado === 'nao-informada' ? <>
-              <span style={ROTULO_LADO}>Fatura no {contaAtual?.banco ?? 'banco'}</span>
-              <span style={VALOR_LADO}>{fmt(lado.compass.estado === 'falta-conferir' ? lado.compass.conferido
-                : lado.compass.estado === 'tudo-conferido' ? totalFatura : 0)}</span>
-              <span style={SELO_LADO}>Conferido</span>
-              <span style={LINHA_LADO}>
-                {lado.compass.estado === 'tudo-conferido' ? <b style={{color:'#86efac'}}>✓ igual ao Compass</b>
-                  : lado.compass.estado === 'falta-conferir' ? <>diferença de<br /><b style={{color:'#fff',whiteSpace:'nowrap'}}>{fmt(lado.compass.falta)}</b></>
-                  : 'marque as bolinhas'}
-              </span>
-              <span style={PILULA_LADO}>✎ Informar fatura</span>
-            </> : <>
-              <span style={ROTULO_LADO}>Fatura no {contaAtual?.banco ?? 'banco'}</span>
-              <span style={VALOR_LADO}>{valoresOcultos() ? VALOR_OCULTO : mesDados.faturaAtual}</span>
-              <span style={SELO_LADO}>Manual</span>
-              <span style={LINHA_LADO}>
-                {lado.banco.estado === 'comparado' && lado.banco.igual ? <b style={{color:'#86efac'}}>✓ igual ao Compass</b>
-                  : lado.banco.estado === 'comparado' ? <>diferença de<br /><b style={{color:'#fff',whiteSpace:'nowrap'}}>{fmt(Math.abs(lado.banco.diferenca))}</b></> : null}
-              </span>
-              <span style={PILULA_LADO}>✎ Alterar valor</span>
-            </>}
-          </button>
-        </div>
-
-        {/* Fechamento e vencimento do mês — tocar abre o ajuste, como antes. */}
-        <div style={{display:'flex',gap:8,marginTop:14}}>
-          <button onClick={() => {
-              if (editandoFechamento) { setEditandoFechamento(false); return }
-              setEditFechVal(diaFechamento)
-              setEditandoFechamento(true); setEditandoVencimento(false)
-            }} style={chipAzul(editandoFechamento)}>
-            <i className="ti ti-scissors" aria-hidden style={{fontSize:16}} />Fecha dia {diaFechamento}{mesDados.fechamentoOverride ? ' *' : ''}
-          </button>
-          <button onClick={() => {
-              if (editandoVencimento) { setEditandoVencimento(false); return }
-              setEditVencVal(diaVencimento)
-              setEditandoVencimento(true); setEditandoFechamento(false)
-            }} style={chipAzul(editandoVencimento)}>
-            <i className="ti ti-calendar-due" aria-hidden style={{fontSize:16}} />Vence dia {diaVencimento}{mesDados.vencimentoOverride ? ' *' : ''}
-          </button>
-        </div>
-      </div>
-
-      {(editandoFechamento || editandoVencimento) && (
-      <div style={{margin:'12px 16px 0',borderRadius:M.raio,overflow:'hidden',boxShadow:M.sombra,background:COR.branco}}>
-        {/* Painel expandido — Fechamento */}
-        {editandoFechamento && (
-          <div style={{padding:'12px 14px 14px',borderTop:`1px solid ${COR.azul}22`,
-            background:'#f0f7ff'}}>
-            <div style={{fontSize:13,color:'#64748b',marginBottom:10,
-              display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-              <span style={{fontWeight:700,color:COR.azul}}>Dia de fechamento — {NOMES_MESES[purchaseMes]}</span>
-              <span style={{fontSize:12,color:COR.textoSuave}}>padrão: dia {diaFechamentoBase}</span>
-            </div>
-            <div style={{display:'flex',alignItems:'center',gap:8}}>
-              <button onClick={() => setEditFechVal(v => Math.max(1,v-1))}
-                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.azul}55`,
-                  background:'#fff',fontSize:22,fontWeight:700,color:COR.azul,
-                  cursor:'pointer',fontFamily:'inherit',display:'flex',
-                  alignItems:'center',justifyContent:'center'}}>−</button>
-              <input inputMode="numeric" type="number" min={1} max={31} value={editFechVal}
-                onChange={e => setEditFechVal(Math.min(31,Math.max(1,parseInt(e.target.value)||1)))}
-                style={{flex:1,textAlign:'center' as const,fontSize:28,fontWeight:800,
-                  color:COR.azul,border:`2px solid ${COR.azul}`,borderRadius:12,
-                  padding:'8px 0',background:'#fff',outline:'none',fontFamily:'inherit'}}/>
-              <button onClick={() => setEditFechVal(v => Math.min(31,v+1))}
-                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.azul}55`,
-                  background:'#fff',fontSize:22,fontWeight:700,color:COR.azul,
-                  cursor:'pointer',fontFamily:'inherit',display:'flex',
-                  alignItems:'center',justifyContent:'center'}}>+</button>
-            </div>
-            <div style={{display:'flex',gap:8,marginTop:10}}>
-              <button onClick={() => setEditandoFechamento(false)}
-                style={{flex:1,padding:'10px',border:`1.5px solid ${COR.borda}`,
-                  borderRadius:10,background:COR.branco,color:COR.textoSuave,
-                  fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
-                Cancelar
-              </button>
-              <button onClick={() => {
-                  const v = Math.min(Math.max(editFechVal,1),31)
-                  if (v !== diaFechamentoBase) updateMes(prev=>({...prev,fechamentoOverride:v}))
-                  else updateMes(prev=>({...prev,fechamentoOverride:undefined}))
-                  setEditandoFechamento(false)
-                }}
-                style={{flex:2,padding:'10px',border:'none',borderRadius:10,
-                  background:`linear-gradient(135deg,${COR.azul},${COR.azulMedio})`,
-                  color:'#fff',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>
-                ✓ Confirmar dia {editFechVal}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Painel expandido — Vencimento */}
-        {editandoVencimento && (
-          <div style={{padding:'12px 14px 14px',borderTop:`1px solid ${COR.vermelho}22`,
-            background:'#fff5f5'}}>
-            <div style={{fontSize:13,color:'#64748b',marginBottom:10,
-              display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-              <span style={{fontWeight:700,color:COR.vermelho}}>Dia de vencimento — {NOMES_MESES[mesVenc]}{anoVenc !== anoHoje ? ` ${anoVenc}` : ''}</span>
-              <span style={{fontSize:12,color:COR.textoSuave}}>padrão: dia {diaVencimentoBase}</span>
-            </div>
-            <div style={{display:'flex',alignItems:'center',gap:8}}>
-              <button onClick={() => setEditVencVal(v => Math.max(1,v-1))}
-                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.vermelho}55`,
-                  background:'#fff',fontSize:22,fontWeight:700,color:COR.vermelho,
-                  cursor:'pointer',fontFamily:'inherit',display:'flex',
-                  alignItems:'center',justifyContent:'center'}}>−</button>
-              <input inputMode="numeric" type="number" min={1} max={31} value={editVencVal}
-                onChange={e => setEditVencVal(Math.min(31,Math.max(1,parseInt(e.target.value)||1)))}
-                style={{flex:1,textAlign:'center' as const,fontSize:28,fontWeight:800,
-                  color:COR.vermelho,border:`2px solid ${COR.vermelho}`,borderRadius:12,
-                  padding:'8px 0',background:'#fff',outline:'none',fontFamily:'inherit'}}/>
-              <button onClick={() => setEditVencVal(v => Math.min(31,v+1))}
-                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.vermelho}55`,
-                  background:'#fff',fontSize:22,fontWeight:700,color:COR.vermelho,
-                  cursor:'pointer',fontFamily:'inherit',display:'flex',
-                  alignItems:'center',justifyContent:'center'}}>+</button>
-            </div>
-            <div style={{display:'flex',gap:8,marginTop:10}}>
-              <button onClick={() => setEditandoVencimento(false)}
-                style={{flex:1,padding:'10px',border:`1.5px solid ${COR.borda}`,
-                  borderRadius:10,background:COR.branco,color:COR.textoSuave,
-                  fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
-                Cancelar
-              </button>
-              <button onClick={() => {
-                  const v = Math.min(Math.max(editVencVal,1),31)
-                  if (v !== diaVencimentoBase) updateMes(prev=>({...prev,vencimentoOverride:v}))
-                  else updateMes(prev=>({...prev,vencimentoOverride:undefined}))
-                  setEditandoVencimento(false)
-                }}
-                style={{flex:2,padding:'10px',border:'none',borderRadius:10,
-                  background:`linear-gradient(135deg,#dc2626,#ef4444)`,
-                  color:'#fff',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>
-                ✓ Confirmar dia {editVencVal}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-      )}
-
-      {/* RESUMO — o que o plano reservou para o cartão, o que as faturas
-          já somam e o que sobra. Um cartão branco, três números. */}
-      {mobileView === 'extrato' && (
-      <div style={{margin:'12px 16px 0',padding:'14px 8px',background:COR.branco,borderRadius:M.raio,
-        boxShadow:M.sombra,display:'flex'}}>
-        {([
-          [`Planejado para ${NOMES_MESES[mes].toLowerCase()}`, totalPrevisto, COR.texto],
-          ['Faturas', grandTotalFaturas, '#b91c1c'],
-          ['Disponível', disponivel, disponivel >= 0 ? '#15803d' : '#b91c1c'],
-        ] as [string, number, string][]).map(([rot, v, cor], i) => (
-          <div key={rot} style={{flex:1,minWidth:0,containerType:'inline-size',textAlign:'center',borderLeft:i?`1px solid ${COR.borda}`:'none',padding:'0 4px'}}>
-            <div style={{fontSize:13,color:COR.textoSuave}}>{rot}</div>
-            <div style={{fontSize:'min(15px, calc(100cqi / 7.6))',fontWeight:800,color:cor,fontVariantNumeric:'tabular-nums',marginTop:2,
-              whiteSpace:'nowrap'}}>{fmt(v)}</div>
-          </div>
-        ))}
-      </div>
-      )}
-
-      {/* FORM VIEW */}
-      {mobileView === 'form' && (
-        <div style={{paddingBottom:120}}>
+  const formulario = (
+        <div style={{paddingBottom:soFormulario?0:120}}>
           {/* Back bar */}
-          <div style={{background:COR.branco,margin:'12px 16px 0',padding:'8px 12px',borderRadius:M.raio,boxShadow:M.sombra,
+          {!soFormulario && <div style={{background:COR.branco,margin:'12px 16px 0',padding:'8px 12px',borderRadius:M.raio,boxShadow:M.sombra,
             display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
             <button onClick={() => { resetarParaNovo(diaSel); setMobileView('extrato') }}
               style={{border:'none',background:'#eff6ff',color:COR.azul,minHeight:40,borderRadius:999,
@@ -411,9 +203,9 @@ export default function FcMobileView({
             <span style={{fontSize:17,fontWeight:800,color:COR.texto}}>
               {editandoId ? 'Editar compra' : 'Nova compra'}
             </span>
-          </div>
+          </div>}
 
-          <div style={{margin:'12px 16px 0',padding:'18px 16px',background:COR.branco,borderRadius:M.raio,boxShadow:M.sombra,display:'flex',flexDirection:'column'}}>
+          <div style={{margin:soFormulario?0:'12px 16px 0',padding:soFormulario?'16px 16px calc(20px + env(safe-area-inset-bottom))':'18px 16px',background:COR.branco,borderRadius:M.raio,boxShadow:soFormulario?undefined:M.sombra,display:'flex',flexDirection:'column'}}>
 
             {/* Toggle Compra / Estorno */}
             <div style={{display:'flex',background:'#f1f5f9',borderRadius:999,
@@ -646,7 +438,221 @@ export default function FcMobileView({
             </div>
           </div>
         </div>
+      )
+
+  if (soFormulario) return formulario
+
+  return (
+    <div style={{flex:'none',display:'flex',flexDirection:'column'}}>
+
+      {/* TOPO AZUL — continua o cabeçalho de Lançamentos: cartões em
+          pílulas, o mês da fatura e o total dela em destaque. */}
+      <div style={{position:'relative',fontFamily:FONTE_SITE,
+        padding:'12px 16px 16px',flexShrink:0}}>
+        {contasCartao.length > 1 && (
+          <div style={{display:'flex',gap:8,overflowX:'auto',scrollbarWidth:'none' as const,marginBottom:12}}>
+            {contasCartao.map(c => (
+              <button key={c.id} onClick={() => { setContaId(c.id); resetarParaNovo(diaDefaultPara(mes,ano)) }}
+                style={chipAzul(c.id === contaId)}>
+                <IconeCat icone={c.icone} />{c.banco}{c.apelido ? ` ${c.apelido}` : ''}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* O mês da fatura anda pelas setas ao lado do título "Lançamentos".
+            O status fica ao lado do mês da fatura; o vencimento já está no
+            botão "Vence dia N" logo abaixo (31/10/2026, pedido do Guilherme).
+            Sobre o azul: #fde047 6,6 · branco 9,5 · #86efac 7,0. */}
+        <div style={{fontSize:15,color:'rgba(255,255,255,.75)'}}>
+          Fatura de {NOMES_MESES[mes]}{ano !== anoHoje ? ` ${ano}` : ''} · <b style={{color:
+            faturaStatus === 'paga' ? '#86efac' : faturaStatus === 'fechada' ? '#fff' : '#fde047'}}>
+            {faturaStatus === 'paga' ? 'Paga' : faturaStatus === 'fechada' ? 'Fechada' : 'Aberta'}</b>
+        </div>
+
+        {/* O lançado no Compass e a fatura do banco LADO A LADO (31/10/2026,
+            pedido do Guilherme), no desenho das caixas do saldo final da
+            Início. Embaixo de cada um: o andamento das bolinhas e a diferença
+            com o banco. Tocar no banco abre a janela do valor da fatura. As
+            letras encolhem pela largura (cqi): cabe R$ 999.999,99 em 375px. */}
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
+          <div style={{...CAIXA_LADO,cursor:'default'}}>
+            <span style={ROTULO_LADO}>Lançado no Compass</span>
+            <span style={VALOR_LADO}>{fmt(totalFatura)}</span>
+            <span style={LINHA_LADO}>
+              {lado.compass.estado === 'sem-compras' ? 'nenhuma compra'
+                : lado.banco.estado === 'comparado' && lado.compass.estado === 'falta-conferir'
+                  ? <>falta conferir<br /><b style={{color:'#fff',whiteSpace:'nowrap'}}>{fmt(lado.compass.falta)}</b></>
+                : `total das compras no cartão ${contaAtual?.banco ?? ''}`}
+            </span>
+          </div>
+          {/* Sem o valor do banco, a caixa da direita SOMA as compras com
+              bolinha (02/11/2026, Guilherme: "os conferidos já iriam somar e
+              mostrar se falta algo"). O valor do banco é pedido no fim. */}
+          <button onClick={abrirFatura} aria-label={lado.banco.estado === 'nao-informada' ? 'Informar a fatura' : 'Alterar o valor da fatura'} style={CAIXA_LADO}>
+            {lado.banco.estado === 'nao-informada' ? <>
+              <span style={ROTULO_LADO}>Fatura no {contaAtual?.banco ?? 'banco'}</span>
+              <span style={VALOR_LADO}>{fmt(lado.compass.estado === 'falta-conferir' ? lado.compass.conferido
+                : lado.compass.estado === 'tudo-conferido' ? totalFatura : 0)}</span>
+              <span style={SELO_LADO}>Conferido</span>
+              <span style={LINHA_LADO}>
+                {lado.compass.estado === 'tudo-conferido' ? <b style={{color:'#86efac'}}>✓ igual ao Compass</b>
+                  : lado.compass.estado === 'falta-conferir' ? <>diferença de<br /><b style={{color:'#fff',whiteSpace:'nowrap'}}>{fmt(lado.compass.falta)}</b></>
+                  : 'marque as bolinhas'}
+              </span>
+              <span style={PILULA_LADO}>✎ Informar fatura</span>
+            </> : <>
+              <span style={ROTULO_LADO}>Fatura no {contaAtual?.banco ?? 'banco'}</span>
+              <span style={VALOR_LADO}>{valoresOcultos() ? VALOR_OCULTO : mesDados.faturaAtual}</span>
+              <span style={SELO_LADO}>Manual</span>
+              <span style={LINHA_LADO}>
+                {lado.banco.estado === 'comparado' && lado.banco.igual ? <b style={{color:'#86efac'}}>✓ igual ao Compass</b>
+                  : lado.banco.estado === 'comparado' ? <>diferença de<br /><b style={{color:'#fff',whiteSpace:'nowrap'}}>{fmt(Math.abs(lado.banco.diferenca))}</b></> : null}
+              </span>
+              <span style={PILULA_LADO}>✎ Alterar valor</span>
+            </>}
+          </button>
+        </div>
+
+        {/* Fechamento e vencimento do mês — tocar abre o ajuste, como antes. */}
+        <div style={{display:'flex',gap:8,marginTop:14}}>
+          <button onClick={() => {
+              if (editandoFechamento) { setEditandoFechamento(false); return }
+              setEditFechVal(diaFechamento)
+              setEditandoFechamento(true); setEditandoVencimento(false)
+            }} style={chipAzul(editandoFechamento)}>
+            <i className="ti ti-scissors" aria-hidden style={{fontSize:16}} />Fecha dia {diaFechamento}{mesDados.fechamentoOverride ? ' *' : ''}
+          </button>
+          <button onClick={() => {
+              if (editandoVencimento) { setEditandoVencimento(false); return }
+              setEditVencVal(diaVencimento)
+              setEditandoVencimento(true); setEditandoFechamento(false)
+            }} style={chipAzul(editandoVencimento)}>
+            <i className="ti ti-calendar-due" aria-hidden style={{fontSize:16}} />Vence dia {diaVencimento}{mesDados.vencimentoOverride ? ' *' : ''}
+          </button>
+        </div>
+      </div>
+
+      {(editandoFechamento || editandoVencimento) && (
+      <div style={{margin:'12px 16px 0',borderRadius:M.raio,overflow:'hidden',boxShadow:M.sombra,background:COR.branco}}>
+        {/* Painel expandido — Fechamento */}
+        {editandoFechamento && (
+          <div style={{padding:'12px 14px 14px',borderTop:`1px solid ${COR.azul}22`,
+            background:'#f0f7ff'}}>
+            <div style={{fontSize:13,color:'#64748b',marginBottom:10,
+              display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <span style={{fontWeight:700,color:COR.azul}}>Dia de fechamento — {NOMES_MESES[purchaseMes]}</span>
+              <span style={{fontSize:12,color:COR.textoSuave}}>padrão: dia {diaFechamentoBase}</span>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:8}}>
+              <button onClick={() => setEditFechVal(v => Math.max(1,v-1))}
+                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.azul}55`,
+                  background:'#fff',fontSize:22,fontWeight:700,color:COR.azul,
+                  cursor:'pointer',fontFamily:'inherit',display:'flex',
+                  alignItems:'center',justifyContent:'center'}}>−</button>
+              <input inputMode="numeric" type="number" min={1} max={31} value={editFechVal}
+                onChange={e => setEditFechVal(Math.min(31,Math.max(1,parseInt(e.target.value)||1)))}
+                style={{flex:1,textAlign:'center' as const,fontSize:28,fontWeight:800,
+                  color:COR.azul,border:`2px solid ${COR.azul}`,borderRadius:12,
+                  padding:'8px 0',background:'#fff',outline:'none',fontFamily:'inherit'}}/>
+              <button onClick={() => setEditFechVal(v => Math.min(31,v+1))}
+                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.azul}55`,
+                  background:'#fff',fontSize:22,fontWeight:700,color:COR.azul,
+                  cursor:'pointer',fontFamily:'inherit',display:'flex',
+                  alignItems:'center',justifyContent:'center'}}>+</button>
+            </div>
+            <div style={{display:'flex',gap:8,marginTop:10}}>
+              <button onClick={() => setEditandoFechamento(false)}
+                style={{flex:1,padding:'10px',border:`1.5px solid ${COR.borda}`,
+                  borderRadius:10,background:COR.branco,color:COR.textoSuave,
+                  fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
+                Cancelar
+              </button>
+              <button onClick={() => {
+                  const v = Math.min(Math.max(editFechVal,1),31)
+                  if (v !== diaFechamentoBase) updateMes(prev=>({...prev,fechamentoOverride:v}))
+                  else updateMes(prev=>({...prev,fechamentoOverride:undefined}))
+                  setEditandoFechamento(false)
+                }}
+                style={{flex:2,padding:'10px',border:'none',borderRadius:10,
+                  background:`linear-gradient(135deg,${COR.azul},${COR.azulMedio})`,
+                  color:'#fff',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>
+                ✓ Confirmar dia {editFechVal}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Painel expandido — Vencimento */}
+        {editandoVencimento && (
+          <div style={{padding:'12px 14px 14px',borderTop:`1px solid ${COR.vermelho}22`,
+            background:'#fff5f5'}}>
+            <div style={{fontSize:13,color:'#64748b',marginBottom:10,
+              display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <span style={{fontWeight:700,color:COR.vermelho}}>Dia de vencimento — {NOMES_MESES[mesVenc]}{anoVenc !== anoHoje ? ` ${anoVenc}` : ''}</span>
+              <span style={{fontSize:12,color:COR.textoSuave}}>padrão: dia {diaVencimentoBase}</span>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:8}}>
+              <button onClick={() => setEditVencVal(v => Math.max(1,v-1))}
+                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.vermelho}55`,
+                  background:'#fff',fontSize:22,fontWeight:700,color:COR.vermelho,
+                  cursor:'pointer',fontFamily:'inherit',display:'flex',
+                  alignItems:'center',justifyContent:'center'}}>−</button>
+              <input inputMode="numeric" type="number" min={1} max={31} value={editVencVal}
+                onChange={e => setEditVencVal(Math.min(31,Math.max(1,parseInt(e.target.value)||1)))}
+                style={{flex:1,textAlign:'center' as const,fontSize:28,fontWeight:800,
+                  color:COR.vermelho,border:`2px solid ${COR.vermelho}`,borderRadius:12,
+                  padding:'8px 0',background:'#fff',outline:'none',fontFamily:'inherit'}}/>
+              <button onClick={() => setEditVencVal(v => Math.min(31,v+1))}
+                style={{width:44,height:44,borderRadius:12,border:`1.5px solid ${COR.vermelho}55`,
+                  background:'#fff',fontSize:22,fontWeight:700,color:COR.vermelho,
+                  cursor:'pointer',fontFamily:'inherit',display:'flex',
+                  alignItems:'center',justifyContent:'center'}}>+</button>
+            </div>
+            <div style={{display:'flex',gap:8,marginTop:10}}>
+              <button onClick={() => setEditandoVencimento(false)}
+                style={{flex:1,padding:'10px',border:`1.5px solid ${COR.borda}`,
+                  borderRadius:10,background:COR.branco,color:COR.textoSuave,
+                  fontSize:13,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>
+                Cancelar
+              </button>
+              <button onClick={() => {
+                  const v = Math.min(Math.max(editVencVal,1),31)
+                  if (v !== diaVencimentoBase) updateMes(prev=>({...prev,vencimentoOverride:v}))
+                  else updateMes(prev=>({...prev,vencimentoOverride:undefined}))
+                  setEditandoVencimento(false)
+                }}
+                style={{flex:2,padding:'10px',border:'none',borderRadius:10,
+                  background:`linear-gradient(135deg,#dc2626,#ef4444)`,
+                  color:'#fff',fontSize:13,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>
+                ✓ Confirmar dia {editVencVal}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
       )}
+
+      {/* RESUMO — o que o plano reservou para o cartão, o que as faturas
+          já somam e o que sobra. Um cartão branco, três números. */}
+      {mobileView === 'extrato' && (
+      <div style={{margin:'12px 16px 0',padding:'14px 8px',background:COR.branco,borderRadius:M.raio,
+        boxShadow:M.sombra,display:'flex'}}>
+        {([
+          [`Planejado para ${NOMES_MESES[mes].toLowerCase()}`, totalPrevisto, COR.texto],
+          ['Faturas', grandTotalFaturas, '#b91c1c'],
+          ['Disponível', disponivel, disponivel >= 0 ? '#15803d' : '#b91c1c'],
+        ] as [string, number, string][]).map(([rot, v, cor], i) => (
+          <div key={rot} style={{flex:1,minWidth:0,containerType:'inline-size',textAlign:'center',borderLeft:i?`1px solid ${COR.borda}`:'none',padding:'0 4px'}}>
+            <div style={{fontSize:13,color:COR.textoSuave}}>{rot}</div>
+            <div style={{fontSize:'min(15px, calc(100cqi / 7.6))',fontWeight:800,color:cor,fontVariantNumeric:'tabular-nums',marginTop:2,
+              whiteSpace:'nowrap'}}>{fmt(v)}</div>
+          </div>
+        ))}
+      </div>
+      )}
+
+      {/* FORM VIEW */}
+      {mobileView === 'form' && formulario}
 
       {/* EXTRATO VIEW: lista única, a compra mais recente no topo */}
       {mobileView === 'extrato' && (

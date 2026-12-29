@@ -15,6 +15,8 @@ import type { DestinoTransferencia } from '../../utils/transferencia'
 
 type Props = {
   isMobile: boolean
+  /** Dentro de uma janela (edição aberta pelo Radar): sem cabeçalho nem resumo do mês. */
+  janela?: boolean
 
   // Month/day
   mes: number
@@ -76,7 +78,7 @@ type Props = {
 }
 
 export default function NleDesktopPanel({
-  isMobile, mes, ano, diaSel, totalDias, setDiaSel,
+  isMobile, janela, mes, ano, diaSel, totalDias, setDiaSel,
   editandoId, editandoFixaId,
   fTipo, fCat, fSubDesc, fDesc, fValor, fPag, formasDaFixa, fContaFixa, fContaDestino,
   isDinheiro, contaInfo,
@@ -117,12 +119,12 @@ export default function NleDesktopPanel({
   const pctSaidas = planejadoTotal > 0 ? Math.min(Math.round((totalSaidas/planejadoTotal)*100),100) : 0
 
   return (
-    <div style={{width:340,flexShrink:0,background:COR.branco,
-      borderLeft:'1px solid #e2e8f0',display:'flex',
+    <div style={{width:janela?'100%':340,flexShrink:janela?1:0,minHeight:0,background:COR.branco,
+      borderLeft:janela?undefined:'1px solid #e2e8f0',display:'flex',
       flexDirection:'column',overflow:'hidden'}}>
 
       {/* Form header: month nav + title + badge */}
-      <div style={{padding:'14px 18px 12px',borderBottom:'1px solid #e2e8f0',flexShrink:0}}>
+      {!janela && <div style={{padding:'14px 18px 12px',borderBottom:'1px solid #e2e8f0',flexShrink:0}}>
         {/* Title + account badge */}
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
           <div style={{display:'flex',alignItems:'center',gap:8}}>
@@ -139,10 +141,10 @@ export default function NleDesktopPanel({
             {isDinheiro ? <><i className="ti ti-cash" aria-hidden style={{verticalAlign:-1}} /> Dinheiro</> : <><IconeCat icone={contaInfo?.icone ?? '🏦'} /> {contaInfo?.banco ?? 'Banco'}</>}
           </span>
         </div>
-      </div>
+      </div>}
 
       {/* Scrollable body: form + resumo */}
-      <div style={{flex:1,overflowY:'auto',paddingBottom:72}}>
+      <div style={{flex:1,overflowY:'auto',paddingBottom:janela?4:72}}>
         <div style={{padding:'16px 20px'}}>
 
           {/* Dia */}
@@ -451,10 +453,10 @@ export default function NleDesktopPanel({
         </div>
 
         {/* Divisor */}
-        <div style={{height:1,background:'#f1f5f9',margin:'0 20px'}} />
+        {!janela && <div style={{height:1,background:'#f1f5f9',margin:'0 20px'}} />}
 
         {/* Resumo do mês */}
-        <div style={{padding:'14px 18px'}}>
+        {!janela && <div style={{padding:'14px 18px'}}>
           {planejadoTotal > 0 && (
             <div style={{marginBottom:12}}>
               <div style={{display:'flex',justifyContent:'space-between',fontSize:10,marginBottom:3}}>
@@ -490,7 +492,7 @@ export default function NleDesktopPanel({
               )}
             </>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   )

@@ -75,7 +75,7 @@ export default function NleExtratoMobile({
   setDiaSel, editarFixa, editarLancamento, excluir, lancar,
   desconsolidarFixa, consolidarFixa, setMobileDiaForm,
   setFTipo, setFCat, setFSubDesc, setFDesc, setFValor, setFPag,
-  setEditandoId, setEditandoFixaId, ehAutomatico, resetarParaNovo, desktop, alternarNaoOcorre,
+  setEditandoId, setEditandoFixaId, ehAutomatico, resetarParaNovo, desktop, alternarNaoOcorre, soFormulario, nomeConta,
 }: Props & { desktop?: boolean }) {
   const [memoriaAberta, setMemoriaAberta] = React.useState(false)
   const [futurosAbertos, setFuturosAbertos] = React.useState(false)
@@ -99,6 +99,169 @@ export default function NleExtratoMobile({
 
   const sf = saldosDia[totalDias] ?? saldoMes
   const editando = !!(editandoId || editandoFixaId)
+
+  // ── Folha do lançamento ─────────────────────────────────────────
+  const folha = mobileDiaForm !== null && (
+        <div onClick={fecharForm} style={{
+          position: 'fixed', inset: 0, zIndex: 700, background: 'rgba(15,23,42,.45)',
+          display: 'flex', alignItems: 'flex-end',
+        }}>
+          <div onClick={e => e.stopPropagation()} role="dialog" aria-label={editando ? 'Editar lançamento' : 'Novo lançamento'} style={{
+            width: '100%', maxHeight: '92vh', background: '#fff', borderRadius: '24px 24px 0 0',
+            display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
+          }}>
+            <ModalTopo icone={editando ? 'ti-pencil' : 'ti-plus'} rotulo={nomeConta ?? 'Lançamentos'} raio={24} onFechar={fecharForm}
+              titulo={editando ? 'Editar lançamento' : 'Novo lançamento'} />
+            <div style={{ overflowY: 'auto', padding: '16px 16px calc(20px + env(safe-area-inset-bottom))' }}>
+
+            <div role="tablist" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: '#f1f5f9', marginBottom: 16 }}>
+              {(['saida', 'entrada'] as const).map(t => {
+                const on = fTipo === t
+                return (
+                  <button key={t} role="tab" aria-selected={on} onClick={() => { setFTipo(t); if (!isDinheiro && !ehTransf(fPag)) setFPag(t === 'entrada' ? 'pix' : 'debito'); if (t !== fTipo && (fPag === 'saque' || fPag === 'deposito')) setFPag(fPag === 'saque' ? 'deposito' : 'saque') }} style={{
+                    flex: 1, minHeight: 42, border: 'none', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
+                    fontSize: 15, fontWeight: 700, background: on ? '#fff' : 'transparent',
+                    color: on ? (t === 'entrada' ? VERDE : VERMELHO) : '#475569',
+                    boxShadow: on ? '0 1px 4px rgba(15,23,42,.12)' : 'none',
+                  }}>{t === 'saida' ? '↓ Pagamento' : '↑ Recebimento'}</button>
+                )
+              })}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {/* Mesma ordem do computador: tipo, forma de pagamento, categoria. */}
+              {(!editandoFixaId || formasDaFixa.length > 0) && <div>
+                <span style={rotuloCampo}>{fTipo === 'entrada' ? 'Como recebeu' : 'Como pagou'}</span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {(editandoFixaId ? formasDaFixa : formasDoLancamento(fTipo, isDinheiro)).map(p => {
+                    const on = fPag === p.id
+                    return (
+                      <button key={p.id} onClick={() => { setFPag(p.id as FormaPag); setFContaDestino(p.id === 'transferencia' || isDinheiro ? '' : ehTransf(p.id) ? 'dinheiro' : '') }} aria-pressed={on} style={{
+                        minHeight: 40, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
+                        fontSize: 14, fontWeight: 700, border: on ? 'none' : `1.5px solid ${COR.borda}`,
+                        background: on ? COR.azul : '#fff', color: on ? '#fff' : '#475569',
+                      }}>{p.label}</button>
+                    )
+                  })}
+                </div>
+              </div>}
+
+              {/* Transferência não pede categoria: só a outra conta. A fixa
+                  em edição nunca é transferência: segue com a categoria. */}
+              {ehTransf(fPag) && !editandoFixaId ? (
+                <label>
+                  <span style={rotuloCampo}>{rotuloDaOutraConta(fPag, fTipo, isDinheiro)}</span>
+                  <select ref={categoriaSelectRef} value={fContaDestino} aria-label="Conta da transferência"
+                    onChange={e => { setFContaDestino(e.target.value); if (e.target.value) setTimeout(() => valorInputRef.current?.focus(), 50) }}
+                    style={campo}>
+                    <option value="">Selecione a conta...</option>
+                    {destinosTransf.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                  </select>
+                </label>
+              ) : <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ ...rotuloCampo, marginBottom: 0 }}>Categoria</span>
+                  <button type="button" onClick={onNovaCategoria} style={{
+                    border: 'none', background: '#eff6ff', borderRadius: 999, padding: '6px 12px', cursor: 'pointer',
+                    fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: COR.azul,
+                  }}>+ Nova</button>
+                </div>
+                <select ref={categoriaSelectRef} value={fCat} aria-label="Categoria"
+                  onChange={e => {
+                    const nome = e.target.value
+                    if (nome === '__nova__') { onNovaCategoria(); return }
+                    setFCat(nome); setFSubDesc('')
+                    const c = categorias.find((x: Categoria) => x.nome === nome)
+                    if (c) setFPag(fTipo === 'entrada' ? formaRecebCategoria(c.formaPagamento, c.tipoMovimento) : formaPagCategoria(c.formaPagamento, c.tipoMovimento))
+                    if (nome) setTimeout(() => valorInputRef.current?.focus(), 50)
+                  }}
+                  style={campo}>
+                  <option value="">Selecione...</option>
+                  <option value="__nova__">+ Nova categoria…</option>
+                  <option disabled>──────────────</option>
+                  {(() => {
+                    const grps = new Map<string, Categoria[]>()
+                    for (const c of categoriasSelect) { const g = c.grupo ?? ''; if (!grps.has(g)) grps.set(g, []); grps.get(g)!.push(c) }
+                    return Array.from(grps.entries())
+                      .sort(([a], [b]) => a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'pt-BR'))
+                      .map(([grupo, cats]) => grupo
+                        ? <optgroup key={grupo} label={grupo}>{cats.map(c => <option key={c.id} value={c.nome}>{c.nome}</option>)}</optgroup>
+                        : cats.map(c => <option key={c.id} value={c.nome}>{c.nome}</option>))
+                  })()}
+                </select>
+              </div>}
+
+              {(!ehTransf(fPag) || !!editandoFixaId) && subDescsDisponiveis.length > 0 && (
+                <label>
+                  <span style={rotuloCampo}>Variante</span>
+                  <select value={fSubDesc} onChange={e => setFSubDesc(e.target.value)} style={campo}>
+                    <option value="">Selecione...</option>
+                    {subDescsDisponiveis.map(desc => <option key={desc} value={desc}>{desc}</option>)}
+                  </select>
+                </label>
+              )}
+
+              <div style={{ display: 'flex', gap: 10, position: 'relative' }}>
+                <label style={{ flex: 1, minWidth: 0 }}>
+                  <span style={rotuloCampo}>Valor</span>
+                  <input ref={valorInputRef} value={fValor} onChange={e => setFValor(mascaraCentavos(e.target.value))}
+                    onFocus={() => setFValor(paraMascara(fValor))}
+                    placeholder="R$ 0,00" inputMode="numeric"
+                    style={{ ...campo, fontSize: 20, fontWeight: 700, ...(valorRuim ? REALCE_ERRO : {}) }}
+                    onKeyDown={e => e.key === 'Enter' && lancar()} />
+                </label>
+                {/* O lancar() grava no diaSel; editando, move do dia de origem. */}
+                {/* Com o dia da semana (26/10/2026, pedido do Guilherme). */}
+                {/* Calendário do mês, como o do computador (27/10/2026, pedido dele). */}
+                <div style={{ width: 136, flexShrink: 0 }}>
+                  <span style={rotuloCampo}>Dia</span>
+                  <button type="button" onClick={() => setCalDiaAberto(v => !v)} aria-label="Dia do lançamento"
+                    style={{ ...campo, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', textAlign: 'left' }}>
+                    <span style={{ flex: 1 }}>{String(diaSel).padStart(2, '0')}/{String(mes + 1).padStart(2, '0')} {DIAS_SEMANA_LONGO[new Date(ano, mes, diaSel).getDay()].slice(0, 3)}</span>
+                    <i className="ti ti-calendar" aria-hidden style={{ color: COR.azul }} />
+                  </button>
+                </div>
+                {calDiaAberto && (
+                  <CalendarioMes grande semSetas selecionada={{ dia: diaSel, mes, ano }}
+                    onEscolher={d => setDiaSel(d.dia)} onFechar={() => setCalDiaAberto(false)} />
+                )}
+              </div>
+
+              <label>
+                <span style={rotuloCampo}>Descrição <span style={{ fontWeight: 400 }}>(opcional)</span></span>
+                <input value={fDesc} onChange={e => setFDesc(e.target.value)} placeholder="Ex.: Mercado Extra"
+                  style={campo} onKeyDown={e => e.key === 'Enter' && lancar()} />
+              </label>
+            </div>
+
+            <button onClick={lancar} style={{
+              marginTop: 20, width: '100%', minHeight: 52, border: 'none', borderRadius: 999, cursor: 'pointer',
+              background: `linear-gradient(135deg,${COR.azul},#2563eb)`, color: '#fff', fontSize: 16, fontWeight: 800, fontFamily: 'inherit',
+            }}>{editando ? 'Salvar' : 'Lançar'}</button>
+            {editandoFixaId && !editandoFixaId.startsWith('cartao-') && (
+              <>
+                <button onClick={() => alternarNaoOcorre(editandoFixaId)} style={{
+                  marginTop: 8, width: '100%', minHeight: 48, border: `1.5px solid ${COR.borda}`, borderRadius: 999, cursor: 'pointer',
+                  background: '#fff', color: mesDados.fixasNaoOcorre?.[editandoFixaId] === true ? COR.azul : '#334155',
+                  fontSize: 15, fontWeight: 700, fontFamily: 'inherit',
+                }}>{mesDados.fixasNaoOcorre?.[editandoFixaId] === true ? 'Voltar a contar neste mês' : 'Não vai ocorrer neste mês'}</button>
+                <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 6, textAlign: 'center' }}>
+                  Tira a conta só de {NOMES_MESES[mes].toLowerCase()}. O planejamento não muda.
+                </div>
+              </>
+            )}
+            {editandoId && (
+              <button onClick={() => { excluir(mobileDiaForm, editandoId); setMobileDiaForm(null) }} style={{
+                marginTop: 8, width: '100%', minHeight: 48, border: 'none', borderRadius: 999, cursor: 'pointer',
+                background: '#fff', color: VERMELHO, fontSize: 15, fontWeight: 700, fontFamily: 'inherit',
+              }}>Excluir lançamento</button>
+            )}
+            </div>
+          </div>
+        </div>
+      )
+
+  if (soFormulario) return <>{folha}</>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: desktop ? 0 : '0 16px' }}>
@@ -343,166 +506,7 @@ export default function NleExtratoMobile({
         )}
       </div>}
 
-      {/* ── Folha do lançamento ─────────────────────────────────────── */}
-      {mobileDiaForm !== null && (
-        <div onClick={fecharForm} style={{
-          position: 'fixed', inset: 0, zIndex: 700, background: 'rgba(15,23,42,.45)',
-          display: 'flex', alignItems: 'flex-end',
-        }}>
-          <div onClick={e => e.stopPropagation()} role="dialog" aria-label={editando ? 'Editar lançamento' : 'Novo lançamento'} style={{
-            width: '100%', maxHeight: '92vh', background: '#fff', borderRadius: '24px 24px 0 0',
-            display: 'flex', flexDirection: 'column', boxSizing: 'border-box',
-          }}>
-            <ModalTopo icone={editando ? 'ti-pencil' : 'ti-plus'} rotulo="Lançamentos" raio={24} onFechar={fecharForm}
-              titulo={editando ? 'Editar lançamento' : 'Novo lançamento'} />
-            <div style={{ overflowY: 'auto', padding: '16px 16px calc(20px + env(safe-area-inset-bottom))' }}>
-
-            <div role="tablist" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: '#f1f5f9', marginBottom: 16 }}>
-              {(['saida', 'entrada'] as const).map(t => {
-                const on = fTipo === t
-                return (
-                  <button key={t} role="tab" aria-selected={on} onClick={() => { setFTipo(t); if (!isDinheiro && !ehTransf(fPag)) setFPag(t === 'entrada' ? 'pix' : 'debito'); if (t !== fTipo && (fPag === 'saque' || fPag === 'deposito')) setFPag(fPag === 'saque' ? 'deposito' : 'saque') }} style={{
-                    flex: 1, minHeight: 42, border: 'none', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
-                    fontSize: 15, fontWeight: 700, background: on ? '#fff' : 'transparent',
-                    color: on ? (t === 'entrada' ? VERDE : VERMELHO) : '#475569',
-                    boxShadow: on ? '0 1px 4px rgba(15,23,42,.12)' : 'none',
-                  }}>{t === 'saida' ? '↓ Pagamento' : '↑ Recebimento'}</button>
-                )
-              })}
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {/* Mesma ordem do computador: tipo, forma de pagamento, categoria. */}
-              {(!editandoFixaId || formasDaFixa.length > 0) && <div>
-                <span style={rotuloCampo}>{fTipo === 'entrada' ? 'Como recebeu' : 'Como pagou'}</span>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {(editandoFixaId ? formasDaFixa : formasDoLancamento(fTipo, isDinheiro)).map(p => {
-                    const on = fPag === p.id
-                    return (
-                      <button key={p.id} onClick={() => { setFPag(p.id as FormaPag); setFContaDestino(p.id === 'transferencia' || isDinheiro ? '' : ehTransf(p.id) ? 'dinheiro' : '') }} aria-pressed={on} style={{
-                        minHeight: 40, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
-                        fontSize: 14, fontWeight: 700, border: on ? 'none' : `1.5px solid ${COR.borda}`,
-                        background: on ? COR.azul : '#fff', color: on ? '#fff' : '#475569',
-                      }}>{p.label}</button>
-                    )
-                  })}
-                </div>
-              </div>}
-
-              {/* Transferência não pede categoria: só a outra conta. A fixa
-                  em edição nunca é transferência: segue com a categoria. */}
-              {ehTransf(fPag) && !editandoFixaId ? (
-                <label>
-                  <span style={rotuloCampo}>{rotuloDaOutraConta(fPag, fTipo, isDinheiro)}</span>
-                  <select ref={categoriaSelectRef} value={fContaDestino} aria-label="Conta da transferência"
-                    onChange={e => { setFContaDestino(e.target.value); if (e.target.value) setTimeout(() => valorInputRef.current?.focus(), 50) }}
-                    style={campo}>
-                    <option value="">Selecione a conta...</option>
-                    {destinosTransf.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                  </select>
-                </label>
-              ) : <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ ...rotuloCampo, marginBottom: 0 }}>Categoria</span>
-                  <button type="button" onClick={onNovaCategoria} style={{
-                    border: 'none', background: '#eff6ff', borderRadius: 999, padding: '6px 12px', cursor: 'pointer',
-                    fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: COR.azul,
-                  }}>+ Nova</button>
-                </div>
-                <select ref={categoriaSelectRef} value={fCat} aria-label="Categoria"
-                  onChange={e => {
-                    const nome = e.target.value
-                    if (nome === '__nova__') { onNovaCategoria(); return }
-                    setFCat(nome); setFSubDesc('')
-                    const c = categorias.find((x: Categoria) => x.nome === nome)
-                    if (c) setFPag(fTipo === 'entrada' ? formaRecebCategoria(c.formaPagamento, c.tipoMovimento) : formaPagCategoria(c.formaPagamento, c.tipoMovimento))
-                    if (nome) setTimeout(() => valorInputRef.current?.focus(), 50)
-                  }}
-                  style={campo}>
-                  <option value="">Selecione...</option>
-                  <option value="__nova__">+ Nova categoria…</option>
-                  <option disabled>──────────────</option>
-                  {(() => {
-                    const grps = new Map<string, Categoria[]>()
-                    for (const c of categoriasSelect) { const g = c.grupo ?? ''; if (!grps.has(g)) grps.set(g, []); grps.get(g)!.push(c) }
-                    return Array.from(grps.entries())
-                      .sort(([a], [b]) => a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'pt-BR'))
-                      .map(([grupo, cats]) => grupo
-                        ? <optgroup key={grupo} label={grupo}>{cats.map(c => <option key={c.id} value={c.nome}>{c.nome}</option>)}</optgroup>
-                        : cats.map(c => <option key={c.id} value={c.nome}>{c.nome}</option>))
-                  })()}
-                </select>
-              </div>}
-
-              {(!ehTransf(fPag) || !!editandoFixaId) && subDescsDisponiveis.length > 0 && (
-                <label>
-                  <span style={rotuloCampo}>Variante</span>
-                  <select value={fSubDesc} onChange={e => setFSubDesc(e.target.value)} style={campo}>
-                    <option value="">Selecione...</option>
-                    {subDescsDisponiveis.map(desc => <option key={desc} value={desc}>{desc}</option>)}
-                  </select>
-                </label>
-              )}
-
-              <div style={{ display: 'flex', gap: 10, position: 'relative' }}>
-                <label style={{ flex: 1, minWidth: 0 }}>
-                  <span style={rotuloCampo}>Valor</span>
-                  <input ref={valorInputRef} value={fValor} onChange={e => setFValor(mascaraCentavos(e.target.value))}
-                    onFocus={() => setFValor(paraMascara(fValor))}
-                    placeholder="R$ 0,00" inputMode="numeric"
-                    style={{ ...campo, fontSize: 20, fontWeight: 700, ...(valorRuim ? REALCE_ERRO : {}) }}
-                    onKeyDown={e => e.key === 'Enter' && lancar()} />
-                </label>
-                {/* O lancar() grava no diaSel; editando, move do dia de origem. */}
-                {/* Com o dia da semana (26/10/2026, pedido do Guilherme). */}
-                {/* Calendário do mês, como o do computador (27/10/2026, pedido dele). */}
-                <div style={{ width: 136, flexShrink: 0 }}>
-                  <span style={rotuloCampo}>Dia</span>
-                  <button type="button" onClick={() => setCalDiaAberto(v => !v)} aria-label="Dia do lançamento"
-                    style={{ ...campo, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', textAlign: 'left' }}>
-                    <span style={{ flex: 1 }}>{String(diaSel).padStart(2, '0')}/{String(mes + 1).padStart(2, '0')} {DIAS_SEMANA_LONGO[new Date(ano, mes, diaSel).getDay()].slice(0, 3)}</span>
-                    <i className="ti ti-calendar" aria-hidden style={{ color: COR.azul }} />
-                  </button>
-                </div>
-                {calDiaAberto && (
-                  <CalendarioMes grande semSetas selecionada={{ dia: diaSel, mes, ano }}
-                    onEscolher={d => setDiaSel(d.dia)} onFechar={() => setCalDiaAberto(false)} />
-                )}
-              </div>
-
-              <label>
-                <span style={rotuloCampo}>Descrição <span style={{ fontWeight: 400 }}>(opcional)</span></span>
-                <input value={fDesc} onChange={e => setFDesc(e.target.value)} placeholder="Ex.: Mercado Extra"
-                  style={campo} onKeyDown={e => e.key === 'Enter' && lancar()} />
-              </label>
-            </div>
-
-            <button onClick={lancar} style={{
-              marginTop: 20, width: '100%', minHeight: 52, border: 'none', borderRadius: 999, cursor: 'pointer',
-              background: `linear-gradient(135deg,${COR.azul},#2563eb)`, color: '#fff', fontSize: 16, fontWeight: 800, fontFamily: 'inherit',
-            }}>{editando ? 'Salvar' : 'Lançar'}</button>
-            {editandoFixaId && !editandoFixaId.startsWith('cartao-') && (
-              <>
-                <button onClick={() => alternarNaoOcorre(editandoFixaId)} style={{
-                  marginTop: 8, width: '100%', minHeight: 48, border: `1.5px solid ${COR.borda}`, borderRadius: 999, cursor: 'pointer',
-                  background: '#fff', color: mesDados.fixasNaoOcorre?.[editandoFixaId] === true ? COR.azul : '#334155',
-                  fontSize: 15, fontWeight: 700, fontFamily: 'inherit',
-                }}>{mesDados.fixasNaoOcorre?.[editandoFixaId] === true ? 'Voltar a contar neste mês' : 'Não vai ocorrer neste mês'}</button>
-                <div style={{ fontSize: M.legenda, color: COR.textoSuave, marginTop: 6, textAlign: 'center' }}>
-                  Tira a conta só de {NOMES_MESES[mes].toLowerCase()}. O planejamento não muda.
-                </div>
-              </>
-            )}
-            {editandoId && (
-              <button onClick={() => { excluir(mobileDiaForm, editandoId); setMobileDiaForm(null) }} style={{
-                marginTop: 8, width: '100%', minHeight: 48, border: 'none', borderRadius: 999, cursor: 'pointer',
-                background: '#fff', color: VERMELHO, fontSize: 15, fontWeight: 700, fontFamily: 'inherit',
-              }}>Excluir lançamento</button>
-            )}
-            </div>
-          </div>
-        </div>
-      )}
+      {folha}
     </div>
   )
 }

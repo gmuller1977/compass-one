@@ -4,6 +4,7 @@ import type { DadosMes } from '../context/AppContext'
 import { mkCatReal, type CatReal, type Lanc } from '../components/acompanhamento/AcShared'
 import { catKey, norm, ehTransferencia } from '../components/acompanhamento/evolucaoCalcs'
 import { resolverFixaDoMes, dadosBancariosDoMes } from './fixasDoMes'
+import { diaEfetivoFixa } from './diaDaFixa'
 import { valorFixaNoMes } from './valorFixa'
 import { maeDe, somaNaMae } from './categoriaMae'
 
@@ -93,12 +94,14 @@ export function construirRealizadoMes(params: {
             const c = getSaida(k)
             c.total += l.valor
             if (fonte === 'dinheiro') c.totalDinheiro += l.valor; else c.totalBanc += l.valor
-            c.lancamentos.push({ dia:d, descricao:l.descricao, valor:l.valor, sub:l.formaPagamento, fonte, ...(variante ? { variante } : {}) })
+            c.lancamentos.push({ dia:d, descricao:l.descricao, valor:l.valor, sub:l.formaPagamento, fonte, ...(variante ? { variante } : {}),
+              ref: { tela:'extrato', contaId: key.slice(0, -sufixo.length), ano, mes, dia:d, id:l.id } })
           } else {
             const c = getEntrada(k)
             c.total += l.valor
             if (fonte === 'dinheiro') c.totalDinheiro += l.valor; else c.totalBanc += l.valor
-            c.lancamentos.push({ dia:d, descricao:l.descricao, valor:l.valor, sub:l.formaPagamento, fonte, ...(variante ? { variante } : {}) })
+            c.lancamentos.push({ dia:d, descricao:l.descricao, valor:l.valor, sub:l.formaPagamento, fonte, ...(variante ? { variante } : {}),
+              ref: { tela:'extrato', contaId: key.slice(0, -sufixo.length), ano, mes, dia:d, id:l.id } })
           }
         }
       }
@@ -107,10 +110,12 @@ export function construirRealizadoMes(params: {
 
     // Fixas sao do MES, nao da conta: somadas uma vez so, fora do laco.
     // Ver utils/fixasDoMes — antes cada conta bancaria somava de novo.
+    const ehDeCartao = (key: string) => contas.some(c => c.tipo === 'cartao' && key.startsWith(c.id))
+    const chavesDeBanco = Object.keys(extratoData).filter(k => k.endsWith(sufixo) && !ehDeCartao(k))
     const dmsBanco = dadosBancariosDoMes(
       extratoData as Record<string, DadosMes>,
       sufixo,
-      key => contas.some(c => c.tipo === 'cartao' && key.startsWith(c.id)),
+      ehDeCartao,
     )
     // SEM filtro de "ativa": se a fixa esta marcada como paga, o dinheiro saiu
     // da conta. Desativar a categoria depois nao desfaz o pagamento — com o
@@ -131,7 +136,15 @@ export function construirRealizadoMes(params: {
       const fixaSub = resolverSub(fixaCat.nome, fixaCat.tipo as 'saida' | 'entrada', fixaCat.descricao)
       const alvo = fixaCat.tipo === 'saida' ? getSaida(rKey(fixaCat.nome, fixaSub)) : getEntrada(rKey(fixaCat.nome, fixaSub))
       alvo.total += val; alvo.totalBanc += val
-      alvo.lancamentos.push({ dia:1, descricao:fixaCat.nome, valor:val, sub:'automático', fonte:'banco' })
+      // O dia e a conta em que ela foi paga, só para mostrar e abrir a edição
+      // (29/12/2026); antes toda fixa aparecia no dia 1.
+      const pagaEm = chavesDeBanco.find(k => (extratoData[k] as DadosMes).fixasConsolidadas?.[fixaCat.id] === true)!
+      const dmFixa = extratoData[pagaEm] as DadosMes
+      const dia = diaEfetivoFixa({ id: fixaCat.id, diaVencimento: fixaCat.diaVencimento ?? 1 }, dmFixa.fixasMovidas,
+        fixaCat.formaPagamento === 'automatico', mes, ano, totalDias)
+      const descricao = dmFixa.fixasDescOverride?.[fixaCat.id]?.trim() || fixaCat.nome
+      alvo.lancamentos.push({ dia, descricao, valor:val, sub:'automático', fonte:'banco',
+        ref: { tela:'extrato', contaId: pagaEm.slice(0, -sufixo.length), ano, mes, dia, fixaId: fixaCat.id } })
     }
 
     const fat = faturaData as Record<string, { conferidos?: Record<string, boolean>; lancamentos: Record<number, { id?: string; fixaId?: string; tipo: string; categoria: string; subCategoria?: string; descricao?: string; valor: number; parcelas?: number; parcelaAtual?: number; diaCompra?: number; mesCompra?: number }[]> }>
@@ -162,6 +175,7 @@ export function construirRealizadoMes(params: {
           const diaMostrado = l.diaCompra ?? d
           const mesMostrado = l.mesCompra ?? pMes
           const daVariante = { ...(variante ? { variante } : {}), ...(mesMostrado !== mes ? { mesFatura: mesMostrado } : {}) }
+          const ref = l.id ? { ref: { tela: 'fatura' as const, contaId: card.id, ano, mes, dia: d, id: l.id } } : {}
           // A fixa que o app lança sozinho na fatura só é realizado depois de
           // conferida (a bolinha), a regra de 05/11/2026 que só a tela da
           // fatura seguia (28/11/2026, Guilherme: "realizado é somente o que
@@ -175,12 +189,12 @@ export function construirRealizadoMes(params: {
           if (l.tipo === 'entrada') {
             const c = getSaida(k)
             c.total += l.valor; c.totalCart += l.valor
-            c.lancamentos.push({ dia:diaMostrado, descricao:l.descricao??l.categoria, valor:l.valor, sub:card.apelido??card.nome, fonte:'cartao', parcela, ...daVariante })
+            c.lancamentos.push({ dia:diaMostrado, descricao:l.descricao??l.categoria, valor:l.valor, sub:card.apelido??card.nome, fonte:'cartao', parcela, ...daVariante, ...ref })
           } else if (l.tipo === 'saida') {
             // Estorno: abate da categoria de saída
             const c = getSaida(k)
             c.total -= l.valor; c.totalCart -= l.valor
-            c.lancamentos.push({ dia:diaMostrado, descricao:l.descricao??l.categoria, valor:-l.valor, sub:card.apelido??card.nome, fonte:'cartao', parcela, ...daVariante })
+            c.lancamentos.push({ dia:diaMostrado, descricao:l.descricao??l.categoria, valor:-l.valor, sub:card.apelido??card.nome, fonte:'cartao', parcela, ...daVariante, ...ref })
           }
         }
       }

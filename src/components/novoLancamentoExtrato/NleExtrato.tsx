@@ -10,6 +10,10 @@ import type { DestinoTransferencia } from '../../utils/transferencia'
 
 export type Props = {
   isMobile: boolean
+  /** Só a folha de edição, sem a lista: a edição aberta pelo Radar (EditarLancamentoDialog). */
+  soFormulario?: boolean
+  /** O banco ou "Dinheiro", no alto da folha quando ela abre fora de Lançamentos. */
+  nomeConta?: string
   mobileView: 'extrato' | 'form'
   isDinheiro: boolean
   mes: number
