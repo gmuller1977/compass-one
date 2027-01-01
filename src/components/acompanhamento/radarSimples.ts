@@ -23,6 +23,14 @@ export type TresValores = { valores: ValorSimples[]; estado: EstadoSimples; vazi
 const fmt = (v: number) => moedaNaTela(v)
 const PERTO = 0.9
 
+/**
+ * Despesa com gasto e sem plano: o gráfico (régua ou mostrador) fica TODO
+ * vermelho (01/01/2027, Guilherme: vazio "parece que não foi gasto nada").
+ * Receita e estorno maior que a compra não entram.
+ */
+export const gastoSemPlano = (prev: number, real: number, isEntrada: boolean) =>
+  !isEntrada && semPlano(prev) && real > 0.005
+
 type Linha = { prev: number; real: number; fixa: boolean; naoOcorre?: boolean }
 
 /** O card do grupo: Planejado · Realizado · Disponível (ou Passou do plano / A receber). */

@@ -3399,6 +3399,13 @@ não mais no dia 1. Junto, bug: "Excluir" compra parcelada não apagava nenhuma
 parcela no cartão que vence no mês seguinte ao fechamento
 (`excluirSerieDeParcelas`). `prova152` (14).
 
+**No Radar, despesa com gasto e SEM PLANO tem o gráfico todo vermelho**
+(01/01/2027, Guilherme: vazio, "parece que não foi gasto nada"): a régua da
+categoria e o mostrador do grupo ou da parte, sem ponteiro nem marca dos 100%
+(no grupo aberto, azul, o preenchimento é branco como nos outros). Só o
+desenho: textos, borda e números seguem iguais. Receita sem plano não muda.
+`gastoSemPlano` em `radarSimples.ts`; `prova144` (12).
+
 **"Exportar dados"** (02/12/2026, pedido do Guilherme: "não será usado com
 frequência"; um botão em cada tela foi recusado). Página `/exportar` no menu
 (Minha conta no computador, "Mais" no celular), Excel ou CSV: lançamentos do

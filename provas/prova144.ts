@@ -1,6 +1,6 @@
 // prova144 (15/12/2026): o "Radar 2", cards com Planejado · Realizado ·
 // Disponível (ou Passou do plano / A receber). Réguas do Radar de hoje.
-import { tresValoresDoGrupo, tresValoresDaCategoria } from '../src/components/acompanhamento/radarSimples'
+import { gastoSemPlano, tresValoresDoGrupo, tresValoresDaCategoria } from '../src/components/acompanhamento/radarSimples'
 let ok = 0, falha = 0
 const t = (n: string, c: boolean) => { c ? ok++ : (falha++, console.log('FALHA', n)) }
 const tem = (s: string, v: string) => s.replace(/\s/g, ' ').includes(v)
@@ -31,5 +31,8 @@ c = tresValoresDaCategoria(300, 450, false)
 t('categoria passou', c.valores[2].rotulo === 'Passou do plano' && c.estado === 'passou')
 c = tresValoresDaCategoria(200, 0, false, { fixa: true, naoOcorre: true })
 t('não vai ocorrer', c.valores[2].valor === 'não vai ocorrer' && c.estado === 'neutro')
+// Gasto sem plano enche o gráfico de vermelho (01/01/2027); receita, estorno e o que tem plano, não.
+t('gasto sem plano', gastoSemPlano(0, 306.99, false))
+t('controles do gasto sem plano', !gastoSemPlano(0, 0, false) && !gastoSemPlano(0, -50, false) && !gastoSemPlano(0, 300, true) && !gastoSemPlano(100, 94.52, false))
 console.log(`prova144: ${ok} ok, ${falha} falhas`)
 if (falha) process.exit(1)

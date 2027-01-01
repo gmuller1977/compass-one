@@ -4,7 +4,7 @@ import EditarLancamentoDialog from './EditarLancamentoDialog'
 import { buildAllCats, pickReal, cadastroDaLinha, fixasEVariaveis, categoriasParaListar, type PlanCat } from './evolucaoCalcs'
 import { useForaDoMes } from './foraDoMesContexto'
 import { destaqueDoGrupo } from './radarCores'
-import { tresValoresDoGrupo, tresValoresDaParte, tresValoresDaCategoria, type TresValores, type EstadoSimples } from './radarSimples'
+import { tresValoresDoGrupo, tresValoresDaParte, tresValoresDaCategoria, gastoSemPlano, type TresValores, type EstadoSimples } from './radarSimples'
 import { fmt, type CatReal, type Lanc, type RefLancamento } from './AcShared'
 
 /**
@@ -44,8 +44,8 @@ function arco(de: number, ate: number, r: number) {
 }
 
 /** O mostrador: meia-lua com as faixas, o preenchimento e o ponteiro. */
-function Mostrador({ perc, estado, entrada, azul, julgado }: {
-  perc: number; estado: EstadoSimples; entrada: boolean; azul: boolean; julgado: boolean
+function Mostrador({ perc, estado, entrada, azul, julgado, semPlano }: {
+  perc: number; estado: EstadoSimples; entrada: boolean; azul: boolean; julgado: boolean; semPlano: boolean
 }) {
   const trilho = azul ? 'rgba(255,255,255,0.18)' : '#e2e8f0'
   const tinta = azul ? '#ffffff' : '#0b2545'
@@ -62,6 +62,8 @@ function Mostrador({ perc, estado, entrada, azul, julgado }: {
       {julgado && entrada && <path d={arco(1, MAX, 92)} stroke={azul ? '#86efac' : '#15803d'} strokeWidth="4" fill="none" />}
       <path d={arco(0, MAX, 78)} stroke={trilho} strokeWidth="14" fill="none" strokeLinecap="round" />
       {julgado && perc > 0.001 && <path d={arco(0, perc, 78)} stroke={cor} strokeWidth="14" fill="none" strokeLinecap="round" />}
+      {/* gasto sem plano: tudo vermelho, sem ponteiro nem marca, porque não há plano a medir */}
+      {semPlano && <path d={arco(0, MAX, 78)} stroke={azul ? '#ffffff' : COR.passou} strokeWidth="14" fill="none" strokeLinecap="round" />}
       {/* marca dos 100% */}
       {julgado && (() => { const [a, b] = ponto(1, 70); const [c, d] = ponto(1, 96); return <line x1={a} y1={b} x2={c} y2={d} stroke={tinta} strokeWidth="2.5" /> })()}
       {julgado && <>
@@ -86,8 +88,8 @@ function IconeAtencao() {
 // Valor em reais (o rótulo vai em cima); "✓ pago" e "não vai ocorrer" já se explicam.
 const ehValor = (v: string) => /R\$/.test(v)
 
-function Regua({ titulo, tv, prev, real, aberta, aoTocar, children }: {
-  titulo: string; tv: TresValores; prev: number; real: number; aberta: boolean; aoTocar: () => void; children: ReactNode
+function Regua({ titulo, tv, prev, real, isEntrada, aberta, aoTocar, children }: {
+  titulo: string; tv: TresValores; prev: number; real: number; isEntrada: boolean; aberta: boolean; aoTocar: () => void; children: ReactNode
 }) {
   const caixa = useRef<HTMLDivElement | null>(null)
   useEffect(() => { if (aberta) enquadrar(caixa.current) }, [aberta])
@@ -110,6 +112,7 @@ function Regua({ titulo, tv, prev, real, aberta, aoTocar, children }: {
       </div>
       <div style={{ position: 'relative', height: 12, borderRadius: 6, background: '#e2e8f0', marginTop: 8, overflow: 'hidden' }}>
         {julgado && <div style={{ position: 'absolute', inset: 0, width: `${largura}%`, background: COR[tv.estado], borderRadius: 6 }} />}
+        {gastoSemPlano(prev, real, isEntrada) && <div style={{ position: 'absolute', inset: 0, background: COR.passou, borderRadius: 6 }} />}
         {/* marca dos 100% */}
         {julgado && <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${100 / MAX}%`, width: 2, background: '#0b2545' }} />}
       </div>
@@ -179,7 +182,7 @@ function MostradorDaParte({ rotulo, linhas, isEntrada, aberta, aoTocar }: {
         <i className={`ti ${aberta ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden style={{ fontSize: 17, color: '#475569' }} />
       </div>
       <div style={{ maxWidth: 170, margin: '6px auto 0' }}>
-        <Mostrador perc={perc} estado={tv.estado} entrada={isEntrada} azul={false} julgado={julgado} />
+        <Mostrador perc={perc} estado={tv.estado} entrada={isEntrada} azul={false} julgado={julgado} semPlano={!julgado && gastoSemPlano(d.prev, d.fora, isEntrada)} />
       </div>
       <div style={{ textAlign: 'center', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
         {julgado && <div style={{ fontSize: 20, fontWeight: 800, color: '#0b2545', lineHeight: 1.1, marginBottom: 4 }}>
@@ -282,7 +285,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
                   <i className={`ti ${est ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden style={{ fontSize: 17, color: suave }} />
                 </div>
                 <div style={{ maxWidth: est ? 260 : undefined, margin: '6px auto 0' }}>
-                  <Mostrador perc={perc} estado={tv.estado} entrada={isEntrada} azul={est} julgado={julgado} />
+                  <Mostrador perc={perc} estado={tv.estado} entrada={isEntrada} azul={est} julgado={julgado} semPlano={!julgado && gastoSemPlano(d.prev, d.fora, isEntrada)} />
                 </div>
                 <div style={{ textAlign: 'center', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
                   {julgado && <div style={{ fontSize: 22, fontWeight: 800, color: tinta, lineHeight: 1.1, marginBottom: 4 }}>
@@ -327,7 +330,7 @@ export function GradePainel({ titulo, cartoes, categorias, cartaoNomes, mes }: {
                           const l = linhaDe(c, cat)
                           const chave = `${cat.nome}|${cat.descricao ?? ''}`
                           return (
-                            <Regua key={`${cat.nome}-${cat.descricao}-${k}`} prev={l.prev} real={l.real}
+                            <Regua key={`${cat.nome}-${cat.descricao}-${k}`} prev={l.prev} real={l.real} isEntrada={isEntrada}
                               titulo={cat.descricao ? `${cat.nome} · ${cat.descricao}` : cat.nome}
                               tv={tresValoresDaCategoria(l.prev, l.real, isEntrada, { fixa: l.fixa, naoOcorre: l.naoOcorre })}
                               aberta={catAberta === chave} aoTocar={() => setCatAberta(v => v === chave ? null : chave)}>
